@@ -156,34 +156,40 @@ def prepare_word_mask(
 
     words_masks: List[List[int]] = []
 
-    for i in range(n):
-        word_ids = tokenized_inputs.word_ids(i)
-        mask: List[int] = []
-        prev_word_id: int | None = None
-
-        for token_idx, wid in enumerate(word_ids):
-            if wid is None:
-                # Special tokens (CLS, SEP, PAD, etc.)
-                mask.append(0)
-            else:
-                is_first_subtoken = wid != prev_word_id
-                next_word_id = word_ids[token_idx + 1] if token_idx + 1 < len(word_ids) else None
-                is_last_subtoken = next_word_id != wid
-                select_subtoken = (
-                    token_level
-                    or subtoken_pooling in {"mean", "max"}
-                    or (subtoken_pooling == "first" and is_first_subtoken)
-                    or (subtoken_pooling == "last" and is_last_subtoken)
-                )
-
-                if wid < skip_first_words[i] or not select_subtoken:
-                    mask.append(0)
+    if token_level or subtoken_pooling in {"mean", "max"}:
+        for i in range(n):
+            word_ids = tokenized_inputs.word_ids(i)
+            skip = skip_first_words[i]
+            offset = 1 - skip
+            words_masks.append([wid + offset if wid is not None and wid >= skip else 0 for wid in word_ids])
+    elif subtoken_pooling == "first":
+        for i in range(n):
+            word_ids = tokenized_inputs.word_ids(i)
+            skip = skip_first_words[i]
+            offset = 1 - skip
+            prev_word_id: int | None = None
+            mask = [0] * len(word_ids)
+            for token_idx, wid in enumerate(word_ids):
+                if wid is not None:
+                    if wid != prev_word_id and wid >= skip:
+                        mask[token_idx] = wid + offset
+                    prev_word_id = wid
                 else:
-                    mask.append(wid - skip_first_words[i] + 1)
-
-            prev_word_id = wid
-
-        words_masks.append(mask)
+                    prev_word_id = None
+            words_masks.append(mask)
+    else:  # subtoken_pooling == "last"
+        for i in range(n):
+            word_ids = tokenized_inputs.word_ids(i)
+            skip = skip_first_words[i]
+            offset = 1 - skip
+            seq_len = len(word_ids)
+            mask = [0] * seq_len
+            for token_idx, wid in enumerate(word_ids):
+                if wid is not None and wid >= skip:
+                    next_wid = word_ids[token_idx + 1] if token_idx + 1 < seq_len else None
+                    if next_wid != wid:
+                        mask[token_idx] = wid + offset
+            words_masks.append(mask)
 
     return words_masks
 
@@ -221,6 +227,10 @@ def make_mapping(types: List[str]) -> Tuple[Dict[str, int], Dict[int, str]]:
     return fwd, rev
 
 
+_SPAN_IDX_CACHE: Dict[int, torch.Tensor] = {}
+_SPAN_IDX_CACHE_MAX_TOKENS = 1024
+
+
 def prepare_span_idx(num_tokens, max_width):
     """Generate all possible span indices for a sequence.
 
@@ -240,25 +250,23 @@ def prepare_span_idx(num_tokens, max_width):
             w+1 tokens (e.g., width 0 is a single token).
 
     Returns:
-        List of (start, end) tuples representing all valid spans. Each tuple
-        contains:
-            - start: Starting token index (0-indexed, inclusive)
-            - end: Ending token index (0-indexed, inclusive)
-
-    Example:
-        >>> spans = prepare_span_idx(num_tokens=3, max_width=2)
-        >>> spans  # tensor([[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]])
-        >>> # For sequence ["The", "cat", "sat"]:
-        >>> # (0, 0) = "The"
-        >>> # (0, 1) = "The cat"
-        >>> # (1, 1) = "cat"
-        >>> # (1, 2) = "cat sat"
-        >>> # (2, 2) = "sat"
-        >>> # (2, 3) would be invalid (beyond sequence length)
-
-    Returns:
         torch.LongTensor of shape (num_tokens * max_width, 2) with columns [start, end].
     """
+    if num_tokens <= 0 or max_width <= 0:
+        return torch.empty((0, 2), dtype=torch.long)
+
+    if num_tokens <= _SPAN_IDX_CACHE_MAX_TOKENS:
+        cached = _SPAN_IDX_CACHE.get(max_width)
+        if cached is None or cached.shape[0] < num_tokens * max_width:
+            cache_tokens = max(num_tokens, min(512, _SPAN_IDX_CACHE_MAX_TOKENS))
+            if cached is not None:
+                cache_tokens = min(_SPAN_IDX_CACHE_MAX_TOKENS, max(num_tokens, (cached.shape[0] // max_width) * 2))
+            starts = torch.arange(cache_tokens, dtype=torch.long).unsqueeze(1).expand(-1, max_width).reshape(-1)
+            offsets = torch.arange(max_width, dtype=torch.long).unsqueeze(0).expand(cache_tokens, -1).reshape(-1)
+            cached = torch.stack([starts, starts + offsets], dim=1)
+            _SPAN_IDX_CACHE[max_width] = cached
+        return cached[: num_tokens * max_width].clone()
+
     starts = torch.arange(num_tokens, dtype=torch.long).unsqueeze(1).expand(-1, max_width).reshape(-1)
     offsets = torch.arange(max_width, dtype=torch.long).unsqueeze(0).expand(num_tokens, -1).reshape(-1)
     return torch.stack([starts, starts + offsets], dim=1)
