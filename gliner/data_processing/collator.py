@@ -80,13 +80,17 @@ class BaseDataCollator(ABC):
         return model_input
 
     @staticmethod
-    def _add_precomputed_lengths(model_input: Dict[str, Any]) -> None:
+    def _add_precomputed_lengths(
+        model_input: Dict[str, Any],
+        class_token_index: int | None = None,
+    ) -> None:
         """Precompute CPU-side lengths that the forward would otherwise derive via a GPU→CPU sync.
 
-        Call this while ``attention_mask`` / ``text_lengths`` are still on CPU (before
-        ``run_batch`` moves tensors to device). The resulting ``token_lengths`` and
-        ``word_lengths`` are Python lists, so they survive the move step unchanged and
-        are consumed by the encoder packing short-circuit and the LSTM packer.
+        Call this while ``attention_mask`` / ``text_lengths`` / ``input_ids`` are still on CPU
+        (before ``run_batch`` moves tensors to device). The resulting ``token_lengths``,
+        ``word_lengths``, and ``max_num_classes`` are plain Python values, so they survive the
+        move step unchanged and are consumed by the encoder packing short-circuit, the LSTM
+        packer, and prompt/word feature extraction.
         """
         attention_mask = model_input.get("attention_mask")
         if isinstance(attention_mask, torch.Tensor) and "token_lengths" not in model_input:
@@ -95,6 +99,17 @@ class BaseDataCollator(ABC):
         text_lengths = model_input.get("text_lengths")
         if isinstance(text_lengths, torch.Tensor) and "word_lengths" not in model_input:
             model_input["word_lengths"] = text_lengths.view(-1).tolist()
+
+        input_ids = model_input.get("input_ids")
+        if (
+            class_token_index is not None
+            and "max_num_classes" not in model_input
+            and isinstance(input_ids, torch.Tensor)
+            and not input_ids.is_cuda
+            and isinstance(attention_mask, torch.Tensor)
+        ):
+            class_counts = (input_ids.eq(class_token_index) & attention_mask.gt(0)).sum(dim=-1)
+            model_input["max_num_classes"] = int(class_counts.max().item()) if class_counts.numel() > 0 else 0
 
     def _add_conditional_returns(self, model_input: Dict[str, Any], raw_batch: Dict[str, Any]) -> None:
         """
@@ -279,7 +294,7 @@ class SpanDataCollator(BaseSpanCollator):
                     model_input[field] = model_input.get(field)
 
         self._add_conditional_returns(model_input, raw_batch)
-        self._add_precomputed_lengths(model_input)
+        self._add_precomputed_lengths(model_input, getattr(self.config, "class_token_index", None))
 
         return self._filter_none_values(model_input)
 
@@ -347,7 +362,7 @@ class TokenDataCollator(BaseTokenCollator):
 
         self._add_token_fields(model_input, raw_batch)
         self._add_conditional_returns(model_input, raw_batch)
-        self._add_precomputed_lengths(model_input)
+        self._add_precomputed_lengths(model_input, getattr(self.config, "class_token_index", None))
 
         return self._filter_none_values(model_input)
 
@@ -484,7 +499,7 @@ class RelationExtractionSpanDataCollator(BaseSpanCollator):
 
         if self.return_relations:
             model_input["relations"] = raw_batch.get("relations")
-        self._add_precomputed_lengths(model_input)
+        self._add_precomputed_lengths(model_input, getattr(self.config, "class_token_index", None))
         return self._filter_none_values(model_input)
 
     def _filter_none_values(self, batch_dict: Dict[str, Any]) -> Dict[str, Any]:

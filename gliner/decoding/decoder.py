@@ -1,3 +1,4 @@
+import math
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Tuple
 from functools import partial
@@ -6,7 +7,7 @@ from dataclasses import field, dataclass
 import torch
 
 from .utils import has_overlapping, has_overlapping_nested
-from ..calibration import calibrated_sigmoid
+from ..calibration import calibrated_sigmoid, get_logit_calibration
 
 
 def _expand_batch_param(value, batch_size: int, name: str) -> list:
@@ -24,6 +25,36 @@ def _threshold_compare_tensor(threshold, batch_size: int, device, dims: int):
         shape = [batch_size] + [1] * (dims - 1)
         return torch.tensor(threshold, device=device).view(*shape)
     return threshold
+
+
+def _logit_threshold_lower_bound(threshold, batch_size: int, config, dtype: torch.dtype, device, dims: int):
+    """Return a conservative raw-logit lower bound for ``calibrated_sigmoid(x) > threshold``.
+
+    Returns ``None`` if any threshold lies outside ``[0.001, 0.999]`` (where fp16/bf16
+    sigmoid saturation requires evaluating ``calibrated_sigmoid`` directly).
+    """
+    temperature, bias = get_logit_calibration(config)
+    if dtype == torch.bfloat16:
+        margin = 0.05 * max(1.0, temperature)
+    elif dtype == torch.float16:
+        margin = 0.02 * max(1.0, temperature)
+    else:
+        margin = 1e-4 * max(1.0, temperature)
+
+    if isinstance(threshold, (list, tuple)):
+        if len(threshold) != batch_size:
+            raise ValueError(f"threshold must have length {batch_size}, got {len(threshold)}")
+        bounds = []
+        for th in threshold:
+            if not (0.001 <= th <= 0.999):
+                return None
+            bounds.append(temperature * (math.log(th / (1.0 - th)) - bias) - margin)
+        shape = [batch_size] + [1] * (dims - 1)
+        return torch.tensor(bounds, dtype=dtype, device=device).view(*shape)
+
+    if not (0.001 <= threshold <= 0.999):
+        return None
+    return temperature * (math.log(threshold / (1.0 - threshold)) - bias) - margin
 
 
 def _get_valid_classes_mask(num_classes, id_to_classes: Dict[int, str] | List[Dict[int, str]], device) -> torch.Tensor:
@@ -543,35 +574,30 @@ class BaseSpanDecoder(BaseDecoder):
             valid_classes = _get_valid_classes_mask(num_classes, id_to_class_per_item, device)
             probs = probs.masked_fill(~valid_classes[:, None, None, :], float("-inf"))
 
-        # ONE torch.where on the full (B, L, K, C) tensor
+        # ONE torch.nonzero on the full (B, L, K, C) tensor -> single packed (N, 4) tensor
         threshold_tensor = _threshold_compare_tensor(threshold, B, probs.device, probs.dim())
-        b_idx, s_idx, k_idx, c_idx = torch.where(probs > threshold_tensor)
+        coords = torch.nonzero(probs > threshold_tensor)
 
-        if b_idx.numel() == 0:
+        if coords.size(0) == 0:
             return [[] for _ in range(B)]
 
-        # ONE vectorized valid-span check across entire batch
-        num_tokens = torch.tensor([len(t) for t in tokens], device=probs.device, dtype=torch.long)
-        valid = (s_idx + k_idx + 1) <= num_tokens[b_idx]
-        b_idx = b_idx[valid]
-        s_idx = s_idx[valid]
-        k_idx = k_idx[valid]
-        c_idx = c_idx[valid]
+        token_lens = [len(t) for t in tokens]
+        if coords.size(0) > 512:
+            num_tokens = torch.tensor(token_lens, device=probs.device, dtype=torch.long)
+            valid = (coords[:, 1] + coords[:, 2] + 1) <= num_tokens[coords[:, 0]]
+            coords = coords[valid]
+            if coords.size(0) == 0:
+                return [[] for _ in range(B)]
 
-        if b_idx.numel() == 0:
-            return [[] for _ in range(B)]
+        b_idx = coords[:, 0]
+        s_idx = coords[:, 1]
+        k_idx = coords[:, 2]
+        c_idx = coords[:, 3]
 
-        # ONE score extraction for entire batch (single GPU→CPU transfer)
+        # ONE score extraction + ONE packed index transfer (eliminates H2D num_tokens
+        # copy on normal batches, 4x GPU masked indexing, and 4 separate .tolist() syncs).
         scores = probs[b_idx, s_idx, k_idx, c_idx].tolist()
-
-        # ONE flat-index computation
-        flat_idxs = (s_idx * K + k_idx).tolist()
-
-        # ONE bulk transfer of index tensors to Python
-        b_list = b_idx.tolist()
-        s_list = s_idx.tolist()
-        k_list = k_idx.tolist()
-        c_list = c_idx.tolist()
+        coord_rows = coords.tolist()
 
         # Batched top-k class probs (ONE gather + ONE topk for all spans)
         top_probs_list = None
@@ -585,9 +611,9 @@ class BaseSpanDecoder(BaseDecoder):
 
         # Group by batch item and build Span objects (pure Python)
         batch_spans: List[List[Span]] = [[] for _ in range(B)]
-        for j, (b, s, k, c, flat_idx, score) in enumerate(
-            zip(b_list, s_list, k_list, c_list, flat_idxs, scores, strict=False)
-        ):
+        for j, ((b, s, k, c), score) in enumerate(zip(coord_rows, scores, strict=False)):
+            if s + k + 1 > token_lens[b]:
+                continue
             id_to_class_i = id_to_class_per_item[b]
 
             class_probs = None
@@ -598,10 +624,103 @@ class BaseSpanDecoder(BaseDecoder):
                     if idx + 1 in id_to_class_i
                 }
 
+            flat_idx = s * K + k
             span = self._build_span_tuple(s, k, c, flat_idx, score, id_to_class_i, span_label_maps[b], class_probs)
             batch_spans[b].append(span)
 
         # Per-item greedy search (inherently sequential, but cheap pure Python)
+        return [
+            self.greedy_search(spans, flat_ner_values[i], multi_label=multi_label_values[i])
+            for i, spans in enumerate(batch_spans)
+        ]
+
+    def _decode_batch_logits(
+        self,
+        logits: torch.Tensor,
+        tokens: List[List[str]],
+        id_to_classes: Dict[int, str] | List[Dict[int, str]],
+        K: int,
+        threshold: float,
+        flat_ner: bool,
+        multi_label: bool,
+        span_label_maps: List[Dict[int, List[str]]],
+        input_spans: List[List[Tuple[int, int]]] | None = None,
+    ) -> List[List[Span]]:
+        """Fast logit-threshold decoding: avoids full-tensor sigmoid and minimizes GPU→CPU syncs."""
+        B = logits.shape[0]
+        thresholds = _expand_batch_param(threshold, B, "threshold")
+        flat_ner_values = _expand_batch_param(flat_ner, B, "flat_ner")
+        multi_label_values = _expand_batch_param(multi_label, B, "multi_label")
+
+        if B == 1:
+            logits_0 = logits[0]
+            logit_lb = _logit_threshold_lower_bound(thresholds[0], 1, self.config, logits_0.dtype, logits_0.device, 3)
+            coords = torch.nonzero(logits_0 > logit_lb)
+            if coords.size(0) == 0:
+                return [[]]
+            cand_logits = logits_0[coords[:, 0], coords[:, 1], coords[:, 2]]
+            scores = calibrated_sigmoid(cand_logits, self.config).tolist()
+            coord_rows = coords.tolist()
+
+            id_to_class_0 = self._get_id_to_class_for_sample(id_to_classes, 0)
+            num_tokens = len(tokens[0])
+            th_0 = thresholds[0]
+            allowed_0 = set(input_spans[0]) if (input_spans is not None and input_spans[0] is not None) else None
+            span_label_map_0 = span_label_maps[0]
+
+            span_0: List[Span] = []
+            for (s, k, c), score in zip(coord_rows, scores, strict=False):
+                if score <= th_0 or s + k + 1 > num_tokens:
+                    continue
+                if c + 1 not in id_to_class_0:
+                    continue
+                if allowed_0 is not None and (s, s + k) not in allowed_0:
+                    continue
+                span_0.append(self._build_span_tuple(s, k, c, s * K + k, score, id_to_class_0, span_label_map_0, None))
+            return [self.greedy_search(span_0, flat_ner_values[0], multi_label=multi_label_values[0])]
+
+        logit_lb = _logit_threshold_lower_bound(threshold, B, self.config, logits.dtype, logits.device, 4)
+        coords = torch.nonzero(logits > logit_lb)
+        if coords.size(0) == 0:
+            return [[] for _ in range(B)]
+
+        token_lens = [len(t) for t in tokens]
+        # Mixed-length batches can have thousands of padded spans aliased to (0, 0);
+        # filter invalid spans on-device when candidate count is large so we never
+        # transfer or loop over padded false positives on CPU.
+        if coords.size(0) > 512:
+            num_tokens = torch.tensor(token_lens, device=logits.device, dtype=torch.long)
+            valid = (coords[:, 1] + coords[:, 2] + 1) <= num_tokens[coords[:, 0]]
+            coords = coords[valid]
+            if coords.size(0) == 0:
+                return [[] for _ in range(B)]
+
+        cand_logits = logits[coords[:, 0], coords[:, 1], coords[:, 2], coords[:, 3]]
+        scores = calibrated_sigmoid(cand_logits, self.config).tolist()
+        coord_rows = coords.tolist()
+
+        id_to_class_per_item = [self._get_id_to_class_for_sample(id_to_classes, i) for i in range(B)]
+        allowed_per_item = (
+            [set(spans_i) if spans_i is not None else None for spans_i in input_spans]
+            if input_spans is not None
+            else None
+        )
+
+        batch_spans: List[List[Span]] = [[] for _ in range(B)]
+        for (b, s, k, c), score in zip(coord_rows, scores, strict=False):
+            if score <= thresholds[b] or s + k + 1 > token_lens[b]:
+                continue
+            id_to_class_i = id_to_class_per_item[b]
+            if c + 1 not in id_to_class_i:
+                continue
+            if allowed_per_item is not None:
+                allowed_b = allowed_per_item[b]
+                if allowed_b is not None and (s, s + k) not in allowed_b:
+                    continue
+            batch_spans[b].append(
+                self._build_span_tuple(s, k, c, s * K + k, score, id_to_class_i, span_label_maps[b], None)
+            )
+
         return [
             self.greedy_search(spans, flat_ner_values[i], multi_label=multi_label_values[i])
             for i, spans in enumerate(batch_spans)
@@ -641,9 +760,26 @@ class BaseSpanDecoder(BaseDecoder):
             List[List[Span]]: For each sample in batch, list of Span objects.
         """
         B, _, K, _ = model_output.shape  # B, L, K, C
-        probs = calibrated_sigmoid(model_output, self.config)
-
         span_label_maps = [{} for _ in range(B)]
+
+        if not return_class_probs:
+            logit_lb = _logit_threshold_lower_bound(
+                threshold, B, self.config, model_output.dtype, model_output.device, 4
+            )
+            if logit_lb is not None:
+                return self._decode_batch_logits(
+                    logits=model_output,
+                    tokens=tokens,
+                    id_to_classes=id_to_classes,
+                    K=K,
+                    threshold=threshold,
+                    flat_ner=flat_ner,
+                    multi_label=multi_label,
+                    span_label_maps=span_label_maps,
+                    input_spans=input_spans,
+                )
+
+        probs = calibrated_sigmoid(model_output, self.config)
 
         return self._decode_batch(
             probs=probs,
@@ -1820,12 +1956,19 @@ class TokenDecoder(BaseDecoder):
                 start_i = scores_start[i, :token_count]
                 end_i = scores_end[i, :token_count]
                 inside_i = scores_inside[i, :token_count]
+                start_probs = calibrated_sigmoid(start_i, self.config)
+                end_probs = calibrated_sigmoid(end_i, self.config)
+                start_idx = [k.tolist() for k in torch.where(start_probs > threshold_i)]
+                end_idx = [k.tolist() for k in torch.where(end_probs > threshold_i)]
+                if not start_idx[0] or not end_idx[0]:
+                    spans.append([])
+                    continue
                 span_scores = self._calculate_span_score(
-                    self._get_indices_above_threshold(start_i, threshold_i),
-                    self._get_indices_above_threshold(end_i, threshold_i),
+                    start_idx,
+                    end_idx,
                     calibrated_sigmoid(inside_i, self.config),
-                    calibrated_sigmoid(start_i, self.config),
-                    calibrated_sigmoid(end_i, self.config),
+                    start_probs,
+                    end_probs,
                     id_to_class_i,
                     threshold_i,
                     input_spans_i=input_spans_i,
