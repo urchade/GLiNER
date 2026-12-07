@@ -1,4 +1,5 @@
 import torch
+import torch.nn.functional as F
 from torch import nn
 
 
@@ -42,6 +43,21 @@ class Scorer(nn.Module):
             nn.Linear(hidden_size * 4, 3),  # start, end, score
         )
 
+    def _can_factor_mlp(self) -> bool:
+        return (
+            not self.training
+            and not torch.onnx.is_in_onnx_export()
+            and isinstance(self.out_mlp, nn.Sequential)
+            and len(self.out_mlp) == 4
+            and type(self.out_mlp[0]) is nn.Linear
+            and type(self.out_mlp[0].weight) is nn.Parameter
+            and type(self.out_mlp[0].weight.data) is torch.Tensor
+            and self.out_mlp[0].weight.dtype in (torch.float32, torch.float16, torch.bfloat16)
+            and isinstance(self.out_mlp[1], nn.Dropout)
+            and isinstance(self.out_mlp[2], nn.ReLU)
+            and type(self.out_mlp[3]) is nn.Linear
+        )
+
     def forward(self, token_rep, label_rep):
         """Compute token-label compatibility scores.
 
@@ -58,6 +74,21 @@ class Scorer(nn.Module):
         """
         batch_size, seq_len, hidden_size = token_rep.shape
         num_classes = label_rep.shape[1]
+
+        if self._can_factor_mlp():
+            # Project tokens and labels separately and factor the first Linear(3D -> 4D):
+            # W @ [t0; l0; t1 * l1] + b = (W0 @ t0 + b) + (W1 @ l0) + W2 @ (t1 * l1)
+            # Avoids materializing [B, L, C, 3D] and computes W0/W1 on [B, L, D] and [B, C, D].
+            t0, t1 = self.proj_token(token_rep).chunk(2, dim=-1)
+            l0, l1 = self.proj_label(label_rep).chunk(2, dim=-1)
+            lin1 = self.out_mlp[0]
+            w = lin1.weight
+            t_part = F.linear(t0, w[:, :hidden_size], lin1.bias)  # [B, L, 4D]
+            l_part = F.linear(l0, w[:, hidden_size : 2 * hidden_size])  # [B, C, 4D]
+            prod = t1.unsqueeze(2) * l1.unsqueeze(1)  # [B, L, C, D]
+            hidden = F.linear(prod, w[:, 2 * hidden_size :])
+            hidden.add_(t_part.unsqueeze(2)).add_(l_part.unsqueeze(1)).relu_()
+            return self.out_mlp[3](hidden)
 
         # Project and split into two components for bilinear interaction
         # Shape: (batch_size, seq_len, 1, 2, hidden_size)
