@@ -5,22 +5,23 @@ both standard generation and prefix-constrained decoding using trie structures. 
 includes custom generation implementations and numerical stability improvements.
 """
 
+from __future__ import annotations
+
 import warnings
-from typing import Any, List, Tuple
+from typing import TYPE_CHECKING, Any, List, Tuple
 from pathlib import Path
 
 import torch
 from torch import nn
-from transformers import AutoModel, AutoConfig, LogitsProcessor, LogitsProcessorList, AutoModelForCausalLM
+from transformers import AutoConfig, LogitsProcessor, LogitsProcessorList
 
 from ..utils import is_module_available
-from ..decoding.trie import LabelsTrie
 
-# Check for optional dependencies
+if TYPE_CHECKING:
+    from ..decoding.trie import LabelsTrie
+
+# Check for optional dependencies without importing them eagerly at startup.
 IS_PEFT = is_module_available("peft")
-
-if IS_PEFT:
-    from peft import LoraConfig, get_peft_model
 
 
 class NumericalStabilityProcessor(LogitsProcessor):
@@ -123,7 +124,10 @@ class DecoderTransformer(nn.Module):
             # must win over a stale/base decoder config during reconstruction.
             decoder_config.vocab_size = saved_vocab_size
 
-        model_class = AutoModelForCausalLM if use_causal_lm else AutoModel
+        if use_causal_lm:
+            from transformers import AutoModelForCausalLM as model_class  # noqa: PLC0415
+        else:
+            from transformers import AutoModel as model_class  # noqa: PLC0415
 
         if from_pretrained:
             model_kwargs = {
@@ -153,6 +157,8 @@ class DecoderTransformer(nn.Module):
                     stacklevel=2,
                 )
             else:
+                from peft import LoraConfig, get_peft_model  # noqa: PLC0415
+
                 adapter_config = LoraConfig.from_pretrained(model_name, local_files_only=local_files_only)
                 self.model = get_peft_model(self.model, adapter_config)
 

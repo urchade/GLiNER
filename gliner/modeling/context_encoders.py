@@ -5,9 +5,8 @@ from copy import deepcopy
 
 import torch
 from torch import nn
-from transformers import DebertaV2Config, ModernBertModel, ModernBertConfig, PretrainedConfig
+from transformers import DebertaV2Config, ModernBertConfig, PretrainedConfig
 from torch.nn.utils.rnn import pad_packed_sequence, pack_padded_sequence
-from transformers.models.deberta_v2.modeling_deberta_v2 import DebertaV2Encoder
 
 from ..config import RNNEncoderConfig, normalize_context_encoder_config
 
@@ -68,6 +67,8 @@ class DebertaV2ContextEncoder(BaseContextEncoder):
 
     def __init__(self, config: DebertaV2Config, input_size: int, output_size: int) -> None:
         super().__init__(input_size, config.hidden_size, output_size)
+        from transformers.models.deberta_v2.modeling_deberta_v2 import DebertaV2Encoder  # noqa: PLC0415
+
         self.config = config
         self.encoder = DebertaV2Encoder(config)
 
@@ -101,6 +102,8 @@ class ModernBertContextEncoder(BaseContextEncoder):
         model_config.cls_token_id = 0
         model_config.sep_token_id = 0
         model_config.tie_word_embeddings = False
+        from transformers import ModernBertModel  # noqa: PLC0415
+
         self.encoder = ModernBertModel(model_config)
 
     @property
