@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
+from ._core_loader import pack_first_fit as _cpp_pack_first_fit
+
 
 @dataclass
 class InferencePackingConfig:
@@ -180,6 +182,33 @@ def _prepare_streams(requests: List[Request], cfg: InferencePackingConfig) -> Li
     """
     if cfg.streams_per_batch < 1:
         raise ValueError("streams_per_batch must be >= 1")
+
+    if _cpp_pack_first_fit is not None and requests:
+        if cfg.max_length <= 0:
+            raise ValueError("max_length must be positive")
+        token_lists: List[List[int]] = []
+        lengths: List[int] = []
+        for request in requests:
+            tokens = request.get("input_ids")
+            if tokens is None:
+                raise KeyError("Each request must provide an 'input_ids' entry")
+            t_list = _ensure_list(tokens)
+            if len(t_list) > cfg.max_length:
+                t_list = t_list[: cfg.max_length]
+            token_lists.append(t_list)
+            lengths.append(len(t_list))
+
+        map_out_all, offsets_all, lengths_all, _ = _cpp_pack_first_fit(lengths, cfg.max_length)
+        streams = []
+        for m_out, offs, lens in zip(map_out_all, offsets_all, lengths_all, strict=False):
+            stream = _PackedStream()
+            stream.map_out = m_out
+            stream.offsets = offs
+            stream.lengths = lens
+            for req_idx in m_out:
+                stream.tokens.extend(token_lists[req_idx])
+            streams.append(stream)
+        return streams
 
     streams: List[_PackedStream] = []
 
