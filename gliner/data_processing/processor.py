@@ -8,7 +8,14 @@ import torch
 from torch.utils.data import DataLoader
 from torch.nn.utils.rnn import pad_sequence
 
-from .utils import make_mapping, get_negatives, pad_2d_tensor, prepare_span_idx, prepare_word_mask
+from .utils import (
+    make_mapping,
+    get_negatives,
+    pad_2d_tensor,
+    prepare_span_idx,
+    prepare_word_mask,
+    prepare_word_mask_tensor,
+)
 from .tokenizer import WordsSplitter
 
 
@@ -288,6 +295,19 @@ class BaseProcessor(ABC):
             subtoken_pooling=subtoken_pooling,
         )
 
+    def prepare_word_mask_tensor(self, texts, tokenized_inputs, skip_first_words=None, token_level=False):
+        """Prepare word-level masks directly as a 2D ``torch.int64`` tensor."""
+        subtoken_pooling = getattr(self.config, "subtoken_pooling", "first")
+        if not isinstance(subtoken_pooling, str):
+            subtoken_pooling = "first"
+        return prepare_word_mask_tensor(
+            texts,
+            tokenized_inputs,
+            skip_first_words=skip_first_words,
+            token_level=token_level,
+            subtoken_pooling=subtoken_pooling,
+        )
+
     def tokenize_inputs(self, texts, entities, blank=None, **kwargs):
         """Tokenize input texts with entity prompts.
 
@@ -312,8 +332,7 @@ class BaseProcessor(ABC):
             truncation=True,
             padding="longest",
         )
-        words_masks = self.prepare_word_mask(texts, tokenized_inputs, prompt_lengths)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = self.prepare_word_mask_tensor(texts, tokenized_inputs, prompt_lengths)
 
         return tokenized_inputs
 
@@ -699,8 +718,7 @@ class StreamingSpanProcessor(UniEncoderSpanProcessor):
             padding="longest",
             add_special_tokens=False,
         )
-        words_masks = self.prepare_word_mask(texts, tokenized_inputs, prompt_lengths)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = self.prepare_word_mask_tensor(texts, tokenized_inputs, prompt_lengths)
         return tokenized_inputs
 
     def tokenize_and_prepare_labels(
@@ -1070,8 +1088,7 @@ class BaseBiEncoderProcessor(BaseProcessor):
             tokenized_inputs["labels_input_ids"] = tokenized_labels["input_ids"]
             tokenized_inputs["labels_attention_mask"] = tokenized_labels["attention_mask"]
 
-        words_masks = self.prepare_word_mask(texts, tokenized_inputs, skip_first_words=None)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = self.prepare_word_mask_tensor(texts, tokenized_inputs, skip_first_words=None)
         return tokenized_inputs
 
     @staticmethod
@@ -1292,8 +1309,9 @@ class UniEncoderSpanDecoderProcessor(UniEncoderSpanProcessor):
             truncation=True,
             padding="longest",
         )
-        words_masks = self.prepare_word_mask(texts, tokenized_inputs, skip_first_words=prompt_lengths)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = self.prepare_word_mask_tensor(
+            texts, tokenized_inputs, skip_first_words=prompt_lengths
+        )
 
         # Add decoder inputs if decoder tokenizer is available and mode is 'span'
         if self.config.decoder_mode == "span":
@@ -1309,10 +1327,9 @@ class UniEncoderSpanDecoderProcessor(UniEncoderSpanProcessor):
             tokenized_inputs["decoder_attention_mask"] = decoder_tokenized_inputs["attention_mask"]
 
             if self.config.full_decoder_context:
-                decoder_words_masks = self.prepare_word_mask(
+                tokenized_inputs["decoder_words_mask"] = self.prepare_word_mask_tensor(
                     texts, decoder_tokenized_inputs, skip_first_words=prompt_lengths, token_level=True
                 )
-                tokenized_inputs["decoder_words_mask"] = torch.tensor(decoder_words_masks)
 
         return tokenized_inputs
 
@@ -2264,8 +2281,7 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
             truncation=True,
             padding="longest",
         )
-        words_masks = self.prepare_word_mask(texts, tokenized_inputs, prompt_lengths)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = self.prepare_word_mask_tensor(texts, tokenized_inputs, prompt_lengths)
 
         return tokenized_inputs
 

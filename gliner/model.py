@@ -2754,6 +2754,11 @@ class BaseEncoderGLiNER(BaseGLiNER):
                 - all_start_token_idx_to_text_idx: Start position mappings
                 - all_end_token_idx_to_text_idx: End position mappings
         """
+        splitter = self.data_processor.words_splitter
+        split_batch = getattr(splitter, "split_batch", None)
+        if split_batch is not None:
+            return split_batch(texts)
+
         all_tokens = []
         all_start_token_idx_to_text_idx = []
         all_end_token_idx_to_text_idx = []
@@ -2762,7 +2767,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
             tokens = []
             start_token_idx_to_text_idx = []
             end_token_idx_to_text_idx = []
-            for token, start, end in self.data_processor.words_splitter(text):
+            for token, start, end in splitter(text):
                 tokens.append(token)
                 start_token_idx_to_text_idx.append(start)
                 end_token_idx_to_text_idx.append(end)

@@ -3,6 +3,11 @@ from typing import Dict, List, Tuple, Sequence
 
 import torch
 
+from .._core_loader import (
+    prepare_word_mask_lists as _cpp_prepare_word_mask_lists,
+    prepare_word_mask_buffer as _cpp_prepare_word_mask_buffer,
+)
+
 
 def pad_2d_tensor(key_data, padding_value=0.0):
     """Pad a list of 2D tensors to uniform dimensions.
@@ -154,6 +159,11 @@ def prepare_word_mask(
     elif len(skip_first_words) != n:
         raise ValueError("skip_first_words must have same length as texts")
 
+    if _cpp_prepare_word_mask_lists is not None:
+        mode = 2 if (token_level or subtoken_pooling in {"mean", "max"}) else (0 if subtoken_pooling == "first" else 1)
+        word_ids_list = [tokenized_inputs.word_ids(i) for i in range(n)]
+        return _cpp_prepare_word_mask_lists(word_ids_list, skip_first_words, mode)
+
     words_masks: List[List[int]] = []
 
     for i in range(n):
@@ -186,6 +196,50 @@ def prepare_word_mask(
         words_masks.append(mask)
 
     return words_masks
+
+
+def prepare_word_mask_tensor(
+    texts: Sequence[Sequence[str]],
+    tokenized_inputs,
+    *,
+    skip_first_words: Sequence[int] | None = None,
+    token_level: bool = False,
+    subtoken_pooling: str = "first",
+) -> torch.Tensor:
+    """Create a 2D ``torch.int64`` word-mask tensor directly.
+
+    Uses the C++17 contiguous buffer builder (zero-copy ``torch.frombuffer``) when
+    available, avoiding intermediate nested Python lists and ``torch.tensor``
+    boxing overhead. Falls back to ``torch.tensor(prepare_word_mask(...))``.
+    """
+    supported_pooling = {"first", "last", "mean", "max"}
+    if subtoken_pooling not in supported_pooling:
+        supported = ", ".join(sorted(supported_pooling))
+        raise ValueError(f"Unknown subtoken pooling strategy {subtoken_pooling!r}. Expected one of: {supported}")
+
+    n = len(texts)
+    if skip_first_words is None:
+        skip_first_words = [0] * n
+    elif len(skip_first_words) != n:
+        raise ValueError("skip_first_words must have same length as texts")
+
+    if _cpp_prepare_word_mask_buffer is not None and n > 0:
+        mode = 2 if (token_level or subtoken_pooling in {"mean", "max"}) else (0 if subtoken_pooling == "first" else 1)
+        word_ids_list = [tokenized_inputs.word_ids(i) for i in range(n)]
+        buf, rows, cols = _cpp_prepare_word_mask_buffer(word_ids_list, skip_first_words, mode)
+        if rows == 0 or cols == 0:
+            return torch.empty((rows, cols), dtype=torch.int64)
+        return torch.frombuffer(buf, dtype=torch.int64).view(rows, cols)
+
+    return torch.tensor(
+        prepare_word_mask(
+            texts,
+            tokenized_inputs,
+            skip_first_words=skip_first_words,
+            token_level=token_level,
+            subtoken_pooling=subtoken_pooling,
+        )
+    )
 
 
 def make_mapping(types: List[str]) -> Tuple[Dict[str, int], Dict[int, str]]:
