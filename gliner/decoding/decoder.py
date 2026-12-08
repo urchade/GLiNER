@@ -57,6 +57,19 @@ def _logit_threshold_lower_bound(threshold, batch_size: int, config, dtype: torc
     return temperature * (math.log(threshold / (1.0 - threshold)) - bias) - margin
 
 
+def _candidate_scores(logits: torch.Tensor, index: tuple, config) -> List[float]:
+    """Return ``calibrated_sigmoid`` scores at ``index``, bit-identical to the full-tensor path.
+
+    On CPU, PyTorch's elementwise kernels round differently in vectorized lanes and in the
+    scalar tail, so the sigmoid of a gathered 1-D tensor can differ by 1 ulp from the same
+    element of the full tensor. There, gather from the full-tensor result. Other devices
+    evaluate each element the same way regardless of shape, so only the candidates are computed.
+    """
+    if logits.device.type == "cpu":
+        return calibrated_sigmoid(logits, config)[index].tolist()
+    return calibrated_sigmoid(logits[index], config).tolist()
+
+
 def _get_valid_classes_mask(num_classes, id_to_classes: Dict[int, str] | List[Dict[int, str]], device) -> torch.Tensor:
     """
     Create a boolean mask indicating valid classes for each batch item.
@@ -658,8 +671,7 @@ class BaseSpanDecoder(BaseDecoder):
             coords = torch.nonzero(logits_0 > logit_lb)
             if coords.size(0) == 0:
                 return [[]]
-            cand_logits = logits_0[coords[:, 0], coords[:, 1], coords[:, 2]]
-            scores = calibrated_sigmoid(cand_logits, self.config).tolist()
+            scores = _candidate_scores(logits_0, (coords[:, 0], coords[:, 1], coords[:, 2]), self.config)
             coord_rows = coords.tolist()
 
             id_to_class_0 = self._get_id_to_class_for_sample(id_to_classes, 0)
@@ -695,8 +707,7 @@ class BaseSpanDecoder(BaseDecoder):
             if coords.size(0) == 0:
                 return [[] for _ in range(B)]
 
-        cand_logits = logits[coords[:, 0], coords[:, 1], coords[:, 2], coords[:, 3]]
-        scores = calibrated_sigmoid(cand_logits, self.config).tolist()
+        scores = _candidate_scores(logits, (coords[:, 0], coords[:, 1], coords[:, 2], coords[:, 3]), self.config)
         coord_rows = coords.tolist()
 
         id_to_class_per_item = [self._get_id_to_class_for_sample(id_to_classes, i) for i in range(B)]

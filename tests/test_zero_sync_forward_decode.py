@@ -246,3 +246,30 @@ def test_low_cpu_mem_usage_flattens_rnn_parameters_on_cuda(dtype):
         )
     rnn_warnings = [w for w in caught if "contiguous chunk of memory" in str(w.message)]
     assert rnn_warnings == []
+
+
+def test_span_decoder_logit_path_scores_bit_exact_across_seeds():
+    # CPU sigmoid of a gathered 1-D tensor can differ by 1 ulp from the full-tensor result
+    # (vectorized lanes vs scalar tail); the fast path must still match the reference exactly.
+    cfg = SimpleNamespace(logit_temperature=1.7, logit_bias=-0.35)
+    dec = SpanDecoder(cfg)
+    B, L, K, C = 4, 12, 4, 5
+    tokens = [[f"w{j}" for j in range(L)] for _ in range(B)]
+    id_to_classes = {c + 1: f"cls_{c}" for c in range(C)}
+    for seed in range(200):
+        torch.manual_seed(seed)
+        logits = torch.randn(B, L, K, C) * 2.5
+        out_fast = dec.decode(tokens, id_to_classes, logits, flat_ner=True, threshold=0.3, multi_label=False)
+        out_ref = dec._decode_batch(
+            probs=calibrated_sigmoid(logits, cfg),
+            tokens=tokens,
+            id_to_classes=id_to_classes,
+            K=K,
+            threshold=0.3,
+            flat_ner=True,
+            multi_label=False,
+            span_label_maps=[{} for _ in range(B)],
+            return_class_probs=False,
+            input_spans=None,
+        )
+        assert out_fast == out_ref, f"seed {seed}"
