@@ -9,7 +9,7 @@ import torch
 from torch import nn
 from transformers import AutoConfig
 
-from ..utils import MissedPackageException, is_module_available
+from ..utils import is_module_available
 from .layers import LayersFuser
 from ..infer_packing import InferencePackingConfig, unpack_spans, pack_requests
 
@@ -110,11 +110,7 @@ class Transformer(nn.Module):
         config_name = encoder_config.__class__.__name__
 
         kwargs = {}
-        if config_name in _LLM2VEC_CONFIG_TO_CLASS:
-            if not IS_LLM2VEC:
-                raise MissedPackageException(
-                    f"The llm2vec package must be installed to use this decoder model: {config_name}"
-                )
+        if IS_LLM2VEC and config_name in _LLM2VEC_CONFIG_TO_CLASS:
             ModelClass = _get_decoder_model_mapping()[config_name]
             custom = True
         elif config_name in {"T5Config", "MT5Config"}:

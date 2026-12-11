@@ -56,3 +56,22 @@ def test_lazy_auto_tokenizer_supports_mock_patch():
         result = gliner_model._get_auto_tokenizer().from_pretrained("dummy")
     assert result == "mock-tok"
     mocked.assert_called_once_with("dummy")
+
+
+def test_decoder_config_without_llm2vec_falls_back_to_auto_model():
+    """Without llm2vec, Llama/Mistral/Gemma/Qwen2 configs still load through AutoModel."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from transformers import LlamaConfig  # noqa: PLC0415
+
+    from gliner.modeling import encoder  # noqa: PLC0415
+
+    enc_cfg = LlamaConfig(
+        vocab_size=64, hidden_size=32, intermediate_size=64, num_hidden_layers=1, num_attention_heads=2
+    )
+    cfg = SimpleNamespace(
+        encoder_config=enc_cfg, labels_encoder_config=None, vocab_size=-1, _attn_implementation=None, fuse_layers=False
+    )
+    with patch.object(encoder, "IS_LLM2VEC", False):
+        transformer = encoder.Transformer("unused", cfg, from_pretrained=False)
+    assert type(transformer.model).__name__ == "LlamaModel"
