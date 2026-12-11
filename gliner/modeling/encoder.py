@@ -210,7 +210,7 @@ class Transformer(nn.Module):
             model_kwargs = dict(kwargs)
             model_name = self.model.__class__.__name__
 
-            if model_name in {"DebertaV2Model", "DebertaModel"}:
+            if model_name in {"DebertaV2Model", "DebertaModel", "FlashDebertaV2Model"}:
                 output = self._forward_deberta(
                     input_ids=input_ids,
                     model_kwargs=model_kwargs,
@@ -231,6 +231,8 @@ class Transformer(nn.Module):
             else:
                 model_kwargs.pop("packing_config", None)
                 model_kwargs["attention_mask"] = mask_info["extended_mask"]
+                if input_ids is not None:
+                    model_kwargs["input_ids"] = input_ids
                 output = self.model(*args, **model_kwargs)
         else:
             if base_attention_mask is not None:
@@ -490,7 +492,42 @@ class Transformer(nn.Module):
         if original_impl == "flash_attention_2":
             self.model.config._attn_implementation = "eager"
 
-        self.model._maybe_set_compile()
+        if not hasattr(self.model, "_update_attention_mask"):
+            # transformers >= 5: ModernBertModel.forward accepts a layer-type mask dict directly.
+            block = mask_info["block_mask"].unsqueeze(1)
+            local_half = getattr(self.model.config, "local_attention", seq_len) // 2
+            pos_range = torch.arange(seq_len, device=device)
+            window = (pos_range.unsqueeze(0) - pos_range.unsqueeze(1)).abs() <= local_half
+            sliding_block = block & window.view(1, 1, seq_len, seq_len)
+
+            if self.model.config._attn_implementation == "sdpa":
+                attention_mask_mapping = {
+                    "full_attention": block,
+                    "sliding_attention": sliding_block,
+                }
+            else:
+                ext = mask_info["extended_mask"]
+                neg_inf = torch.finfo(ext.dtype).min
+                attention_mask_mapping = {
+                    "full_attention": ext,
+                    "sliding_attention": ext.masked_fill(~sliding_block, neg_inf),
+                }
+
+            try:
+                return self.model(
+                    input_ids=input_ids,
+                    inputs_embeds=inputs_embeds,
+                    attention_mask=attention_mask_mapping,
+                    position_ids=position_ids,
+                    output_attentions=output_attentions,
+                    output_hidden_states=output_hidden_states,
+                    return_dict=return_dict,
+                )
+            finally:
+                self.model.config._attn_implementation = original_impl
+
+        if hasattr(self.model, "_maybe_set_compile"):
+            self.model._maybe_set_compile()
 
         global_attention_mask, sliding_window_mask = self.model._update_attention_mask(
             base_attention_mask,

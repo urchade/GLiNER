@@ -2057,6 +2057,12 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
                     # meta path succeeded.
                     del incompat
                     meta_instance.model.to(map_location)
+                    # load_state_dict(..., assign=True) replaces RNN weight tensors
+                    # individually, leaving cuDNN parameters non-contiguous until
+                    # flatten_parameters() compacts them once at load time.
+                    for module in meta_instance.model.modules():
+                        if isinstance(module, torch.nn.RNNBase):
+                            module.flatten_parameters()
                     instance = meta_instance
 
             if instance is None:
