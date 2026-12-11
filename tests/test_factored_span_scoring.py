@@ -136,6 +136,11 @@ def test_span_rep_layer_can_score_directly_guards():
     assert layer.can_score_directly(prompts_small, h, si)
     assert not layer.can_score_directly(prompts_large, h, si)
 
+    # A single word has too few spans for folding lin2 into the prompts to pay off.
+    h_short = torch.randn(1, 1, 64)
+    si_short = prepare_span_idx(1, 6).unsqueeze(0)
+    assert not layer.can_score_directly(prompts_small, h_short, si_short)
+
     layer_with_ctx = SpanRepLayer(
         hidden_size=64,
         max_width=6,

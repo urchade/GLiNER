@@ -531,9 +531,14 @@ class SpanMarkerV0(nn.Module):
         _, L, D = h.shape
         num_classes = prompts.shape[1]
         num_starts = span_idx.size(1) // self.max_width
-        # Associative scoring folds lin2 (4D -> D) into prompts (C x D -> C x 4D),
-        # saving both FLOPs and peak activation memory whenever C <= D // 2.
-        return L > 0 and num_starts > 0 and 0 < num_classes <= D // 2
+        if not (L > 0 and num_starts > 0 and 0 < num_classes <= D // 2):
+            return False
+        # Associative scoring folds lin2 (H -> D) into the prompts: C*D*H + S*H*C MACs instead of
+        # S*H*D + S*D*C for projecting every span and scoring it. Short texts with many labels
+        # (few spans S, large C) are cheaper without folding.
+        num_spans = num_starts * self.max_width
+        hidden = self.out_project[0].out_features
+        return num_classes * hidden * (D + num_spans) < num_spans * D * (hidden + num_classes)
 
     def score_spans(
         self,
