@@ -44,7 +44,7 @@ from .outputs import (
     GLiNERRepresentationOutput,
 )
 from .scorers import Scorer
-from .span_rep import SpanRepLayer
+from .span_rep import SpanRepLayer, is_standard_span_grid
 from ..calibration import calibrated_sigmoid, apply_logit_calibration
 from .loss_functions import (
     CE_LOSS_TYPES,
@@ -661,8 +661,6 @@ class UniEncoderSpanModel(BaseUniEncoderModel):
 
         span_idx = span_idx * span_mask.unsqueeze(-1)
 
-        span_rep = self.span_rep_layer(words_embedding, span_idx)
-
         target_C = prompts_embedding.size(1)
         if labels is not None:
             target_C = max(target_C, labels.size(-1))
@@ -672,7 +670,24 @@ class UniEncoderSpanModel(BaseUniEncoderModel):
         )
 
         prompts_embedding = self.prompt_rep_layer(prompts_embedding)
-        scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
+
+        use_standard_grid = kwargs.pop("is_standard_span_grid", None)
+        if not return_embeddings and self.span_rep_layer.can_score_directly(
+            prompts_embedding, words_embedding, span_idx
+        ):
+            if use_standard_grid is None:
+                use_standard_grid = is_standard_span_grid(span_idx, span_mask, self.config.max_width, seq_len=target_W)
+            span_rep = None
+            scores = self.span_rep_layer.score_spans(
+                words_embedding,
+                span_idx,
+                prompts_embedding,
+                span_mask=span_mask,
+                is_standard_grid=bool(use_standard_grid),
+            )
+        else:
+            span_rep = self.span_rep_layer(words_embedding, span_idx)
+            scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
 
         loss = None
         if labels is not None:
@@ -1754,8 +1769,6 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
 
         span_idx = span_idx * span_mask.unsqueeze(-1)
 
-        span_rep = self.span_rep_layer(words_embedding, span_idx)
-
         target_C = prompts_embedding.size(1)
         if labels is not None:
             target_C = max(target_C, labels.size(-1))
@@ -1766,7 +1779,23 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
 
         prompts_embedding = self.prompt_rep_layer(prompts_embedding)
 
-        scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
+        use_standard_grid = kwargs.pop("is_standard_span_grid", None)
+        if not return_embeddings and self.span_rep_layer.can_score_directly(
+            prompts_embedding, words_embedding, span_idx
+        ):
+            if use_standard_grid is None:
+                use_standard_grid = is_standard_span_grid(span_idx, span_mask, self.config.max_width, seq_len=target_W)
+            span_rep = None
+            scores = self.span_rep_layer.score_spans(
+                words_embedding,
+                span_idx,
+                prompts_embedding,
+                span_mask=span_mask,
+                is_standard_grid=bool(use_standard_grid),
+            )
+        else:
+            span_rep = self.span_rep_layer(words_embedding, span_idx)
+            scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
 
         loss = None
         if labels is not None:
@@ -2401,8 +2430,6 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
 
         span_idx = span_idx * span_mask.unsqueeze(-1)
 
-        span_rep = self.span_rep_layer(words_embedding, span_idx)
-
         target_C = prompts_embedding.size(1)
         if labels is not None:
             target_C = max(target_C, labels.size(-1))
@@ -2413,7 +2440,25 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
 
         prompts_embedding = self.prompt_rep_layer(prompts_embedding)
 
-        scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
+        use_standard_grid = kwargs.pop("is_standard_span_grid", None)
+        if (
+            not return_embeddings
+            and not hasattr(self, "decoder")
+            and self.span_rep_layer.can_score_directly(prompts_embedding, words_embedding, span_idx)
+        ):
+            if use_standard_grid is None:
+                use_standard_grid = is_standard_span_grid(span_idx, span_mask, self.config.max_width, seq_len=target_W)
+            span_rep = None
+            scores = self.span_rep_layer.score_spans(
+                words_embedding,
+                span_idx,
+                prompts_embedding,
+                span_mask=span_mask,
+                is_standard_grid=bool(use_standard_grid),
+            )
+        else:
+            span_rep = self.span_rep_layer(words_embedding, span_idx)
+            scores = torch.einsum("BLKD,BCD->BLKC", span_rep, prompts_embedding)
 
         decoder_embedding = decoder_mask = decoder_loss = decoder_span_idx = None
         if hasattr(self, "decoder"):

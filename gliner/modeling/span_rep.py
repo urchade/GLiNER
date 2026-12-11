@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -368,6 +369,73 @@ class ConvShare(nn.Module):
         return self.project(out)
 
 
+def _is_plain_linear(module: nn.Module) -> bool:
+    """Return True when ``module`` is an unquantized ``nn.Linear`` with dense floating-point weights."""
+    return (
+        type(module) is nn.Linear
+        and type(module.weight) is nn.Parameter
+        and type(module.weight.data) is torch.Tensor
+        and module.weight.dtype in (torch.float32, torch.float16, torch.bfloat16)
+    )
+
+
+def is_standard_span_grid(
+    span_idx: torch.Tensor | None,
+    span_mask: torch.Tensor | None,
+    max_width: int,
+    seq_len: int | None = None,
+) -> bool:
+    """Return True iff a CPU ``span_idx`` matches the standard ``(l, l + k)`` grid on all valid spans.
+
+    Only inspects CPU tensors outside ``torch.compile`` so callers never trigger a GPU-to-CPU
+    synchronization or a compilation graph break. Returns ``False`` for non-CPU tensors,
+    non-standard shapes, non-binary masks, or any valid span deviating from ``(l, l + k)``
+    with ``l + k < L``.
+    """
+    if (
+        torch.compiler.is_compiling()
+        or max_width <= 0
+        or not isinstance(span_idx, torch.Tensor)
+        or span_idx.device.type != "cpu"
+        or span_idx.dim() != 3
+        or span_idx.size(2) != 2
+        or span_idx.is_floating_point()
+        or span_idx.is_complex()
+        or span_idx.dtype == torch.bool
+    ):
+        return False
+
+    B, total_spans, _ = span_idx.shape
+    L = total_spans // max_width if seq_len is None else seq_len
+    if B <= 0 or L <= 0 or total_spans != L * max_width:
+        return False
+
+    # Use NumPy on CPU to avoid waking up PyTorch OpenMP thread pools for small integer checks.
+    grid = span_idx.detach().numpy().reshape(B, L, max_width, 2)
+    starts = np.arange(L, dtype=np.int64)[None, :, None]
+    offsets = np.arange(max_width, dtype=np.int64)[None, None, :]
+    expected_end = starts + offsets
+    matches = (grid[..., 0] == starts) & (grid[..., 1] == expected_end) & (expected_end < L)
+
+    if span_mask is not None:
+        if (
+            not isinstance(span_mask, torch.Tensor)
+            or span_mask.device.type != "cpu"
+            or span_mask.is_floating_point()
+            or span_mask.is_complex()
+            or span_mask.shape not in ((B, total_spans), (B, L, max_width))
+        ):
+            return False
+        mask_arr = span_mask.detach().numpy().reshape(B, L, max_width)
+        if mask_arr.dtype != np.bool_:
+            if not bool(np.all((mask_arr == 0) | (mask_arr == 1))):
+                return False
+            mask_arr = mask_arr.astype(np.bool_, copy=False)
+        matches = matches | ~mask_arr
+
+    return bool(np.all(matches))
+
+
 def extract_elements(sequence, indices):
     """Extract elements from a sequence using provided indices.
 
@@ -451,6 +519,16 @@ class SpanMarker(nn.Module):
         start_rep = self.project_start(h)
         end_rep = self.project_end(h)
 
+        num_starts = span_idx.size(1) // self.max_width
+        if not self.training and not torch.onnx.is_in_onnx_export() and _is_plain_linear(self.out_project):
+            # W @ [relu(s); relu(e)] + b == (W_s @ relu(s) + b) + W_e @ relu(e)
+            # Runs on [B, L, D] instead of [B, L*K, 2D] -> max_width x fewer FLOPs.
+            weight = self.out_project.weight
+            u_s = F.linear(start_rep.relu(), weight[:, :D], self.out_project.bias)
+            u_e = F.linear(end_rep.relu(), weight[:, D:])
+            out = extract_elements(u_s, span_idx[:, :, 0]) + extract_elements(u_e, span_idx[:, :, 1])
+            return out.view(B, num_starts, self.max_width, D)
+
         start_span_rep = extract_elements(start_rep, span_idx[:, :, 0])
         end_span_rep = extract_elements(end_rep, span_idx[:, :, 1])
 
@@ -461,7 +539,6 @@ class SpanMarker(nn.Module):
         cat = self.out_project(cat)
 
         # reshape
-        num_starts = span_idx.size(1) // self.max_width
         return cat.view(B, num_starts, self.max_width, D)
 
 
@@ -492,6 +569,132 @@ class SpanMarkerV0(nn.Module):
 
         self.out_project = create_projection_layer(hidden_size * 2, dropout, hidden_size)
 
+    def _can_factor_out_project(self) -> bool:
+        """Check whether ``out_project`` is the standard 2-layer ReLU MLP with dense weights."""
+        return (
+            not self.training
+            and not torch.onnx.is_in_onnx_export()
+            and isinstance(self.out_project, nn.Sequential)
+            and len(self.out_project) == 4
+            and _is_plain_linear(self.out_project[0])
+            and isinstance(self.out_project[1], nn.ReLU)
+            and isinstance(self.out_project[2], nn.Dropout)
+            and _is_plain_linear(self.out_project[3])
+        )
+
+    def can_score_directly(self, prompts: torch.Tensor, h: torch.Tensor, span_idx: torch.Tensor) -> bool:
+        """Return True when associative factored scoring beats materializing ``[B, L, K, D]``."""
+        if not self._can_factor_out_project():
+            return False
+        _, L, D = h.shape
+        num_classes = prompts.shape[1]
+        num_starts = span_idx.size(1) // self.max_width
+        if not (L > 0 and num_starts > 0 and 0 < num_classes <= D // 2):
+            return False
+        # Associative scoring folds lin2 (H -> D) into the prompts: C*D*H + S*H*C MACs instead of
+        # S*H*D + S*D*C for projecting every span and scoring it. Short texts with many labels
+        # (few spans S, large C) are cheaper without folding.
+        num_spans = num_starts * self.max_width
+        hidden = self.out_project[0].out_features
+        return num_classes * hidden * (D + num_spans) < num_spans * D * (hidden + num_classes)
+
+    def score_spans(
+        self,
+        h: torch.Tensor,
+        span_idx: torch.Tensor,
+        prompts: torch.Tensor,
+        span_mask: torch.Tensor | None = None,
+        *,
+        is_standard_grid: bool = False,
+    ) -> torch.Tensor:
+        """Compute ``einsum('BLKD,BCD->BLKC', self(h, span_idx), prompts)`` exactly without materializing spans.
+
+        Exploits two exact algebraic identities:
+          1. ``lin1([relu(s); relu(e)]) = lin1_s(relu(s)) + lin1_e(relu(e))`` — computes the
+             first projection on ``[B, L, D]`` instead of ``[B, L*K, 2D]`` (``max_width``x fewer FLOPs).
+          2. ``(h_mid @ W2^T + b2) @ P^T = h_mid @ (P @ W2)^T + P @ b2`` — folds the second
+             projection into the ``C`` prompt vectors instead of every span (up to ``D / (4C)``x fewer FLOPs).
+
+        Chunking along the sequence axis keeps peak activation memory bounded instead of
+        allocating the full ``[B, L*K, 4D]`` hidden tensor.
+        """
+        B, L, D = h.shape
+        K = self.max_width
+        C = prompts.shape[1]
+        num_starts = span_idx.size(1) // K
+
+        lin1 = self.out_project[0]
+        lin2 = self.out_project[3]
+        H4 = lin1.out_features
+
+        start_rep = self.project_start(h).relu_()
+        end_rep = self.project_end(h).relu_()
+
+        u_s = F.linear(start_rep, lin1.weight[:, :D], lin1.bias)  # [B, L, 4D]
+        u_e = F.linear(end_rep, lin1.weight[:, D:])  # [B, L, 4D]
+
+        p_w = torch.matmul(prompts, lin2.weight).transpose(1, 2).contiguous()  # [B, 4D, C]
+        p_b = torch.matmul(prompts, lin2.bias) if lin2.bias is not None else None  # [B, C]
+
+        # Smaller chunks fit in L3 cache on CPU; larger chunks amortize kernel launches on GPU.
+        max_chunk_elems = 32 * 1024 * 1024 if h.is_cuda else 4 * 1024 * 1024
+
+        if is_standard_grid and num_starts == L:
+            max_k = min(K, L)
+            u_e_pad = F.pad(u_e, (0, 0, 0, max_k - 1)) if max_k > 1 else u_e
+            # Zero-copy sliding window view: [B, L, max_k, 4D]
+            u_e_win = u_e_pad.unfold(1, max_k, 1).permute(0, 1, 3, 2)
+
+            elems_per_l = max(1, B * max_k * H4)
+            l_chunk = max(1, min(L, max_chunk_elems // elems_per_l))
+
+            if l_chunk == L and max_k == K:
+                h_all = (u_s.unsqueeze(2) + u_e_win).relu_().reshape(B, L * K, H4)
+                scores = torch.bmm(h_all, p_w).view(B, L, K, C)
+                if p_b is not None:
+                    scores = scores + p_b[:, None, None, :]
+                score_00 = scores[:, :1, :1, :]
+            else:
+                h_00 = (u_s[:, :1] + u_e[:, :1]).relu_()
+                score_00 = torch.bmm(h_00, p_w).unsqueeze(2)
+                if p_b is not None:
+                    score_00 = score_00 + p_b[:, None, None, :]
+                scores = score_00.expand(B, L, K, C).clone()
+                for l0 in range(0, L, l_chunk):
+                    l1 = min(l0 + l_chunk, L)
+                    h_c = (u_s[:, l0:l1].unsqueeze(2) + u_e_win[:, l0:l1]).relu_().reshape(B, (l1 - l0) * max_k, H4)
+                    s_c = torch.bmm(h_c, p_w).view(B, l1 - l0, max_k, C)
+                    if p_b is not None:
+                        s_c = s_c + p_b[:, None, None, :]
+                    scores[:, l0:l1, :max_k, :] = s_c
+
+            if span_mask is not None:
+                valid_mask = span_mask.reshape(B, L, K, 1).bool()
+                scores = torch.where(valid_mask, scores, score_00)
+            return scores
+
+        # General arbitrary-span_idx path (e.g. rolling streaming windows or custom span indices)
+        total_spans = span_idx.size(1)
+        s_chunk = max(1, min(total_spans, max_chunk_elems // max(1, B * H4)))
+        if s_chunk == total_spans:
+            h_all = extract_elements(u_s, span_idx[:, :, 0])
+            h_all.add_(extract_elements(u_e, span_idx[:, :, 1])).relu_()
+            scores = torch.bmm(h_all, p_w).view(B, num_starts, K, C)
+            if p_b is not None:
+                scores = scores + p_b[:, None, None, :]
+            return scores
+
+        out = h.new_empty(B, total_spans, C)
+        for s0 in range(0, total_spans, s_chunk):
+            s1 = min(s0 + s_chunk, total_spans)
+            h_c = extract_elements(u_s, span_idx[:, s0:s1, 0])
+            h_c.add_(extract_elements(u_e, span_idx[:, s0:s1, 1])).relu_()
+            s_c = torch.bmm(h_c, p_w)
+            if p_b is not None:
+                s_c = s_c + p_b.unsqueeze(1)
+            out[:, s0:s1, :] = s_c
+        return out.view(B, num_starts, K, C)
+
     def forward(self, h: torch.Tensor, span_idx: torch.Tensor) -> torch.Tensor:
         """Compute span representations using start and end markers.
 
@@ -507,12 +710,33 @@ class SpanMarkerV0(nn.Module):
         start_rep = self.project_start(h)
         end_rep = self.project_end(h)
 
+        num_starts = span_idx.size(1) // self.max_width
+        if self._can_factor_out_project():
+            lin1 = self.out_project[0]
+            lin2 = self.out_project[3]
+            u_s = F.linear(start_rep.relu(), lin1.weight[:, :D], lin1.bias)
+            u_e = F.linear(end_rep.relu(), lin1.weight[:, D:])
+            total_spans = span_idx.size(1)
+            H4 = lin1.out_features
+            max_chunk_elems = 32 * 1024 * 1024 if h.is_cuda else 4 * 1024 * 1024
+            s_chunk = max(1, min(total_spans, max_chunk_elems // max(1, B * H4)))
+            if s_chunk == total_spans:
+                h_mid = extract_elements(u_s, span_idx[:, :, 0])
+                h_mid.add_(extract_elements(u_e, span_idx[:, :, 1])).relu_()
+                return lin2(h_mid).view(B, num_starts, self.max_width, D)
+            out = h.new_empty(B, total_spans, D)
+            for s0 in range(0, total_spans, s_chunk):
+                s1 = min(s0 + s_chunk, total_spans)
+                h_c = extract_elements(u_s, span_idx[:, s0:s1, 0])
+                h_c.add_(extract_elements(u_e, span_idx[:, s0:s1, 1])).relu_()
+                out[:, s0:s1, :] = lin2(h_c)
+            return out.view(B, num_starts, self.max_width, D)
+
         start_span_rep = extract_elements(start_rep, span_idx[:, :, 0])
         end_span_rep = extract_elements(end_rep, span_idx[:, :, 1])
 
         cat = torch.cat([start_span_rep, end_span_rep], dim=-1).relu()
 
-        num_starts = span_idx.size(1) // self.max_width
         return self.out_project(cat).view(B, num_starts, self.max_width, D)
 
 
@@ -821,6 +1045,36 @@ class SpanRepLayer(nn.Module):
     def uses_bidirectional_context(self) -> bool:
         """Whether all historical words are re-contextualized on every call."""
         return self.context_encoder.requires_full_recompute
+
+    def supports_direct_scoring(self) -> bool:
+        """Return True when this layer's architecture and mode support associative direct scoring."""
+        return (
+            isinstance(self.context_encoder, IdentityContextEncoder)
+            and isinstance(self.span_rep_layer, SpanMarkerV0)
+            and self.span_rep_layer._can_factor_out_project()
+        )
+
+    def can_score_directly(self, prompts: torch.Tensor, x: torch.Tensor, span_idx: torch.Tensor) -> bool:
+        """Return True when this layer can compute span-label logits directly without materializing spans."""
+        return (
+            isinstance(self.context_encoder, IdentityContextEncoder)
+            and isinstance(self.span_rep_layer, SpanMarkerV0)
+            and self.span_rep_layer.can_score_directly(prompts, x, span_idx)
+        )
+
+    def score_spans(
+        self,
+        x: torch.Tensor,
+        span_idx: torch.Tensor,
+        prompts: torch.Tensor,
+        span_mask: torch.Tensor | None = None,
+        *,
+        is_standard_grid: bool = False,
+    ) -> torch.Tensor:
+        """Directly compute span-label compatibility scores via factored associative projection."""
+        return self.span_rep_layer.score_spans(
+            x, span_idx, prompts, span_mask=span_mask, is_standard_grid=is_standard_grid
+        )
 
     def forward(
         self,
