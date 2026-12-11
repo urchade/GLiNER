@@ -1,43 +1,54 @@
+from __future__ import annotations
+
 import os
 import warnings
-from typing import Any, Dict, List, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 from pathlib import Path
 
 import torch
 from torch import nn
-from transformers import AutoModel, AutoConfig, DebertaV2Model, T5EncoderModel
-from transformers.modeling_outputs import BaseModelOutput
+from transformers import AutoConfig
 
-from ..utils import MissedPackageException, is_module_available
+from ..utils import is_module_available
 from .layers import LayersFuser
 from ..infer_packing import InferencePackingConfig, unpack_spans, pack_requests
 
-# Check for optional dependencies
+if TYPE_CHECKING:
+    from transformers.modeling_outputs import BaseModelOutput
+
+# Check for optional dependencies without importing them eagerly at startup.
 IS_LLM2VEC = is_module_available("llm2vec")
 IS_PEFT = is_module_available("peft")
 IS_TURBOT5 = is_module_available("turbot5")
 IS_FLASHDEBERTA = is_module_available("flashdeberta")
 
-if IS_LLM2VEC:
-    from llm2vec.models import GemmaBiModel, LlamaBiModel, Qwen2BiModel, MistralBiModel
+_LLM2VEC_CONFIG_TO_CLASS = {
+    "MistralConfig": "MistralBiModel",
+    "LlamaConfig": "LlamaBiModel",
+    "GemmaConfig": "GemmaBiModel",
+    "Qwen2Config": "Qwen2BiModel",
+}
 
-    DECODER_MODEL_MAPPING = {
+
+def _get_decoder_model_mapping() -> Dict[str, Any]:
+    if not IS_LLM2VEC:
+        return {}
+    from llm2vec.models import GemmaBiModel, LlamaBiModel, Qwen2BiModel, MistralBiModel  # noqa: PLC0415
+
+    return {
         "MistralConfig": MistralBiModel,
         "LlamaConfig": LlamaBiModel,
         "GemmaConfig": GemmaBiModel,
         "Qwen2Config": Qwen2BiModel,
     }
-else:
-    DECODER_MODEL_MAPPING = {}
 
-if IS_TURBOT5:
-    from turbot5.model.modeling import T5EncoderModel as FlashT5EncoderModel
 
-if IS_FLASHDEBERTA:
-    from flashdeberta import FlashDebertaV2Model
-
-if IS_PEFT:
-    from peft import LoraConfig, get_peft_model
+def __getattr__(name: str) -> Any:
+    if name == "DECODER_MODEL_MAPPING":
+        mapping = _get_decoder_model_mapping()
+        globals()["DECODER_MODEL_MAPPING"] = mapping
+        return mapping
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class Transformer(nn.Module):
@@ -99,31 +110,36 @@ class Transformer(nn.Module):
         config_name = encoder_config.__class__.__name__
 
         kwargs = {}
-        if config_name in DECODER_MODEL_MAPPING:
-            if not IS_LLM2VEC:
-                raise MissedPackageException(
-                    f"The llm2vec package must be installed to use this decoder model: {config_name}"
-                )
-            else:
-                ModelClass = DECODER_MODEL_MAPPING[config_name]
+        if IS_LLM2VEC and config_name in _LLM2VEC_CONFIG_TO_CLASS:
+            ModelClass = _get_decoder_model_mapping()[config_name]
             custom = True
         elif config_name in {"T5Config", "MT5Config"}:
             custom = True
             turbot5_type = os.environ.get("TURBOT5_ATTN_TYPE", "basic")
             if turbot5_type and IS_TURBOT5:
+                from turbot5.model.modeling import T5EncoderModel as FlashT5EncoderModel  # noqa: PLC0415
+
                 ModelClass = FlashT5EncoderModel
                 kwargs = {"attention_type": turbot5_type}
                 config.encoder_config.attention_type = turbot5_type
             else:
+                from transformers import T5EncoderModel  # noqa: PLC0415
+
                 ModelClass = T5EncoderModel
         elif config_name in {"DebertaV2Config"}:
             custom = True
             if os.environ.get("USE_FLASHDEBERTA", "") and IS_FLASHDEBERTA:
+                from flashdeberta import FlashDebertaV2Model  # noqa: PLC0415
+
                 ModelClass = FlashDebertaV2Model
             else:
+                from transformers import DebertaV2Model  # noqa: PLC0415
+
                 ModelClass = DebertaV2Model
 
         else:
+            from transformers import AutoModel  # noqa: PLC0415
+
             custom = False
             ModelClass = AutoModel
 
@@ -145,6 +161,8 @@ class Transformer(nn.Module):
                     stacklevel=2,
                 )
             else:
+                from peft import LoraConfig, get_peft_model  # noqa: PLC0415
+
                 adapter_config = LoraConfig.from_pretrained(model_name, local_files_only=local_files_only)
                 self.model = get_peft_model(self.model, adapter_config)
 
@@ -426,6 +444,8 @@ class Transformer(nn.Module):
                 result += (attentions,)
             return result
 
+        from transformers.modeling_outputs import BaseModelOutput  # noqa: PLC0415
+
         return BaseModelOutput(
             last_hidden_state=sequence_output,
             hidden_states=hidden_states_tuple,
@@ -534,6 +554,8 @@ class Transformer(nn.Module):
 
         if not return_dict:
             return tuple(v for v in [hidden_states, all_hidden_states, all_self_attentions] if v is not None)
+
+        from transformers.modeling_outputs import BaseModelOutput  # noqa: PLC0415
 
         return BaseModelOutput(
             last_hidden_state=hidden_states,
@@ -666,6 +688,8 @@ class Transformer(nn.Module):
             if output_attentions:
                 result += (all_attentions,)
             return result
+
+        from transformers.modeling_outputs import BaseModelOutput  # noqa: PLC0415
 
         return BaseModelOutput(
             last_hidden_state=hidden_states,

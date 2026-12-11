@@ -14,7 +14,6 @@ from tqdm import tqdm
 from torch import nn
 from packaging import version
 from safetensors import safe_open
-from transformers import AutoTokenizer
 from huggingface_hub import (
     PyTorchModelHubMixin,
     hf_hub_download,
@@ -25,11 +24,6 @@ from torch.utils.data import DataLoader
 from safetensors.torch import save_file
 from torch.nn.utils.rnn import pad_sequence
 from huggingface_hub.errors import EntryNotFoundError
-
-try:
-    from onnxruntime.quantization import QuantType, quantize_dynamic
-except Exception:
-    quantize_dynamic, QuantType = None, None
 
 from .utils import is_module_available
 from .config import (
@@ -56,7 +50,6 @@ from .decoding import (
 )
 from .streaming import StreamingBatch, AsyncStreamingEngine, _PersistentBatchState
 from .evaluation import BaseNEREvaluator, BaseRelexEvaluator
-from .decoding.trie import LabelsTrie
 from .infer_packing import InferencePackingConfig
 from .modeling.base import (
     BaseModel,
@@ -105,6 +98,24 @@ from .data_processing.collator import (
     RelationExtractionTokenDataCollator,
 )
 from .data_processing.tokenizer import WordsSplitter
+
+
+def _get_auto_tokenizer():
+    """Return ``transformers.AutoTokenizer``, resolving it lazily on first use."""
+    tok = globals().get("AutoTokenizer")
+    if tok is None:
+        from transformers import AutoTokenizer as _AutoTokenizer  # noqa: PLC0415
+
+        globals()["AutoTokenizer"] = _AutoTokenizer
+        tok = _AutoTokenizer
+    return tok
+
+
+def __getattr__(name: str) -> Any:
+    if name == "AutoTokenizer":
+        return _get_auto_tokenizer()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 EntityLabels = str | List[str] | Mapping[str, str] | List[List[str]] | List[Mapping[str, str]]
 
@@ -1403,9 +1414,11 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
         tokenizer_config_path = model_dir / "tokenizer_config.json"
 
         if tokenizer_config_path.is_file():
-            tokenizer = AutoTokenizer.from_pretrained(model_dir, cache_dir=cache_dir, local_files_only=local_files_only)
+            tokenizer = _get_auto_tokenizer().from_pretrained(
+                model_dir, cache_dir=cache_dir, local_files_only=local_files_only
+            )
         else:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 cls._get_tokenizer_source(config),
                 cache_dir=cache_dir,
                 local_files_only=local_files_only,
@@ -1746,7 +1759,7 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
         # Load tokenizer if requested
         tokenizer = None
         if load_tokenizer:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 cls._get_tokenizer_source(config_instance),
                 cache_dir=cache_dir,
                 local_files_only=model_kwargs.get("local_files_only", False),
@@ -1970,7 +1983,7 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
         for name in ("labels_tokenizer", "decoder_tokenizer"):
             tokenizer_dir = model_dir / name
             if name not in model_kwargs and (tokenizer_dir / "tokenizer_config.json").is_file():
-                model_kwargs[name] = AutoTokenizer.from_pretrained(
+                model_kwargs[name] = _get_auto_tokenizer().from_pretrained(
                     tokenizer_dir, cache_dir=cache_dir, local_files_only=local_files_only
                 )
 
@@ -2264,7 +2277,9 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
         if not quantize:
             return None
 
-        if quantize_dynamic is None:
+        try:
+            from onnxruntime.quantization import QuantType, quantize_dynamic  # noqa: PLC0415
+        except Exception:
             warnings.warn("onnxruntime.quantization is not available; skipping quantization.", stacklevel=2)
             return None
 
@@ -2715,7 +2730,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
         self, config, cache_dir, tokenizer=None, words_splitter=None, local_files_only=False, **kwargs
     ):
         if tokenizer is None:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.model_name, cache_dir=cache_dir, local_files_only=local_files_only
             )
             self._set_tokenizer_spec_tokens(tokenizer)
@@ -3675,11 +3690,11 @@ class BaseBiEncoderGLiNER(BaseEncoderGLiNER):
     ):
         labels_tokenizer = kwargs.get("labels_tokenizer")
         if labels_tokenizer is None:
-            labels_tokenizer = AutoTokenizer.from_pretrained(
+            labels_tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.labels_encoder, cache_dir=cache_dir, local_files_only=local_files_only
             )
         if tokenizer is None:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.model_name, cache_dir=cache_dir, local_files_only=local_files_only
             )
             self._set_tokenizer_spec_tokens(tokenizer)
@@ -4056,7 +4071,7 @@ class StreamingSpanGLiNER(BaseEncoderGLiNER):
         self, config, cache_dir, tokenizer=None, words_splitter=None, local_files_only=False, **kwargs
     ):
         if tokenizer is None:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.model_name, cache_dir=cache_dir, local_files_only=local_files_only
             )
         if tokenizer.pad_token is None:
@@ -5464,7 +5479,7 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
     ):
         """Create data processor with decoder tokenizer."""
         if tokenizer is None:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.model_name, cache_dir=cache_dir, local_files_only=local_files_only
             )
             self._set_tokenizer_spec_tokens(tokenizer)
@@ -5475,7 +5490,7 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
         # Load decoder tokenizer
         decoder_tokenizer = kwargs.get("decoder_tokenizer")
         if decoder_tokenizer is None and config.labels_decoder is not None:
-            decoder_tokenizer = AutoTokenizer.from_pretrained(
+            decoder_tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.labels_decoder, cache_dir=cache_dir, add_prefix_space=True, local_files_only=local_files_only
             )
             if decoder_tokenizer.pad_token is None:
@@ -5508,6 +5523,8 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
                 tokens = tokens[1:]
             tokens.append(self.data_processor.decoder_tokenizer.eos_token_id)
             tokenized_labels.append(tokens)
+
+        from .decoding.trie import LabelsTrie  # noqa: PLC0415
 
         trie = LabelsTrie(tokenized_labels)
         return trie
@@ -5968,7 +5985,7 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
     ):
         """Create relation extraction data processor."""
         if tokenizer is None:
-            tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer = _get_auto_tokenizer().from_pretrained(
                 config.model_name, cache_dir=cache_dir, local_files_only=local_files_only
             )
             self._set_tokenizer_spec_tokens(tokenizer)
