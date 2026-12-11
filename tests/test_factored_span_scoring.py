@@ -1,10 +1,23 @@
 """Numerical equivalence and edge-case tests for factored span & token scoring."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 import torch
 import pytest
+from torch import nn
 
+from gliner.model import BaseEncoderGLiNER, UniEncoderSpanDecoderGLiNER
+from gliner.modeling.base import BiEncoderSpanModel, UniEncoderSpanModel, UniEncoderSpanDecoderModel
+from gliner.modeling.outputs import GLiNERRepresentationOutput
 from gliner.modeling.scorers import Scorer
-from gliner.modeling.span_rep import SpanMarker, SpanMarkerV0, SpanRepLayer, extract_elements
+from gliner.modeling.span_rep import (
+    SpanMarker,
+    SpanMarkerV0,
+    SpanRepLayer,
+    extract_elements,
+    is_standard_span_grid,
+)
 from gliner.data_processing.utils import prepare_span_idx
 
 
@@ -148,3 +161,173 @@ def test_span_rep_layer_can_score_directly_guards():
         context_encoder_config={"model_type": "rnn", "num_hidden_layers": 1},
     ).eval()
     assert not layer_with_ctx.can_score_directly(prompts_small, h, si)
+
+
+def test_is_standard_span_grid_validation():
+    """Verify standard grid layout detection accepts valid grids and rejects custom/nonstandard ones."""
+    # Single sequence and variable-length padded batch
+    si = prepare_span_idx(5, 4).unsqueeze(0).expand(2, -1, -1).clone()
+    mask = torch.zeros(2, 20, dtype=torch.bool)
+    mask[0] = si[0, :, 1] < 5
+    mask[1] = si[1, :, 1] < 3
+    si[1, 12:] = 0  # padded tail like pad_sequence
+    assert is_standard_span_grid(si, mask, max_width=4)
+    assert is_standard_span_grid(si * mask.unsqueeze(-1), mask, max_width=4)
+
+    # Integer 0/1 mask is accepted; non-binary mask is rejected
+    assert is_standard_span_grid(si, mask.long(), max_width=4)
+    bad_mask = mask.long()
+    bad_mask[0, 0] = 2
+    assert not is_standard_span_grid(si, bad_mask, max_width=4)
+
+    # L < K with valid mask
+    si_short = prepare_span_idx(2, 6).unsqueeze(0)
+    mask_short = si_short[:, :, 1] < 2
+    assert is_standard_span_grid(si_short, mask_short, max_width=6)
+
+    # Reordered K=1 indices: [[1, 1], [0, 0]]
+    reordered = torch.tensor([[[1, 1], [0, 0]]], dtype=torch.long)
+    assert not is_standard_span_grid(reordered, torch.ones(1, 2, dtype=torch.bool), max_width=1)
+
+    # Swapped endpoints on one valid span
+    swapped = si.clone()
+    swapped[0, 1] = torch.tensor([1, 0])
+    assert not is_standard_span_grid(swapped, mask, max_width=4)
+
+    # Valid span with end >= L (would read zero-padded tail in sliding window)
+    oob_mask = torch.ones(1, 12, dtype=torch.bool)
+    assert not is_standard_span_grid(si_short, oob_mask, max_width=6)
+
+    # Non-multiple of max_width
+    assert not is_standard_span_grid(si[:, :5, :], mask[:, :5], max_width=4)
+
+    # CUDA tensors return False without triggering a device-to-host sync
+    if torch.cuda.is_available():
+        assert not is_standard_span_grid(si.cuda(), mask.cuda(), max_width=4)
+
+
+def _make_stub_span_model(
+    model_cls, hidden_size: int, max_width: int, words_emb: torch.Tensor, prompts_emb: torch.Tensor
+):
+    """Build a minimal span model instance with stubbed encoder representations."""
+    model = nn.Module.__new__(model_cls)
+    nn.Module.__init__(model)
+    model.config = SimpleNamespace(hidden_size=hidden_size, max_width=max_width, dropout=0.0)
+    model.span_rep_layer = SpanRepLayer(hidden_size=hidden_size, max_width=max_width, span_mode="markerV0", dropout=0.0)
+    model.prompt_rep_layer = nn.Identity()
+
+    word_mask = torch.ones(words_emb.shape[:2], dtype=torch.bool, device=words_emb.device)
+    prompt_mask = torch.ones(prompts_emb.shape[:2], dtype=torch.bool, device=prompts_emb.device)
+    rep = GLiNERRepresentationOutput(
+        prompts_embedding=prompts_emb,
+        prompts_embedding_mask=prompt_mask,
+        words_embedding=words_emb,
+        mask=word_mask,
+    )
+    model.get_representations = lambda *args, **kwargs: rep
+    return model.eval()
+
+
+@pytest.mark.parametrize("model_cls", [UniEncoderSpanModel, BiEncoderSpanModel, UniEncoderSpanDecoderModel])
+@pytest.mark.parametrize("device", ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"])
+def test_model_forward_respects_reordered_span_idx(model_cls, device):
+    """Eval-mode model forwards must respect custom/reordered span_idx instead of assuming the standard grid."""
+    torch.manual_seed(42)
+    B, L, K, D, C = 1, 2, 1, 64, 1
+    words_emb = torch.randn(B, L, D, device=device)
+    prompts_emb = torch.randn(B, C, D, device=device)
+    model = _make_stub_span_model(model_cls, D, K, words_emb, prompts_emb).to(device)
+
+    # Reversed span order: [[1, 1], [0, 0]] with K=1 (exact repro from PR review)
+    reordered_idx = torch.tensor([[[1, 1], [0, 0]]], dtype=torch.long, device=device)
+    standard_idx = torch.tensor([[[0, 0], [1, 1]]], dtype=torch.long, device=device)
+    span_mask = torch.ones(B, L * K, dtype=torch.bool, device=device)
+
+    assert model.span_rep_layer.can_score_directly(prompts_emb, words_emb, reordered_idx)
+
+    with torch.inference_mode():
+        ref_out = model(span_idx=reordered_idx, span_mask=span_mask, return_embeddings=True)
+        got_out = model(span_idx=reordered_idx, span_mask=span_mask, return_embeddings=False)
+        std_out = model(span_idx=standard_idx, span_mask=span_mask, return_embeddings=True)
+
+    assert torch.allclose(got_out.logits, ref_out.logits, atol=1e-4, rtol=1e-4)
+    assert not torch.allclose(ref_out.logits, std_out.logits, atol=1e-2)
+
+
+@pytest.mark.parametrize("model_cls", [UniEncoderSpanModel, BiEncoderSpanModel, UniEncoderSpanDecoderModel])
+def test_model_forward_selects_grid_only_for_standard_layout(model_cls):
+    """Direct CPU model forward uses sliding-window path for standard grids and general path otherwise."""
+    torch.manual_seed(7)
+    B, L, K, D, C = 2, 6, 4, 64, 4
+    words_emb = torch.randn(B, L, D)
+    prompts_emb = torch.randn(B, C, D)
+    model = _make_stub_span_model(model_cls, D, K, words_emb, prompts_emb)
+
+    std_idx = prepare_span_idx(L, K).unsqueeze(0).expand(B, -1, -1).clone()
+    span_mask = std_idx[:, :, 1] < L
+
+    custom_idx = std_idx.clone()
+    custom_idx[0, 0], custom_idx[0, 1] = custom_idx[0, 1].clone(), custom_idx[0, 0].clone()
+
+    recorded = []
+    orig_score_spans = model.span_rep_layer.score_spans
+
+    def spy_score_spans(*args, **kwargs):
+        recorded.append(kwargs.get("is_standard_grid"))
+        return orig_score_spans(*args, **kwargs)
+
+    with patch.object(model.span_rep_layer, "score_spans", side_effect=spy_score_spans), torch.inference_mode():
+        out_std = model(span_idx=std_idx, span_mask=span_mask, return_embeddings=False)
+        out_std_ref = model(span_idx=std_idx, span_mask=span_mask, return_embeddings=True)
+        out_custom = model(span_idx=custom_idx, span_mask=span_mask, return_embeddings=False)
+        out_custom_ref = model(span_idx=custom_idx, span_mask=span_mask, return_embeddings=True)
+
+    assert recorded == [True, False]
+    assert torch.allclose(out_std.logits, out_std_ref.logits, atol=1e-4, rtol=1e-4)
+    assert torch.allclose(out_custom.logits, out_custom_ref.logits, atol=1e-4, rtol=1e-4)
+
+
+@pytest.mark.parametrize(
+    "wrapper_cls,model_cls",
+    [
+        (BaseEncoderGLiNER, UniEncoderSpanModel),
+        (UniEncoderSpanDecoderGLiNER, UniEncoderSpanDecoderModel),
+    ],
+)
+@pytest.mark.parametrize("device", ["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"])
+def test_run_batch_verifies_span_grid_before_device_transfer(wrapper_cls, model_cls, device):
+    """run_batch verifies CPU span_idx before .to(device) so GPU inference keeps the fast path safely."""
+    torch.manual_seed(11)
+    B, L, K, D, C = 1, 6, 4, 64, 4
+    words_emb = torch.randn(B, L, D, device=device)
+    prompts_emb = torch.randn(B, C, D, device=device)
+    core_model = _make_stub_span_model(model_cls, D, K, words_emb, prompts_emb).to(device)
+
+    wrapper = nn.Module.__new__(wrapper_cls)
+    nn.Module.__init__(wrapper)
+    wrapper.model = core_model
+    wrapper.config = SimpleNamespace(max_width=K, labels_decoder=None)
+    wrapper.runtime_model = None
+    wrapper.onnx_model = None
+
+    std_idx = prepare_span_idx(L, K).unsqueeze(0)
+    span_mask = std_idx[:, :, 1] < L
+    custom_idx = std_idx.clone()
+    custom_idx[0, 0], custom_idx[0, 1] = custom_idx[0, 1].clone(), custom_idx[0, 0].clone()
+
+    recorded = []
+    orig_score_spans = core_model.span_rep_layer.score_spans
+
+    def spy_score_spans(*args, **kwargs):
+        recorded.append(kwargs.get("is_standard_grid"))
+        return orig_score_spans(*args, **kwargs)
+
+    with patch.object(core_model.span_rep_layer, "score_spans", side_effect=spy_score_spans):
+        out_std = wrapper.run_batch({"span_idx": std_idx, "span_mask": span_mask})
+        out_std_ref = wrapper.run_batch({"span_idx": std_idx, "span_mask": span_mask}, return_vectors=True)
+        out_custom = wrapper.run_batch({"span_idx": custom_idx, "span_mask": span_mask})
+        out_custom_ref = wrapper.run_batch({"span_idx": custom_idx, "span_mask": span_mask}, return_vectors=True)
+
+    assert recorded == [True, False]
+    assert torch.allclose(out_std.logits, out_std_ref.logits, atol=1e-4, rtol=1e-4)
+    assert torch.allclose(out_custom.logits, out_custom_ref.logits, atol=1e-4, rtol=1e-4)

@@ -91,6 +91,7 @@ from .data_processing import (
     UniEncoderTokenDecoderProcessor,
     RelationExtractionTokenProcessor,
 )
+from .modeling.span_rep import SpanRepLayer, is_standard_span_grid
 from .modeling.calibrator import GLiNERCalibrator, calibrator_mode, apply_calibrator, build_calibrator
 from .data_processing.utils import prepare_streaming_span_idx
 from .data_processing.collator import (
@@ -3059,6 +3060,39 @@ class BaseEncoderGLiNER(BaseGLiNER):
         _remap_id_to_classes(batch, entity_types, label_names)
         return batch
 
+    def _detect_standard_span_grid(
+        self,
+        batch: Dict[str, Any],
+        external_inputs: Dict[str, Any] | None = None,
+    ) -> bool | None:
+        """Verify on CPU whether ``span_idx`` matches the standard sliding-window grid.
+
+        Called before moving tensors to GPU so layout verification never triggers a
+        device-to-host sync or a ``torch.compile`` graph break.
+        """
+        if self.is_runtime_model:
+            return None
+        core_model = self._core_model()
+        span_rep_layer = getattr(core_model, "span_rep_layer", None)
+        if (
+            core_model.training
+            or hasattr(core_model, "decoder")
+            or not isinstance(span_rep_layer, SpanRepLayer)
+            or not span_rep_layer.supports_direct_scoring()
+        ):
+            return None
+        external_inputs = external_inputs or {}
+        if "is_standard_span_grid" in external_inputs or "is_standard_span_grid" in batch:
+            return None
+        span_idx = external_inputs.get("span_idx", batch.get("span_idx"))
+        if span_idx is None:
+            return None
+        span_mask = external_inputs.get("span_mask", batch.get("span_mask"))
+        max_width = getattr(self.config, "max_width", None)
+        if not max_width:
+            return None
+        return is_standard_span_grid(span_idx, span_mask, max_width)
+
     @torch.inference_mode()
     def run_batch(
         self,
@@ -3093,10 +3127,14 @@ class BaseEncoderGLiNER(BaseGLiNER):
                 "use inference() or collate singleton batches"
             )
 
+        standard_span_grid = None if return_vectors else self._detect_standard_span_grid(batch, external_inputs)
+
         if move_to_device and not self.is_runtime_model:
             batch = {k: v.to(self.device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
 
         model_inputs = {**self._forward_inputs(batch), **external_inputs}
+        if standard_span_grid is not None:
+            model_inputs["is_standard_span_grid"] = standard_span_grid
         if packing_config is not None:
             model_inputs["packing_config"] = packing_config
 
@@ -5570,10 +5608,14 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
         Returns:
             Model output with generated labels attached.
         """
+        standard_span_grid = None if return_vectors else self._detect_standard_span_grid(batch)
+
         if move_to_device and not self.is_runtime_model:
             batch = {k: v.to(self.device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
 
         model_inputs = self._forward_inputs(batch)
+        if standard_span_grid is not None:
+            model_inputs["is_standard_span_grid"] = standard_span_grid
         if packing_config is not None:
             model_inputs["packing_config"] = packing_config
         if return_vectors:
