@@ -27,19 +27,36 @@ def _threshold_compare_tensor(threshold, batch_size: int, device, dims: int):
     return threshold
 
 
-def _logit_threshold_lower_bound(threshold, batch_size: int, config, dtype: torch.dtype, device, dims: int):
-    """Return a conservative raw-logit lower bound for ``calibrated_sigmoid(x) > threshold``.
+def _ulp(value: float, dtype: torch.dtype) -> float:
+    """Spacing between adjacent ``dtype`` values at magnitude ``value`` (subnormal spacing near zero)."""
+    finfo = torch.finfo(dtype)
+    return finfo.eps * 2.0 ** math.floor(math.log2(max(abs(value), finfo.tiny)))
 
-    Returns ``None`` if any threshold lies outside ``[0.001, 0.999]`` (where fp16/bf16
-    sigmoid saturation requires evaluating ``calibrated_sigmoid`` directly).
+
+def _logit_threshold_lower_bound(threshold, batch_size: int, config, dtype: torch.dtype, device, dims: int):
+    """Return a raw-logit lower bound below which ``calibrated_sigmoid(x) > threshold`` cannot hold.
+
+    The bound is conservative for ``dtype`` arithmetic: it allows for the threshold and the
+    sigmoid output being rounded to ``dtype``, for the two roundings in ``x / T + b``, and for
+    the bound itself being rounded to ``dtype`` in the comparison. Returns ``None`` if any
+    threshold lies outside ``[0.001, 0.999]`` (where fp16/bf16 sigmoid saturation requires
+    evaluating ``calibrated_sigmoid`` directly).
     """
     temperature, bias = get_logit_calibration(config)
-    if dtype == torch.bfloat16:
-        margin = 0.05 * max(1.0, temperature)
-    elif dtype == torch.float16:
-        margin = 0.02 * max(1.0, temperature)
-    else:
-        margin = 1e-4 * max(1.0, temperature)
+    calibrated = temperature != 1.0 or bias != 0.0
+
+    def bound(th: float) -> float:
+        # Before rounding to dtype, a score that compares > th is at most ~1.5 dtype ulps below
+        # th; 4 ulps (plus fp32 slack for the sigmoid kernel) is a safe probability floor.
+        p = th - 4 * _ulp(th, dtype) - 16 * _ulp(th, torch.float32)
+        z = math.log(p / (1.0 - p))
+        if calibrated:
+            # The sigmoid sees round(round(x / T) + b); allow for both roundings.
+            mag = 2 * max(abs(z - bias), abs(z))
+            z = z - 2 * _ulp(mag, dtype) - 4 * _ulp(mag, torch.float32)
+            z = temperature * (z - bias)
+        # Step down so rounding the bound to dtype in the comparison cannot move it above z.
+        return z - _ulp(2 * abs(z), dtype)
 
     if isinstance(threshold, (list, tuple)):
         if len(threshold) != batch_size:
@@ -48,26 +65,34 @@ def _logit_threshold_lower_bound(threshold, batch_size: int, config, dtype: torc
         for th in threshold:
             if not (0.001 <= th <= 0.999):
                 return None
-            bounds.append(temperature * (math.log(th / (1.0 - th)) - bias) - margin)
+            bounds.append(bound(th))
         shape = [batch_size] + [1] * (dims - 1)
         return torch.tensor(bounds, dtype=dtype, device=device).view(*shape)
 
     if not (0.001 <= threshold <= 0.999):
         return None
-    return temperature * (math.log(threshold / (1.0 - threshold)) - bias) - margin
+    return bound(threshold)
 
 
-def _candidate_scores(logits: torch.Tensor, index: tuple, config) -> List[float]:
+def _candidate_scores(logits: torch.Tensor, index: tuple, config, threshold: float | None = None) -> List[float]:
     """Return ``calibrated_sigmoid`` scores at ``index``, bit-identical to the full-tensor path.
 
     On CPU, PyTorch's elementwise kernels round differently in vectorized lanes and in the
     scalar tail, so the sigmoid of a gathered 1-D tensor can differ by 1 ulp from the same
     element of the full tensor. There, gather from the full-tensor result. Other devices
     evaluate each element the same way regardless of shape, so only the candidates are computed.
+
+    If ``threshold`` is a Python scalar, scores that fail ``score > threshold`` are returned as
+    ``-1.0``. The comparison is the same tensor op the probability path runs, so the threshold
+    is rounded and promoted exactly as it is there.
     """
     if logits.device.type == "cpu":
-        return calibrated_sigmoid(logits, config)[index].tolist()
-    return calibrated_sigmoid(logits[index], config).tolist()
+        scores = calibrated_sigmoid(logits, config)[index]
+    else:
+        scores = calibrated_sigmoid(logits[index], config)
+    if threshold is not None:
+        scores = torch.where(scores > threshold, scores, -1.0)
+    return scores.tolist()
 
 
 def _get_valid_classes_mask(num_classes, id_to_classes: Dict[int, str] | List[Dict[int, str]], device) -> torch.Tensor:
@@ -671,18 +696,19 @@ class BaseSpanDecoder(BaseDecoder):
             coords = torch.nonzero(logits_0 > logit_lb)
             if coords.size(0) == 0:
                 return [[]]
-            scores = _candidate_scores(logits_0, (coords[:, 0], coords[:, 1], coords[:, 2]), self.config)
+            scores = _candidate_scores(
+                logits_0, (coords[:, 0], coords[:, 1], coords[:, 2]), self.config, threshold=thresholds[0]
+            )
             coord_rows = coords.tolist()
 
             id_to_class_0 = self._get_id_to_class_for_sample(id_to_classes, 0)
             num_tokens = len(tokens[0])
-            th_0 = thresholds[0]
             allowed_0 = set(input_spans[0]) if (input_spans is not None and input_spans[0] is not None) else None
             span_label_map_0 = span_label_maps[0]
 
             span_0: List[Span] = []
             for (s, k, c), score in zip(coord_rows, scores, strict=False):
-                if score <= th_0 or s + k + 1 > num_tokens:
+                if score < 0 or s + k + 1 > num_tokens:
                     continue
                 if c + 1 not in id_to_class_0:
                     continue
@@ -707,8 +733,18 @@ class BaseSpanDecoder(BaseDecoder):
             if coords.size(0) == 0:
                 return [[] for _ in range(B)]
 
-        scores = _candidate_scores(logits, (coords[:, 0], coords[:, 1], coords[:, 2], coords[:, 3]), self.config)
+        # Mirror the probability path's comparison: a scalar threshold is compared as a Python
+        # scalar on-device; a per-item list becomes a default-dtype tensor there, so compare
+        # against the same rounded values (scores are exact in Python floats).
+        per_item = isinstance(threshold, (list, tuple))
+        scores = _candidate_scores(
+            logits,
+            (coords[:, 0], coords[:, 1], coords[:, 2], coords[:, 3]),
+            self.config,
+            threshold=None if per_item else threshold,
+        )
         coord_rows = coords.tolist()
+        thresholds_cmp = torch.tensor(threshold).tolist() if per_item else None
 
         id_to_class_per_item = [self._get_id_to_class_for_sample(id_to_classes, i) for i in range(B)]
         allowed_per_item = (
@@ -719,7 +755,7 @@ class BaseSpanDecoder(BaseDecoder):
 
         batch_spans: List[List[Span]] = [[] for _ in range(B)]
         for (b, s, k, c), score in zip(coord_rows, scores, strict=False):
-            if score <= thresholds[b] or s + k + 1 > token_lens[b]:
+            if (score <= thresholds_cmp[b] if per_item else score < 0) or s + k + 1 > token_lens[b]:
                 continue
             id_to_class_i = id_to_class_per_item[b]
             if c + 1 not in id_to_class_i:

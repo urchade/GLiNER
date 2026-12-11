@@ -1,5 +1,6 @@
 """Correctness and edge-case tests for zero-sync forward, RNN fast paths, logit decoding, and packing fixes."""
 
+import math
 import warnings
 from types import SimpleNamespace
 
@@ -273,3 +274,44 @@ def test_span_decoder_logit_path_scores_bit_exact_across_seeds():
             input_spans=None,
         )
         assert out_fast == out_ref, f"seed {seed}"
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+@pytest.mark.parametrize("calibrated", [False, True])
+def test_span_decoder_logit_path_exact_at_dtype_rounding_edges(dtype, calibrated):
+    # Every fp16/bf16 logit near each threshold: the logit prefilter must keep every logit whose
+    # rounded score passes, and the final check must round/promote the threshold exactly like the
+    # probability path (scalar thresholds round to dtype, per-item lists compare in float32).
+    temperature, bias = (1.7, -0.35) if calibrated else (1.0, 0.0)
+    cfg = SimpleNamespace(logit_temperature=temperature, logit_bias=bias)
+    dec = SpanDecoder(cfg)
+    bits = torch.arange(-32768, 32768, dtype=torch.int32).to(torch.int16).view(dtype)
+    bits = bits[torch.isfinite(bits)]
+    for th in (0.3, 0.98, 0.999):
+        center = temperature * (math.log(th / (1 - th)) - bias)
+        f = bits.float()
+        window = max(1.0, temperature)
+        # Logits well above the bound are kept by both paths; the edges lie below and just above it.
+        vals = bits[(f > center - 3 * window) & (f < center + 0.1 * window) & ((f.abs() >= 2**-6) | (f == 0))]
+        n = vals.numel()
+        cases = (
+            (vals.view(1, n, 1, 1), th),
+            (torch.stack([vals, vals.flip(0)]).view(2, n, 1, 1), th),
+            (torch.stack([vals, vals.flip(0)]).view(2, n, 1, 1), [th, th]),
+        )
+        for logits, thr in cases:
+            tokens = [["w"] * n for _ in range(logits.size(0))]
+            out_fast = dec.decode(tokens, {1: "c"}, logits, flat_ner=False, threshold=thr, multi_label=True)
+            out_ref = dec._decode_batch(
+                probs=calibrated_sigmoid(logits, cfg),
+                tokens=tokens,
+                id_to_classes={1: "c"},
+                K=1,
+                threshold=thr,
+                flat_ner=False,
+                multi_label=True,
+                span_label_maps=[{} for _ in tokens],
+                return_class_probs=False,
+                input_spans=None,
+            )
+            assert out_fast == out_ref, f"th={thr} B={logits.size(0)}"
