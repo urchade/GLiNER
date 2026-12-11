@@ -331,3 +331,24 @@ def test_run_batch_verifies_span_grid_before_device_transfer(wrapper_cls, model_
     assert recorded == [True, False]
     assert torch.allclose(out_std.logits, out_std_ref.logits, atol=1e-4, rtol=1e-4)
     assert torch.allclose(out_custom.logits, out_custom_ref.logits, atol=1e-4, rtol=1e-4)
+
+
+def test_span_marker_v0_chunked_autocast_preserves_dtype():
+    """Chunked SpanMarkerV0.forward and score_spans preserve autocast output dtype."""
+    torch.manual_seed(13)
+    B, L, K, D, C = 4, 140, 12, 256, 4  # exceeds 4M CPU chunk cap
+    layer = SpanMarkerV0(D, K, dropout=0.0).eval()
+    h = torch.randn(B, L, D, dtype=torch.float32)
+    prompts = torch.randn(B, C, D, dtype=torch.float32)
+    base_si = prepare_span_idx(L, K).unsqueeze(0).expand(B, -1, -1).clone()
+    span_mask = base_si[:, :, 1] < L
+    span_idx = base_si * span_mask.unsqueeze(-1)
+
+    with torch.inference_mode(), torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        got_rep = layer(h, span_idx)
+        got_grid = layer.score_spans(h, span_idx, prompts, span_mask=span_mask, is_standard_grid=True)
+        got_gen = layer.score_spans(h, span_idx, prompts, span_mask=span_mask, is_standard_grid=False)
+
+    assert got_rep.dtype == torch.bfloat16
+    assert got_grid.dtype == torch.bfloat16
+    assert got_gen.dtype == torch.bfloat16

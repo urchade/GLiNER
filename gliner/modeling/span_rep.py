@@ -684,7 +684,8 @@ class SpanMarkerV0(nn.Module):
                 scores = scores + p_b[:, None, None, :]
             return scores
 
-        out = h.new_empty(B, total_spans, C)
+        out_dtype = torch.promote_types(p_w.dtype, p_b.dtype) if p_b is not None else p_w.dtype
+        out = h.new_empty(B, total_spans, C, dtype=out_dtype)
         for s0 in range(0, total_spans, s_chunk):
             s1 = min(s0 + s_chunk, total_spans)
             h_c = extract_elements(u_s, span_idx[:, s0:s1, 0])
@@ -724,7 +725,7 @@ class SpanMarkerV0(nn.Module):
                 h_mid = extract_elements(u_s, span_idx[:, :, 0])
                 h_mid.add_(extract_elements(u_e, span_idx[:, :, 1])).relu_()
                 return lin2(h_mid).view(B, num_starts, self.max_width, D)
-            out = h.new_empty(B, total_spans, D)
+            out = u_s.new_empty(B, total_spans, D)
             for s0 in range(0, total_spans, s_chunk):
                 s1 = min(s0 + s_chunk, total_spans)
                 h_c = extract_elements(u_s, span_idx[:, s0:s1, 0])
