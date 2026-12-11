@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <new>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -760,18 +762,31 @@ PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
     return res;
 }
 
+// C++ exceptions must not unwind through the CPython C API (that aborts the interpreter).
+// Translate STL allocation failures into MemoryError at the module boundary.
+template <PyObject* (*Fn)(PyObject*, PyObject*)>
+PyObject* guarded(PyObject* self, PyObject* arg) noexcept {
+    try {
+        return Fn(self, arg);
+    } catch (const std::bad_alloc&) {
+        return PyErr_NoMemory();
+    } catch (const std::length_error&) {
+        return PyErr_NoMemory();
+    }
+}
+
 PyMethodDef CoreMethods[] = {
-    {"whitespace_split_ascii", py_whitespace_split_ascii, METH_O,
+    {"whitespace_split_ascii", guarded<py_whitespace_split_ascii>, METH_O,
      "Split an ASCII string matching r'\\w+(?:[-_]\\w+)*|\\S' into (tokens, starts, ends), or None if non-ASCII."},
-    {"whitespace_split_batch", py_whitespace_split_batch, METH_O,
+    {"whitespace_split_batch", guarded<py_whitespace_split_batch>, METH_O,
      "Batch-split a sequence of strings; non-ASCII entries are returned as None for regex fallback."},
-    {"prepare_word_mask_buffer", py_prepare_word_mask_buffer, METH_VARARGS,
+    {"prepare_word_mask_buffer", guarded<py_prepare_word_mask_buffer>, METH_VARARGS,
      "Build contiguous int64 bytearray word mask (mode: 0=first, 1=last, 2=all)."},
-    {"prepare_word_mask_lists", py_prepare_word_mask_lists, METH_VARARGS,
+    {"prepare_word_mask_lists", guarded<py_prepare_word_mask_lists>, METH_VARARGS,
      "Build nested list[list[int]] word masks (mode: 0=first, 1=last, 2=all)."},
-    {"greedy_search_spans", py_greedy_search_spans, METH_VARARGS,
+    {"greedy_search_spans", guarded<py_greedy_search_spans>, METH_VARARGS,
      "Fast O(N log N) flat / tight-loop nested greedy span overlap filter."},
-    {"pack_first_fit", py_pack_first_fit, METH_VARARGS,
+    {"pack_first_fit", guarded<py_pack_first_fit>, METH_VARARGS,
      "First-fit bin packing returning (map_out, offsets, lengths, stream_totals)."},
     {nullptr, nullptr, 0, nullptr},
 };

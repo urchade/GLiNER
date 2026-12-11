@@ -41,6 +41,7 @@ def _get_extensions():
             sources=["gliner/csrc/_core.cpp"],
             language="c++",
             extra_compile_args=compile_args,
+            optional=True,
         )
     ]
 
