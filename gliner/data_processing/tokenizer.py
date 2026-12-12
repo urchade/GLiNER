@@ -8,6 +8,10 @@ universal multi-language splitters.
 import re
 
 from ..utils import is_module_available
+from .._core_loader import (
+    whitespace_split_ascii as _cpp_whitespace_split_ascii,
+    whitespace_split_batch as _cpp_whitespace_split_batch,
+)
 
 if is_module_available("langdetect"):
     from langdetect.lang_detect_exception import LangDetectException
@@ -57,8 +61,52 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
         Yields:
             tuple: A tuple of (token, start_index, end_index).
         """
+        if _cpp_whitespace_split_ascii is not None:
+            res = _cpp_whitespace_split_ascii(text)
+            if res is not None:
+                yield from zip(*res, strict=False)
+                return
         for match in self.whitespace_pattern.finditer(text):
             yield match.group(), match.start(), match.end()
+
+    def split_batch(self, texts):
+        """Split a batch of texts into ``(all_tokens, all_starts, all_ends)``.
+
+        Uses the compiled C++17 ASCII scanner when available, transparently
+        falling back to the regex matcher for any non-ASCII strings.
+
+        Args:
+            texts: Sequence of input strings.
+
+        Returns:
+            Tuple of ``(all_tokens, all_starts, all_ends)`` lists.
+        """
+        if _cpp_whitespace_split_batch is not None:
+            all_tokens, all_starts, all_ends = _cpp_whitespace_split_batch(texts)
+            for idx, tokens in enumerate(all_tokens):
+                if tokens is None:
+                    t_list, s_list, e_list = [], [], []
+                    for match in self.whitespace_pattern.finditer(texts[idx]):
+                        t_list.append(match.group())
+                        s_list.append(match.start())
+                        e_list.append(match.end())
+                    all_tokens[idx] = t_list
+                    all_starts[idx] = s_list
+                    all_ends[idx] = e_list
+            return all_tokens, all_starts, all_ends
+
+        all_tokens, all_starts, all_ends = [], [], []
+        finditer = self.whitespace_pattern.finditer
+        for text in texts:
+            t_list, s_list, e_list = [], [], []
+            for match in finditer(text):
+                t_list.append(match.group())
+                s_list.append(match.start())
+                e_list.append(match.end())
+            all_tokens.append(t_list)
+            all_starts.append(s_list)
+            all_ends.append(e_list)
+        return all_tokens, all_starts, all_ends
 
 
 class SpaCyTokenSplitter(TokenSplitterBase):
