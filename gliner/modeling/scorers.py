@@ -1,6 +1,10 @@
 import torch
 from torch import nn
 
+from .scorer_kernels import triton_supported, scorer_forward_triton, scorer_forward_factored
+
+SCORER_KERNELS = ("auto", "reference", "factored", "triton")
+
 
 class Scorer(nn.Module):
     """Scorer for computing token-label compatibility scores.
@@ -22,7 +26,19 @@ class Scorer(nn.Module):
             mapping from hidden_size to hidden_size * 2.
         out_mlp (nn.Sequential): MLP that produces final scores from
             concatenated features.
+        kernel (str): Inference implementation. ``reference`` builds the full
+            pairwise tensors. ``factored`` and ``triton`` give the same scores
+            without them (see :mod:`gliner.modeling.scorer_kernels`). ``auto``
+            picks ``triton`` on CUDA when Triton is installed, ``factored`` on
+            CUDA otherwise, and ``reference`` elsewhere. Training, gradient
+            computation and ONNX export always use ``reference``.
+        kernel_precision (str): Matmul precision of the Triton kernel for
+            float32 inputs: ``ieee`` (exact) or ``fp16`` (faster, about
+            1e-3 absolute error on the logits).
     """
+
+    kernel: str = "auto"
+    kernel_precision: str = "ieee"
 
     def __init__(self, hidden_size, dropout=0.1):
         """Initialize the Scorer.
@@ -56,6 +72,12 @@ class Scorer(nn.Module):
                 where the last dimension contains three scores per token-label
                 pair (typically start, end, and overall compatibility scores).
         """
+        kernel = self._select_kernel(token_rep)
+        if kernel == "triton":
+            return scorer_forward_triton(self, token_rep, label_rep, self.kernel_precision)
+        if kernel == "factored":
+            return scorer_forward_factored(self, token_rep, label_rep)
+
         batch_size, seq_len, hidden_size = token_rep.shape
         num_classes = label_rep.shape[1]
 
@@ -79,3 +101,27 @@ class Scorer(nn.Module):
         scores = self.out_mlp(cat)
 
         return scores
+
+    def _select_kernel(self, token_rep):
+        """Resolve :attr:`kernel` to the implementation used for this call."""
+        if self.kernel not in SCORER_KERNELS:
+            raise ValueError(f"Unknown scorer kernel {self.kernel!r}. Expected one of: {', '.join(SCORER_KERNELS)}")
+        if (
+            self.kernel == "reference"
+            or self.training
+            or torch.is_grad_enabled()
+            or torch.jit.is_tracing()
+            or torch.jit.is_scripting()
+            or torch.onnx.is_in_onnx_export()
+        ):
+            return "reference"
+        if self.kernel == "factored":
+            return "factored"
+        if triton_supported(token_rep, token_rep.shape[-1]):
+            return "triton"
+        if self.kernel == "triton":
+            raise RuntimeError(
+                "The Triton scorer kernel needs a CUDA tensor, a floating dtype, a hidden size "
+                "divisible by 16 and the `triton` package."
+            )
+        return "factored" if token_rep.is_cuda else "reference"
