@@ -32,9 +32,9 @@ class Scorer(nn.Module):
             picks ``triton`` on CUDA when Triton is installed, ``factored`` on
             CUDA otherwise, and ``reference`` elsewhere. Training, gradient
             computation and ONNX export always use ``reference``.
-        kernel_precision (str): Matmul precision of the Triton kernel for
-            float32 inputs: ``ieee`` (exact) or ``fp16`` (faster, about
-            1e-3 absolute error on the logits).
+        kernel_precision (str): Matmul operands of the Triton kernel for
+            float32 inputs: ``ieee`` (exact), ``fp16`` or ``bf16`` (faster,
+            about 1e-3 and 1e-2 absolute error on the logits).
     """
 
     kernel: str = "auto"
@@ -58,7 +58,7 @@ class Scorer(nn.Module):
             nn.Linear(hidden_size * 4, 3),  # start, end, score
         )
 
-    def forward(self, token_rep, label_rep):
+    def forward(self, token_rep, label_rep, token_mask=None, label_mask=None):
         """Compute token-label compatibility scores.
 
         Args:
@@ -66,6 +66,12 @@ class Scorer(nn.Module):
                 [batch_size, seq_len, hidden_size].
             label_rep (torch.Tensor): Label embeddings of shape
                 [batch_size, num_classes, hidden_size].
+            token_mask (torch.Tensor, optional): Marks real tokens, shape
+                [batch_size, seq_len].
+            label_mask (torch.Tensor, optional): Marks real labels, shape
+                [batch_size, num_classes]. The ``factored`` and ``triton``
+                kernels skip padded pairs and set their scores to
+                ``MASKED_SCORE``; ``reference`` ignores both masks.
 
         Returns:
             torch.Tensor: Scores of shape [batch_size, seq_len, num_classes, 3],
@@ -74,9 +80,9 @@ class Scorer(nn.Module):
         """
         kernel = self._select_kernel(token_rep)
         if kernel == "triton":
-            return scorer_forward_triton(self, token_rep, label_rep, self.kernel_precision)
+            return scorer_forward_triton(self, token_rep, label_rep, self.kernel_precision, token_mask, label_mask)
         if kernel == "factored":
-            return scorer_forward_factored(self, token_rep, label_rep)
+            return scorer_forward_factored(self, token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
 
         batch_size, seq_len, hidden_size = token_rep.shape
         num_classes = label_rep.shape[1]
@@ -117,11 +123,11 @@ class Scorer(nn.Module):
             return "reference"
         if self.kernel == "factored":
             return "factored"
-        if triton_supported(token_rep, token_rep.shape[-1]):
+        if triton_supported(token_rep):
             return "triton"
         if self.kernel == "triton":
             raise RuntimeError(
-                "The Triton scorer kernel needs a CUDA tensor, a floating dtype, a hidden size "
-                "divisible by 16 and the `triton` package."
+                "The Triton scorer kernel needs a CUDA tensor of dtype float32, float16 or bfloat16 "
+                "and the `triton` package."
             )
         return "factored" if token_rep.is_cuda else "reference"

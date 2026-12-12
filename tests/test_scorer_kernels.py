@@ -6,8 +6,10 @@ import pytest
 from gliner.modeling.scorers import Scorer
 from gliner.modeling.scorer_kernels import (
     HAS_TRITON,
+    MASKED_SCORE,
     factored_terms,
     token_scorer_fwd,
+    tune_token_scorer,
     scorer_forward_triton,
     scorer_forward_factored,
 )
@@ -41,7 +43,7 @@ def test_factored_matches_reference(shape):
 
 @needs_triton
 @pytest.mark.parametrize("shape", SHAPES)
-@pytest.mark.parametrize("hidden", [16, 48, 768])
+@pytest.mark.parametrize("hidden", [16, 20, 48, 100, 768])
 def test_triton_matches_reference(shape, hidden):
     scorer, token_rep, label_rep = make(hidden, *shape, device="cuda")
     with torch.no_grad():
@@ -52,12 +54,13 @@ def test_triton_matches_reference(shape, hidden):
 
 
 @needs_triton
-def test_triton_fp16_precision_is_close():
+@pytest.mark.parametrize("precision", ["fp16", "bf16"])
+def test_triton_reduced_precision_is_close(precision):
     scorer, token_rep, label_rep = make(768, 2, 130, 5, device="cuda")
     with torch.no_grad():
         want = scorer(token_rep, label_rep)
-        got = scorer_forward_triton(scorer, token_rep, label_rep, "fp16")
-    torch.testing.assert_close(got, want, rtol=2e-2, atol=2e-2)
+        got = scorer_forward_triton(scorer, token_rep, label_rep, precision)
+    torch.testing.assert_close(got, want, rtol=5e-2, atol=5e-2)
 
 
 @needs_triton
@@ -119,8 +122,11 @@ def test_auto_uses_triton_without_grad():
 def test_custom_op_registration():
     scorer, token_rep, label_rep = make(32, 2, 9, 3, device="cuda")
     with torch.no_grad():
-        args = (*factored_terms(scorer, token_rep, label_rep), "ieee")
+        args = (*factored_terms(scorer, token_rep, label_rep), None, None, "ieee")
+        token_mask = torch.ones(2, 9, dtype=torch.bool, device="cuda")
+        masked_args = (*args[:7], token_mask, None, "fp16")
     torch.library.opcheck(token_scorer_fwd, args, test_utils=("test_schema", "test_faketensor"))
+    torch.library.opcheck(token_scorer_fwd, masked_args, test_utils=("test_schema", "test_faketensor"))
 
 
 @needs_triton
@@ -140,3 +146,64 @@ def test_compiled_scorer_keeps_kernel_in_one_graph():
         torch.testing.assert_close(compiled(token_rep, label_rep), want, rtol=1e-4, atol=1e-4)
         longer = torch.randn(2, 40, 32, device="cuda")
         torch.testing.assert_close(compiled(longer, label_rep), scorer(longer, label_rep), rtol=1e-4, atol=1e-4)
+
+
+def padding_masks(batch, seq_len, num_classes, device):
+    token_lengths = torch.tensor([seq_len, max(1, seq_len // 3), 0][:batch], device=device)
+    label_counts = torch.tensor([max(1, num_classes // 2), num_classes, num_classes][:batch], device=device)
+    token_mask = torch.arange(seq_len, device=device) < token_lengths[:, None]
+    label_mask = torch.arange(num_classes, device=device) < label_counts[:, None]
+    return token_mask, label_mask
+
+
+def assert_masked_close(got, want, token_mask, label_mask, **tolerances):
+    valid = (token_mask[:, :, None] & label_mask[:, None, :])[..., None].expand_as(want)
+    torch.testing.assert_close(got[valid], want[valid], **tolerances)
+    assert torch.all(got[~valid] == MASKED_SCORE)
+
+
+def test_factored_masks():
+    scorer, token_rep, label_rep = make(48, 3, 37, 6)
+    token_mask, label_mask = padding_masks(3, 37, 6, "cpu")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        got = scorer_forward_factored(scorer, token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
+    assert_masked_close(got, want, token_mask, label_mask, rtol=1e-4, atol=1e-5)
+
+
+@needs_triton
+@pytest.mark.parametrize("shape", [(3, 37, 6), (3, 300, 5), (2, 16, 1)])
+@pytest.mark.parametrize("mask_dtype", [torch.bool, torch.long])
+def test_triton_masks_skip_padding(shape, mask_dtype):
+    scorer, token_rep, label_rep = make(48, *shape, device="cuda")
+    token_mask, label_mask = padding_masks(*shape, "cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        both = scorer_forward_triton(
+            scorer, token_rep, label_rep, token_mask=token_mask.to(mask_dtype), label_mask=label_mask.to(mask_dtype)
+        )
+        only_tokens = scorer_forward_triton(scorer, token_rep, label_rep, token_mask=token_mask.to(mask_dtype))
+    assert_masked_close(both, want, token_mask, label_mask, rtol=1e-4, atol=1e-4)
+    assert_masked_close(only_tokens, want, token_mask, torch.ones_like(label_mask), rtol=1e-4, atol=1e-4)
+
+
+@needs_triton
+def test_scorer_forwards_masks_to_kernel():
+    scorer, token_rep, label_rep = make(32, 2, 20, 4, device="cuda")
+    token_mask, label_mask = padding_masks(2, 20, 4, "cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
+        assert not torch.any(want == MASKED_SCORE)  # reference ignores masks
+        scorer.kernel = "auto"
+        got = scorer(token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
+    assert_masked_close(got, want, token_mask, label_mask, rtol=1e-4, atol=1e-4)
+
+
+@needs_triton
+def test_tune_token_scorer_keeps_results_correct():
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        launch = tune_token_scorer(scorer, seq_len=64, num_classes=2, repeats=1)
+        assert len(launch) == 5
+        torch.testing.assert_close(scorer_forward_triton(scorer, token_rep, label_rep), want, rtol=1e-4, atol=1e-4)
