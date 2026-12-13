@@ -133,9 +133,9 @@ def test_auto_uses_triton_without_grad():
 def test_custom_op_registration():
     scorer, token_rep, label_rep = make(32, 2, 9, 3, device="cuda")
     with torch.no_grad():
-        args = (*factored_terms(scorer, token_rep, label_rep), None, None, "ieee")
+        args = (*factored_terms(scorer, token_rep, label_rep), None, None, "ieee", 0.0, None)
         token_mask = torch.ones(2, 9, dtype=torch.bool, device="cuda")
-        masked_args = (*args[:7], token_mask, None, "fp16")
+        masked_args = (*args[:7], token_mask, None, "fp16", 0.3, torch.tensor([7]))
     torch.library.opcheck(token_scorer_fwd, args, test_utils=("test_schema", "test_faketensor"))
     torch.library.opcheck(token_scorer_fwd, masked_args, test_utils=("test_schema", "test_faketensor"))
 
@@ -298,3 +298,262 @@ def test_no_candidate_compiles_falls_back(tmp_path, monkeypatch):
             got = scorer_forward_triton(scorer, token_rep, label_rep)
     torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-5)
     assert not (tmp_path / "scorer_kernel_tuning.json").exists()
+
+
+# ----------------------------------------------------------------------------- training
+
+
+def weighted_loss(scores, weights, token_mask=None, label_mask=None):
+    """A scalar that depends on every valid score, and on no padded one."""
+    if token_mask is not None:
+        weights = weights * token_mask[:, :, None, None]
+    if label_mask is not None:
+        weights = weights * label_mask[:, None, :, None]
+    return (scores.float() * weights).sum()
+
+
+def scorer_grads(scorer, token_rep, label_rep, weights, kernel, token_mask=None, label_mask=None):
+    scorer.kernel = kernel
+    scorer.zero_grad(set_to_none=True)
+    token_rep = token_rep.clone().requires_grad_(True)
+    label_rep = label_rep.clone().requires_grad_(True)
+    scores = scorer(token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
+    weighted_loss(scores, weights, token_mask, label_mask).backward()
+    grads = {name: param.grad.clone() for name, param in scorer.named_parameters()}
+    grads["token_rep"], grads["label_rep"] = token_rep.grad, label_rep.grad
+    return grads
+
+
+def assert_grads_close(got, want, rtol):
+    assert got.keys() == want.keys()
+    for name, expected in want.items():
+        scale = expected.float().abs().max().clamp_min(1e-12)
+        error = (got[name].float() - expected.float()).abs().max() / scale
+        assert error < rtol, f"{name}: relative error {error:.2e}"
+
+
+def assert_grads_aligned(got, want, min_cosine):
+    """Reduced precision flips hidden units that sit near zero, so compare direction, not elements."""
+    assert got.keys() == want.keys()
+    for name, expected in want.items():
+        # Rescale first: cosine_similarity clamps tiny norms, which breaks for very small gradients.
+        scale = expected.float().abs().max().clamp_min(1e-30)
+        a, b = (got[name].float() / scale).flatten(), (expected.float() / scale).flatten()
+        cosine = torch.nn.functional.cosine_similarity(a, b, dim=0)
+        assert cosine > min_cosine, f"{name}: cosine {cosine:.4f}"
+
+
+@needs_triton
+@pytest.mark.parametrize("shape", [(1, 5, 2), (2, 70, 3), (3, 130, 5), (2, 257, 17)])
+@pytest.mark.parametrize("hidden", [16, 20, 48])
+@pytest.mark.parametrize("masked", [False, True])
+def test_triton_gradients_match_eager(shape, hidden, masked):
+    scorer, token_rep, label_rep = make(hidden, *shape, device="cuda")
+    token_mask, label_mask = padding_masks(*shape, "cuda") if masked else (None, None)
+    weights = torch.randn(*shape, 3, device="cuda")
+    want = scorer_grads(scorer, token_rep, label_rep, weights, "eager", token_mask, label_mask)
+    got = scorer_grads(scorer, token_rep, label_rep, weights, "triton", token_mask, label_mask)
+    assert_grads_close(got, want, rtol=1e-4)
+
+
+@needs_triton
+@pytest.mark.parametrize("precision", ["fp16", "bf16"])
+def test_triton_gradients_reduced_precision(precision):
+    scorer, token_rep, label_rep = make(64, 2, 70, 4, device="cuda")
+    weights = torch.randn(2, 70, 4, 3, device="cuda")
+    want = scorer_grads(scorer, token_rep, label_rep, weights, "eager")
+    scorer.kernel_precision = precision
+    got = scorer_grads(scorer, token_rep, label_rep, weights, "triton")
+    assert_grads_aligned(got, want, min_cosine=0.99)
+
+
+@needs_triton
+def test_triton_gradients_survive_tiny_output_gradients():
+    """Half-precision operands must not underflow when the loss gradient is very small."""
+    scorer, token_rep, label_rep = make(64, 2, 70, 4, device="cuda")
+    weights = torch.randn(2, 70, 4, 3, device="cuda") * 1e-9
+    want = scorer_grads(scorer, token_rep, label_rep, weights, "eager")
+    scorer.kernel_precision = "fp16"
+    got = scorer_grads(scorer, token_rep, label_rep, weights, "triton")
+    assert_grads_aligned(got, want, min_cosine=0.99)
+
+
+@needs_triton
+def test_backward_chunks_give_the_same_gradients():
+    scorer, token_rep, label_rep = make(32, 3, 70, 5, device="cuda")
+    token_mask, label_mask = padding_masks(3, 70, 5, "cuda")
+    grad = torch.randn(3, 70, 5, 3, device="cuda") * (token_mask[:, :, None] & label_mask[:, None, :])[..., None]
+    with torch.no_grad():
+        terms = factored_terms(scorer, token_rep, label_rep)[:6]
+        launch = sk.LAUNCH_CANDIDATES["ieee"][-1]
+        whole = sk._run_backward_kernel(grad, *terms, token_mask, label_mask, "ieee", launch)
+        for budget in (1, 70 * 128 * 4, 70 * 128 * 7):  # one slot, and chunks that straddle batches
+            pieces = sk._run_backward_kernel(
+                grad, *terms, token_mask, label_mask, "ieee", launch, max_hidden_elements=budget
+            )
+            for a, b in zip(pieces, whole, strict=True):
+                torch.testing.assert_close(a, b, rtol=1e-4, atol=1e-5)
+
+
+def kernel_dropout_mask(terms, dropout, seed):
+    """Read the kernel's dropout mask out through the scores, one hidden unit at a time."""
+    t1, l1, w1c_t, token_term, label_term, w2, b2 = terms
+    width = w1c_t.shape[1]
+    columns = []
+    for unit in range(width):
+        probe = torch.zeros_like(w2)
+        probe[0, unit] = 1.0
+        scores = sk.token_scorer_fwd(
+            torch.zeros_like(t1),
+            l1,
+            w1c_t,
+            torch.ones_like(token_term),
+            torch.zeros_like(label_term),
+            probe,
+            torch.zeros_like(b2),
+            None,
+            None,
+            "ieee",
+            dropout,
+            seed,
+        )
+        columns.append(scores[..., 0])
+    return torch.stack(columns, dim=-1)  # (B, L, C, J): 0 or 1 / (1 - dropout)
+
+
+@needs_triton
+def test_dropout_forward_and_backward_use_the_same_mask():
+    dropout, seed = 0.3, torch.tensor([1234])
+    scorer, token_rep, label_rep = make(4, 2, 40, 3, device="cuda")
+    with torch.no_grad():
+        terms = factored_terms(scorer, token_rep, label_rep)
+        mask = kernel_dropout_mask(terms, dropout, seed)
+    kept = (mask > 0).float().mean().item()
+    assert abs(kept - (1 - dropout)) < 0.05
+    assert torch.all((mask == 0) | torch.isclose(mask, torch.tensor(1 / (1 - dropout), device="cuda")))
+
+    weights = torch.randn(2, 40, 3, 3, device="cuda")
+
+    def run(compute):
+        leaves = [x.detach().clone().requires_grad_(True) for x in terms]
+        scores = compute(leaves)
+        (scores * weights).sum().backward()
+        return scores.detach(), [x.grad for x in leaves]
+
+    def reference(leaves):
+        t1, l1, w1c_t, token_term, label_term, w2, b2 = leaves
+        hidden = (t1[:, :, None] * l1[:, None]) @ w1c_t + token_term[:, :, None] + label_term[:, None]
+        return (torch.relu(hidden) * mask) @ w2.t() + b2
+
+    want_scores, want_grads = run(reference)
+    got_scores, got_grads = run(lambda leaves: sk.token_scorer_fwd(*leaves, None, None, "ieee", dropout, seed))
+    torch.testing.assert_close(got_scores, want_scores, rtol=1e-4, atol=1e-5)
+    for got, want in zip(got_grads, want_grads, strict=True):
+        torch.testing.assert_close(got, want, rtol=1e-3, atol=1e-5)
+
+
+@needs_triton
+def test_training_dropout_is_seeded_by_torch():
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    scorer.train()
+    scorer.kernel = "triton"
+    with torch.no_grad():
+        torch.manual_seed(5)
+        first = scorer(token_rep, label_rep)
+        second = scorer(token_rep, label_rep)
+        torch.manual_seed(5)
+        repeat = scorer(token_rep, label_rep)
+        scorer.eval()
+        evaluated = scorer(token_rep, label_rep)
+    torch.testing.assert_close(first, repeat)
+    assert not torch.allclose(first, second)
+    assert not torch.allclose(first, evaluated)
+
+
+@needs_triton
+def test_auto_trains_through_the_kernel():
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    scorer.train()
+    scorer.kernel = "auto"
+    assert scorer._select_kernel(token_rep) == "triton"
+    weights = torch.randn(2, 70, 3, 3, device="cuda")
+    grads = scorer_grads(scorer, token_rep, label_rep, weights, "auto")
+    assert all(torch.isfinite(g).all() and g.abs().sum() > 0 for g in grads.values())
+
+
+def test_training_without_a_supported_gpu_stays_eager():
+    scorer, token_rep, label_rep = make(32, 1, 4, 2)
+    scorer.train()
+    for kernel in ("auto", "factored"):
+        scorer.kernel = kernel
+        assert scorer._select_kernel(token_rep) == "eager"
+    scorer.kernel = "triton"
+    with pytest.raises(RuntimeError, match="Training through the Triton scorer kernel"):
+        scorer(token_rep, label_rep)
+
+
+@pytest.mark.parametrize("dropout", [0.0, 0.3])
+def test_pytorch_fallback_gradients_match_autograd(dropout):
+    scorer, token_rep, label_rep = make(16, 2, 9, 5)
+    with torch.no_grad():
+        terms = factored_terms(scorer, token_rep, label_rep)
+    grad = torch.randn(2, 9, 5, 3)
+    leaves = [x.detach().clone().requires_grad_(True) for x in terms]
+    # A tiny budget forces several label chunks, each with its own dropout stream.
+    scores = sk._scores_from_terms(*leaves, max_hidden_elements=2 * 9 * 64 * 2, dropout=dropout, seed=11)
+    (scores * grad).sum().backward()
+    got = sk._grads_from_terms(grad, *terms[:6], max_hidden_elements=2 * 9 * 64 * 2, dropout=dropout, seed=11)
+    for value, leaf in zip(got, leaves[:6], strict=True):
+        torch.testing.assert_close(value, leaf.grad, rtol=1e-4, atol=1e-5)
+
+
+@needs_triton
+def test_training_falls_back_to_pytorch_consistently(monkeypatch):
+    """With the kernel unusable, forward and backward both use PyTorch and share one dropout mask."""
+    monkeypatch.setattr(sk, "_LAUNCH", {})
+    monkeypatch.setattr(sk, "_WARNED", set())
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("no compiler")
+
+    monkeypatch.setattr(sk, "_run_kernel", broken)
+    scorer, token_rep, label_rep = make(16, 2, 9, 5, device="cuda")
+    scorer.train()
+    weights = torch.randn(2, 9, 5, 3, device="cuda")
+    torch.manual_seed(3)
+    with pytest.warns(UserWarning, match="using PyTorch"):
+        got = scorer_grads(scorer, token_rep, label_rep, weights, "triton")
+
+    torch.manual_seed(3)
+    seed = int(torch.randint(0, 2**30, (1,)))
+    scorer.zero_grad(set_to_none=True)
+    tokens, labels = token_rep.clone().requires_grad_(True), label_rep.clone().requires_grad_(True)
+    scores = sk._scores_from_terms(*factored_terms(scorer, tokens, labels), dropout=scorer.out_mlp[1].p, seed=seed)
+    (scores * weights).sum().backward()
+    want = {name: param.grad.clone() for name, param in scorer.named_parameters()}
+    want["token_rep"], want["label_rep"] = tokens.grad, labels.grad
+    assert_grads_close(got, want, rtol=1e-4)
+
+
+@needs_triton
+def test_custom_op_autograd_registration():
+    scorer, token_rep, label_rep = make(16, 2, 9, 3, device="cuda")
+    with torch.no_grad():
+        terms = factored_terms(scorer, token_rep, label_rep)
+    args = (*(x.clone().requires_grad_(True) for x in terms), None, None, "ieee", 0.0, None)
+    torch.library.opcheck(
+        sk.token_scorer_fwd, args, test_utils=("test_schema", "test_autograd_registration", "test_faketensor")
+    )
+
+
+@needs_triton
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+def test_triton_gradients_under_autocast(dtype):
+    scorer, token_rep, label_rep = make(64, 2, 70, 4, device="cuda")
+    token_mask, label_mask = padding_masks(2, 70, 4, "cuda")
+    weights = torch.randn(2, 70, 4, 3, device="cuda")
+    want = scorer_grads(scorer, token_rep, label_rep, weights, "eager", token_mask, label_mask)
+    with torch.autocast("cuda", dtype=dtype):
+        got = scorer_grads(scorer, token_rep, label_rep, weights, "triton", token_mask, label_mask)
+    assert all(g.dtype == torch.float32 for g in got.values())
+    assert_grads_aligned(got, want, min_cosine=0.99)

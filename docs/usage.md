@@ -541,13 +541,12 @@ for entity in entities:
 
 Token-level models score every (word, label) pair with a small MLP. The plain implementation builds a tensor of size `batch × words × labels × 4·hidden` for it, which dominates GPU memory on long texts with many labels. On a supported GPU, GLiNER instead runs a fused [Triton](https://github.com/triton-lang/triton) kernel that produces the same scores without that tensor.
 
-It needs no code changes. The kernel is used when all of these hold:
+It needs no code changes. The kernel is used for both inference and training when:
 
-- the model is in eval mode and gradients are disabled, as in `predict_entities` and `inference`, so training is unaffected;
 - the model is on an NVIDIA GPU with compute capability 7.0 or newer, in `float32`, `float16` or `bfloat16`;
 - the `triton` package is installed (see [Installation](instalation.md)).
 
-Otherwise GLiNER uses an equivalent PyTorch path. The same fallback covers GPUs where the kernel fails to compile (a warning is shown once).
+Otherwise GLiNER uses an equivalent PyTorch path for inference and the plain scorer for training. GPUs where the kernel fails to compile fall back to PyTorch as well (a warning is shown once).
 
 Scorer time and peak memory for `knowledgator/gliner-pii-small-v1.0` (hidden size 768) on an RTX 5060 Ti, `float32` model:
 
@@ -569,7 +568,24 @@ from gliner.modeling.scorer_kernels import tune_token_scorer
 tune_token_scorer(model.model.scorer)
 ```
 
-**Precision.** By default a `float32` model uses exact `float32` arithmetic in the kernel, matching the plain scorer to about `1e-5` on the logits. Half-precision operands with `float32` accumulation are faster, with about `1e-3` (`fp16`) or `1e-2` (`bf16`) logit error:
+**Training.** The kernel has a backward pass, so fine-tuning a token-level model on a supported GPU uses it automatically (PyTorch 2.4 or newer). One scorer training step (forward and backward) for the same model and GPU:
+
+| Batch × words × labels | Plain scorer | Kernel, exact | Kernel, `fp16` operands |
+|---|---|---|---|
+| 8 × 128 × 25 | 100 ms, 1,177 MB | 46 ms, 378 MB | 18 ms, 209 MB |
+| 8 × 384 × 25 | 294 ms, 3,594 MB | 131 ms, 511 MB | 51 ms, 304 MB |
+| 8 × 384 × 50 | 544 ms, 7,195 MB | 258 ms, 559 MB | 89 ms, 335 MB |
+| 2 × 1024 × 50 | 383 ms, 4,782 MB | 172 ms, 551 MB | 60 ms, 322 MB |
+| 8 × 1024 × 50 | out of memory | 703 ms, 805 MB | 244 ms, 566 MB |
+
+Things to know when training through the kernel:
+
+- With dropout disabled, the loss and all parameter gradients match the plain scorer (to about `1e-5` relative in `float32`).
+- The scorer's dropout is drawn inside the kernel from a seed taken from PyTorch's global generator. `torch.manual_seed` still makes runs reproducible, but the dropout mask is not the one `nn.Dropout` would draw, so a run is not bit-identical to one with `kernel = "eager"`.
+- Mixed precision (`torch.autocast`) works; gradients are returned in the parameters' dtype.
+- Double backward (for example gradient penalties) through the scorer is not supported; use `kernel = "eager"` for that.
+
+**Precision.** By default a `float32` model uses exact `float32` arithmetic in the kernel, matching the plain scorer to about `1e-5` on the logits. Half-precision operands with `float32` accumulation are faster, with about `1e-3` (`fp16`) or `1e-2` (`bf16`) logit error. In training they change gradients about as much as mixed precision does:
 
 ```python
 model.model.scorer.kernel_precision = "fp16"  # "ieee" (default), "fp16" or "bf16"
@@ -585,9 +601,9 @@ model.model.scorer.kernel = "eager"  # "auto" (default), "eager", "factored" or 
 
 | Value | Behaviour |
 |---|---|
-| `auto` | Kernel on a supported GPU, chunked PyTorch (`factored`) on other CUDA devices, plain scorer on CPU |
+| `auto` | Kernel on a supported GPU for inference and training. Elsewhere: chunked PyTorch (`factored`) for inference on other CUDA devices, plain scorer on CPU and for training |
 | `eager` | Always the plain scorer |
-| `factored` | Chunked PyTorch path: same scores, bounded memory, no Triton |
+| `factored` | Chunked PyTorch path for inference: same scores, bounded memory, no Triton. Training uses the plain scorer |
 | `triton` | Require the kernel; raises if the device or dtype is unsupported |
 
 | Environment variable | Effect |

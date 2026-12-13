@@ -3,7 +3,7 @@ import os
 import torch
 from torch import nn
 
-from .scorer_kernels import triton_supported, scorer_forward_triton, scorer_forward_factored
+from .scorer_kernels import HAS_AUTOGRAD, triton_supported, scorer_forward_triton, scorer_forward_factored
 
 SCORER_KERNELS = ("auto", "eager", "factored", "triton")
 
@@ -28,14 +28,16 @@ class Scorer(nn.Module):
             mapping from hidden_size to hidden_size * 2.
         out_mlp (nn.Sequential): MLP that produces final scores from
             concatenated features.
-        kernel (str): Inference implementation. ``eager`` builds the full
-            pairwise tensors. ``factored`` and ``triton`` give the same scores
-            without them (see :mod:`gliner.modeling.scorer_kernels`). ``auto``
-            picks ``triton`` on an NVIDIA GPU that Triton targets when Triton
-            is installed, ``factored`` on other CUDA devices, and
-            ``eager`` elsewhere. Training, gradient computation and ONNX
-            export always use ``eager``. The default comes from the
-            ``GLINER_SCORER_KERNEL`` environment variable, else ``auto``.
+        kernel (str): Implementation of the pairwise MLP. ``eager`` builds the
+            full pairwise tensors. ``triton`` gives the same scores without
+            them, for inference and training (see
+            :mod:`gliner.modeling.scorer_kernels`). ``factored`` is the same
+            computation in chunked PyTorch, for inference only. ``auto`` picks
+            ``triton`` on an NVIDIA GPU that Triton targets when Triton is
+            installed; otherwise ``factored`` for inference on other CUDA
+            devices and ``eager`` elsewhere. Tracing and ONNX export always
+            use ``eager``. The default comes from the ``GLINER_SCORER_KERNEL``
+            environment variable, else ``auto``.
         kernel_precision (str): Matmul operands of the Triton kernel for
             float32 inputs: ``ieee`` (exact), ``fp16`` or ``bf16`` (faster,
             about 1e-3 and 1e-2 absolute error on the logits).
@@ -118,13 +120,25 @@ class Scorer(nn.Module):
             raise ValueError(f"Unknown scorer kernel {self.kernel!r}. Expected one of: {', '.join(SCORER_KERNELS)}")
         if (
             self.kernel == "eager"
-            or self.training
-            or torch.is_grad_enabled()
             or torch.jit.is_tracing()
             or torch.jit.is_scripting()
             or torch.onnx.is_in_onnx_export()
         ):
             return "eager"
+
+        differentiating = torch.is_grad_enabled()
+        if self.training or differentiating:
+            # Only the Triton op has a backward pass and in-kernel dropout.
+            usable = HAS_AUTOGRAD and triton_supported(token_rep) and self.out_mlp[1].p < 1
+            if usable and self.kernel in ("auto", "triton"):
+                return "triton"
+            if self.kernel == "triton":
+                raise RuntimeError(
+                    "Training through the Triton scorer kernel needs torch >= 2.4, the `triton` package and a "
+                    "float32, float16 or bfloat16 tensor on an NVIDIA GPU with compute capability 7.0 or newer."
+                )
+            return "eager"
+
         if self.kernel == "factored":
             return "factored"
         if triton_supported(token_rep):
