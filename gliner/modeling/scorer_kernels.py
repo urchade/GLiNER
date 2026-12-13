@@ -809,7 +809,7 @@ def _launch_token_scorer_bwd(
         grad = grad * label_mask.bool()[:, None, :, None]
     d_b2 = grad.sum((0, 1, 2)).to(w2.dtype)
     if grad.numel() == 0:
-        return (*(torch.zeros_like(x) for x in inputs), d_b2)
+        return (*(x.new_zeros(x.shape) for x in inputs), d_b2)
 
     # The gradient is linear in ``grad``: normalise it so half-precision operands stay in range.
     norm = grad.abs().amax().clamp_min(torch.finfo(torch.float32).tiny) / _GRAD_NORM
@@ -848,7 +848,7 @@ def _launch_token_scorer_bwd(
             _warn_once(key + "|bwd", f"The Triton token scorer backward failed ({error!r}); using PyTorch.")
     if grads is None:
         grads = _grads_from_terms(grad, *inputs, dropout=dropout, seed=seed_value)
-    return (*((g * norm).to(x.dtype) for g, x in zip(grads, inputs, strict=True)), d_b2)
+    return (*((g * norm).to(x.dtype).contiguous() for g, x in zip(grads, inputs, strict=True)), d_b2)
 
 
 HAS_AUTOGRAD = HAS_TRITON and hasattr(torch.library, "custom_op")
@@ -902,13 +902,10 @@ if HAS_AUTOGRAD:
 
     @token_scorer_bwd.register_fake
     def _(grad, t1, l1, w1c_t, token_term, label_term, w2, token_mask, label_mask, precision, dropout, seed):  # noqa: ARG001
+        # ``new_empty`` with the shape, not ``empty_like``: the op returns contiguous tensors even
+        # for inputs that are views (``w1c_t`` is a transpose), and the compiler checks strides.
         return (
-            torch.empty_like(t1),
-            torch.empty_like(l1),
-            torch.empty_like(w1c_t),
-            torch.empty_like(token_term),
-            torch.empty_like(label_term),
-            torch.empty_like(w2),
+            *(x.new_empty(x.shape) for x in (t1, l1, w1c_t, token_term, label_term, w2)),
             w2.new_empty((_NUM_SCORES,)),
         )
 

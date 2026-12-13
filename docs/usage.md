@@ -583,6 +583,7 @@ Things to know when training through the kernel:
 - With dropout disabled, the loss and all parameter gradients match the plain scorer (to about `1e-5` relative in `float32`).
 - The scorer's dropout is drawn inside the kernel from a seed taken from PyTorch's global generator. `torch.manual_seed` still makes runs reproducible, but the dropout mask is not the one `nn.Dropout` would draw, so a run is not bit-identical to one with `kernel = "eager"`.
 - Mixed precision (`torch.autocast`) works; gradients are returned in the parameters' dtype.
+- Training a compiled model (`model.compile()`) works; the forward and backward kernels stay inside the compiled graph. A compiled graph draws a different dropout seed than an uncompiled one for the same `torch.manual_seed`.
 - Double backward (for example gradient penalties) through the scorer is not supported; use `kernel = "eager"` for that.
 
 **Precision.** By default a `float32` model uses exact `float32` arithmetic in the kernel, matching the plain scorer to about `1e-5` on the logits. Half-precision operands with `float32` accumulation are faster, with about `1e-3` (`fp16`) or `1e-2` (`bf16`) logit error. In training they change gradients about as much as mixed precision does:

@@ -557,3 +557,60 @@ def test_triton_gradients_under_autocast(dtype):
         got = scorer_grads(scorer, token_rep, label_rep, weights, "triton", token_mask, label_mask)
     assert all(g.dtype == torch.float32 for g in got.values())
     assert_grads_aligned(got, want, min_cosine=0.99)
+
+
+@needs_triton
+def test_backward_op_registration_with_view_inputs():
+    """The first-layer weight block reaches the op as a transposed view; outputs are contiguous."""
+    scorer, token_rep, label_rep = make(16, 2, 9, 3, device="cuda")
+    with torch.no_grad():
+        terms = factored_terms(scorer, token_rep, label_rep)
+    assert not terms[2].is_contiguous()
+    grad = torch.randn(2, 9, 3, 3, device="cuda")
+    args = (grad, *terms[:6], None, None, "ieee", 0.0, None)
+    torch.library.opcheck(sk.token_scorer_bwd, args, test_utils=("test_schema", "test_faketensor"))
+    assert all(out.is_contiguous() for out in sk.token_scorer_bwd(*args))
+
+
+@needs_triton
+@pytest.mark.parametrize("dropout", [0.0, 0.3])
+def test_compiled_scorer_trains_through_the_kernel(dropout, monkeypatch):
+    scorer, token_rep, label_rep = make(32, 2, 40, 3, device="cuda")
+    scorer.out_mlp[1].p = dropout
+    scorer.train()
+    scorer.kernel = "triton"
+    token_mask, label_mask = padding_masks(2, 40, 3, "cuda")
+    weights = torch.randn(2, 40, 3, 3, device="cuda")
+
+    seeds, launches = [], []
+    launch_forward, launch_backward = sk._launch_token_scorer, sk._run_backward_kernel
+    monkeypatch.setattr(sk, "_launch_token_scorer", lambda *args: (seeds.append(args[11]), launch_forward(*args))[1])
+    monkeypatch.setattr(
+        sk, "_run_backward_kernel", lambda *args, **kwargs: (launches.append(1), launch_backward(*args, **kwargs))[1]
+    )
+
+    def run(compute):
+        scorer.zero_grad(set_to_none=True)
+        tokens = token_rep.clone().requires_grad_(True)
+        scores = compute(tokens)
+        weighted_loss(scores, weights, token_mask, label_mask).backward()
+        grads = {name: param.grad.clone() for name, param in scorer.named_parameters()}
+        grads["token_rep"] = tokens.grad
+        return grads
+
+    explanation = torch._dynamo.explain(scorer)(
+        token_rep.clone().requires_grad_(True), label_rep, token_mask=token_mask, label_mask=label_mask
+    )
+    assert explanation.graph_count == 1
+    assert explanation.graph_break_count == 0
+
+    compiled = torch.compile(scorer, dynamic=True)
+    got = run(lambda tokens: compiled(tokens, label_rep, token_mask=token_mask, label_mask=label_mask))
+    assert launches  # the backward kernel ran inside the compiled graph
+    seed = seeds[-1]  # the compiled graph draws its own dropout seed; reuse it for the reference
+    want = run(
+        lambda tokens: sk.token_scorer_fwd(
+            *factored_terms(scorer, tokens, label_rep), token_mask, label_mask, "ieee", dropout, seed
+        )
+    )
+    assert_grads_close(got, want, rtol=1e-4)
