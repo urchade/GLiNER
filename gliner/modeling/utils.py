@@ -5,14 +5,14 @@ import torch
 from ..config import SUBTOKEN_POOLING_MODES
 
 
-def extract_first_word_embeddings(
+def extract_marked_word_embeddings(
     token_embeds: torch.Tensor,
     words_mask: torch.Tensor,
     batch_size: int,
     max_text_length: int,
     embed_dim: int,
 ) -> torch.Tensor:
-    """Select the first marked subtoken representation for each word."""
+    """Select the one marked subtoken representation for each word, as ``first`` and ``last`` pooling mark it."""
     # Unmarked subtokens scatter into an extra trailing slot that is dropped, keeping shapes static for export.
     valid = (words_mask > 0) & (words_mask <= max_text_length)
     target_word_indices = torch.where(valid, words_mask - 1, max_text_length)
@@ -21,19 +21,8 @@ def extract_first_word_embeddings(
     return words_embedding[:, :-1]
 
 
-def extract_last_word_embeddings(
-    token_embeds: torch.Tensor,
-    words_mask: torch.Tensor,
-    batch_size: int,
-    max_text_length: int,
-    embed_dim: int,
-) -> torch.Tensor:
-    """Select the last marked subtoken representation for each word."""
-    valid = (words_mask > 0) & (words_mask <= max_text_length)
-    target_word_indices = torch.where(valid, words_mask - 1, max_text_length)
-    words_embedding = token_embeds.new_zeros((batch_size, max_text_length + 1, embed_dim))
-    words_embedding.scatter_(1, target_word_indices.unsqueeze(-1).expand(-1, -1, embed_dim), token_embeds)
-    return words_embedding[:, :-1]
+extract_first_word_embeddings = extract_marked_word_embeddings
+extract_last_word_embeddings = extract_marked_word_embeddings
 
 
 def extract_mean_word_embeddings(
@@ -150,12 +139,10 @@ def extract_word_embeddings(
     ``first`` and ``last`` expect one marked subtoken per word. ``mean`` and
     ``max`` expect every subtoken to carry its 1-based word index.
     """
-    if subtoken_pooling == "first":
-        words_embedding = extract_first_word_embeddings(
+    if subtoken_pooling in ("first", "last"):
+        words_embedding = extract_marked_word_embeddings(
             token_embeds, words_mask, batch_size, max_text_length, embed_dim
         )
-    elif subtoken_pooling == "last":
-        words_embedding = extract_last_word_embeddings(token_embeds, words_mask, batch_size, max_text_length, embed_dim)
     elif subtoken_pooling == "mean":
         words_embedding = extract_mean_word_embeddings(
             token_embeds, words_mask, attention_mask, batch_size, max_text_length, embed_dim
@@ -211,8 +198,9 @@ def extract_prompt_features(
         embed_ent_token: If True, use the [ENT] token embedding itself.
             If False, use the embedding of the token immediately after [ENT]
             (i.e., the entity type name token). Default: True.
-        prompts_mask: Optional output of ``extract_prompts_mask``. Its width sets the number of
-            prompts, so exported graphs take it from an input shape instead of input values.
+        prompts_mask: Optional output of ``extract_prompts_mask``. Only its width is read: it sets the
+            number of prompts, so exported graphs take it from an input shape instead of input values.
+            Class tokens beyond that width are dropped.
 
     Returns:
         Tuple containing:
@@ -239,7 +227,8 @@ def extract_prompt_features(
         token_embeds = token_embeds.roll(-1, dims=1)
 
     # Class tokens scatter to their rank in the row; other tokens go to a dropped trailing slot
-    target_class_idx = torch.where(class_token_mask, class_token_mask.long().cumsum(-1) - 1, max_embed_dim)
+    class_rank = class_token_mask.long().cumsum(-1) - 1
+    target_class_idx = torch.where(class_token_mask & (class_rank < max_embed_dim), class_rank, max_embed_dim)
     prompts_embedding = token_embeds.new_zeros((batch_size, max_embed_dim + 1, embed_dim))
     prompts_embedding.scatter_(1, target_class_idx.unsqueeze(-1).expand(-1, -1, embed_dim), token_embeds)
     prompts_embedding = prompts_embedding[:, :-1]

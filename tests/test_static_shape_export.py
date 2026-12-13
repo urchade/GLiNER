@@ -2,10 +2,8 @@
 
 import io
 
-import onnx
 import torch
 import pytest
-import onnxruntime as ort
 from tokenizers import Tokenizer
 from transformers import BertConfig, PreTrainedTokenizerFast
 from tokenizers.models import WordPiece
@@ -14,7 +12,7 @@ from tokenizers.pre_tokenizers import WhitespaceSplit
 
 from gliner.model import UniEncoderSpanGLiNER
 from gliner.config import UniEncoderSpanConfig
-from gliner.modeling.utils import extract_prompt_features, extract_word_embeddings
+from gliner.modeling.utils import extract_prompts_mask, extract_prompt_features, extract_word_embeddings
 from gliner.data_processing.processor import UniEncoderSpanProcessor
 
 CLASS_TOKEN = 7
@@ -98,6 +96,16 @@ def test_prompt_features_match_reference(embed_ent_token, seed):
     torch.testing.assert_close(got_mask, want_mask)
 
 
+def test_prompt_features_narrow_prompts_mask_keeps_leading_prompts():
+    token_embeds, input_ids, attention_mask, _, _ = random_batch(0, "first")
+    narrow = extract_prompts_mask(input_ids, attention_mask, CLASS_TOKEN)[:, :1]
+    got, _ = extract_prompt_features(
+        CLASS_TOKEN, token_embeds, input_ids, attention_mask, 3, token_embeds.shape[-1], prompts_mask=narrow
+    )
+    want, _ = reference_prompt_features(token_embeds, input_ids, attention_mask, True)
+    torch.testing.assert_close(got, want[:, :1])
+
+
 class _Extractor(torch.nn.Module):
     def __init__(self, pooling):
         super().__init__()
@@ -123,6 +131,8 @@ class _Extractor(torch.nn.Module):
 
 @pytest.mark.parametrize("pooling", ["first", "mean", "max"])
 def test_onnx_export_has_no_nonzero_and_matches_eager(pooling):
+    onnx = pytest.importorskip("onnx")
+    ort = pytest.importorskip("onnxruntime")
     buf = io.BytesIO()
     names = ["token_embeds", "input_ids", "attention_mask", "words_mask", "text_lengths"]
     dynamic_axes = {name: {0: "batch", 1: "seq"} for name in names[:4]}
@@ -209,22 +219,43 @@ def tiny_span_gliner():
     return UniEncoderSpanGLiNER(config, tokenizer=tokenizer, data_processor=processor).eval()
 
 
-def test_span_model_export_has_static_shapes_and_matches_eager(tiny_span_gliner, tmp_path):
-    tiny_span_gliner.export_to_onnx(tmp_path, labels=["person", "org"], text="Alice joined Acme")
-    graph = onnx.load(str(tmp_path / "model.onnx")).graph
-    assert value_dependent_shape_ops(graph) == []
-
+def export_and_compare(model, path, **export_kwargs):
+    onnx = pytest.importorskip("onnx")
+    ort = pytest.importorskip("onnxruntime")
+    model.export_to_onnx(path, labels=["person", "org"], text="Alice joined Acme", **export_kwargs)
     texts = ["Alice joined Acme in Paris yesterday", "Bob joined"]
     labels = ["person", "org", "city", "date"]
-    tokens, _, _ = tiny_span_gliner.prepare_inputs(texts)
-    collator = tiny_span_gliner.data_collator_class(
-        tiny_span_gliner.config, data_processor=tiny_span_gliner.data_processor, prepare_labels=False
-    )
-    batch = collator(tiny_span_gliner.prepare_base_input(tokens), entity_types=labels)
+    tokens, _, _ = model.prepare_inputs(texts)
+    collator = model.data_collator_class(model.config, data_processor=model.data_processor, prepare_labels=False)
+    batch = collator(model.prepare_base_input(tokens), entity_types=labels)
     with torch.no_grad():
-        want = tiny_span_gliner.model(**tiny_span_gliner._forward_inputs(batch)).logits
-    session = ort.InferenceSession(str(tmp_path / "model.onnx"), providers=["CPUExecutionProvider"])
+        want = model.model(**model._forward_inputs(batch)).logits
+    session = ort.InferenceSession(str(path / "model.onnx"), providers=["CPUExecutionProvider"])
     names = [i.name for i in session.get_inputs()]
-    feed = tiny_span_gliner._runtime_inputs(batch, names)
+    feed = model._runtime_inputs(batch, names)
     got = session.run(None, {name: feed[name].numpy() for name in names})[0]
     torch.testing.assert_close(torch.from_numpy(got), want, rtol=1e-4, atol=1e-5)
+    return names, onnx.load(str(path / "model.onnx")).graph
+
+
+def test_span_model_static_shapes_export_matches_eager(tiny_span_gliner, tmp_path):
+    names, graph = export_and_compare(tiny_span_gliner, tmp_path, static_shapes=True)
+    assert "prompts_mask" in names
+    assert value_dependent_shape_ops(graph) == []
+
+
+def test_span_model_default_export_keeps_inputs_and_matches_eager(tiny_span_gliner, tmp_path):
+    names, graph = export_and_compare(tiny_span_gliner, tmp_path)
+    assert "prompts_mask" not in names
+    assert "NonZero" not in {node.op_type for node in graph.node}
+
+
+def test_span_model_precomputed_prompts_export_matches_eager(tiny_span_gliner, tmp_path):
+    tiny_span_gliner.config.precomputed_prompts_mode = True
+    export_and_compare(tiny_span_gliner, tmp_path, static_shapes=True)
+
+
+def test_static_shapes_rejected_on_unsupported_model(tiny_span_gliner, tmp_path, monkeypatch):
+    monkeypatch.setattr(type(tiny_span_gliner), "_supports_static_shapes", False)
+    with pytest.raises(ValueError, match="static_shapes"):
+        tiny_span_gliner.export_to_onnx(tmp_path, static_shapes=True)

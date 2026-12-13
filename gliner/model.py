@@ -693,6 +693,8 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
             )
         return inputs
 
+    _supports_static_shapes = False
+
     _PRECISION_ALIASES = {"fp16", "float16", "half", "bf16", "bfloat16"}
 
     _DTYPE_MAP = {
@@ -2350,15 +2352,20 @@ class BaseGLiNER(ABC, nn.Module, PyTorchModelHubMixin):
             Tuple of (input_tuple, updated_spec) where input_tuple contains the actual
             inputs to pass to the wrapper and updated_spec may have modified input_names/dynamic_axes
         """
-        spec = self._get_onnx_input_spec()
+        spec = export_kwargs.get("spec") or self._get_onnx_input_spec()
         batch = self._runtime_inputs(batch, spec["input_names"])
         all_inputs = tuple(batch[name] for name in spec["input_names"])
         return all_inputs, spec
 
     def _prepare_export_graph(self, **export_kwargs) -> tuple[nn.Module, tuple, dict[str, Any]]:
         """Build the wrapped PyTorch graph and example inputs shared by model exporters."""
+        static_shapes = export_kwargs.pop("static_shapes", False)
+        if static_shapes and not self._supports_static_shapes:
+            raise ValueError(f"{self.__class__.__name__} does not support static_shapes export.")
         batch_kwargs = {**self._get_onnx_export_kwargs(), **export_kwargs}
         batch = self._build_dummy_batch(**batch_kwargs)
+        if static_shapes:
+            export_kwargs["static_shapes"] = True
         core = self.model.to("cpu").eval()
         all_inputs, spec = self._prepare_onnx_batch(batch, **export_kwargs)
         wrapper = self._create_onnx_wrapper(core).eval()
@@ -3979,6 +3986,15 @@ class UniEncoderSpanGLiNER(BaseEncoderGLiNER):
     data_processor_class = UniEncoderSpanProcessor
     data_collator_class = UniEncoderSpanDataCollator
     decoder_class = SpanDecoder
+    _supports_static_shapes = True
+
+    def _prepare_onnx_batch(self, batch, static_shapes: bool = False, **export_kwargs):
+        """Add the ``prompts_mask`` input when ``static_shapes`` asks for a graph sized from input shapes."""
+        spec = self._get_onnx_input_spec()
+        if not static_shapes:
+            spec["input_names"].remove("prompts_mask")
+            del spec["dynamic_axes"]["prompts_mask"]
+        return super()._prepare_onnx_batch(batch, spec=spec, **export_kwargs)
 
     def _get_onnx_input_spec(self) -> dict[str, Any]:
         """Define ONNX input specification for UniEncoderSpan model."""
@@ -4026,7 +4042,7 @@ class UniEncoderSpanGLiNER(BaseEncoderGLiNER):
                 text_lengths,
                 span_idx,
                 span_mask,
-                prompts_mask,
+                prompts_mask=None,
             ):
                 out = self.core(
                     input_ids=input_ids,
