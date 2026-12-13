@@ -1,3 +1,5 @@
+import os
+
 import torch
 from torch import nn
 
@@ -29,15 +31,17 @@ class Scorer(nn.Module):
         kernel (str): Inference implementation. ``reference`` builds the full
             pairwise tensors. ``factored`` and ``triton`` give the same scores
             without them (see :mod:`gliner.modeling.scorer_kernels`). ``auto``
-            picks ``triton`` on CUDA when Triton is installed, ``factored`` on
-            CUDA otherwise, and ``reference`` elsewhere. Training, gradient
-            computation and ONNX export always use ``reference``.
+            picks ``triton`` on an NVIDIA GPU that Triton targets when Triton
+            is installed, ``factored`` on other CUDA devices, and
+            ``reference`` elsewhere. Training, gradient computation and ONNX
+            export always use ``reference``. The default comes from the
+            ``GLINER_SCORER_KERNEL`` environment variable, else ``auto``.
         kernel_precision (str): Matmul operands of the Triton kernel for
             float32 inputs: ``ieee`` (exact), ``fp16`` or ``bf16`` (faster,
             about 1e-3 and 1e-2 absolute error on the logits).
     """
 
-    kernel: str = "auto"
+    kernel: str = os.environ.get("GLINER_SCORER_KERNEL", "auto")
     kernel_precision: str = "ieee"
 
     def __init__(self, hidden_size, dropout=0.1):
@@ -127,7 +131,7 @@ class Scorer(nn.Module):
             return "triton"
         if self.kernel == "triton":
             raise RuntimeError(
-                "The Triton scorer kernel needs a CUDA tensor of dtype float32, float16 or bfloat16 "
-                "and the `triton` package."
+                "The Triton scorer kernel needs the `triton` package and a float32, float16 or bfloat16 "
+                "tensor on an NVIDIA GPU with compute capability 7.0 or newer."
             )
         return "factored" if token_rep.is_cuda else "reference"

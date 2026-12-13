@@ -1,8 +1,12 @@
 """The factored and Triton scorer paths reproduce the reference token scorer."""
 
+import json
+import warnings
+
 import torch
 import pytest
 
+from gliner.modeling import scorer_kernels as sk
 from gliner.modeling.scorers import Scorer
 from gliner.modeling.scorer_kernels import (
     HAS_TRITON,
@@ -19,6 +23,14 @@ needs_triton = pytest.mark.skipif(
 )
 
 SHAPES = [(1, 1, 1), (1, 7, 3), (2, 130, 5), (3, 64, 1), (2, 257, 17)]
+
+
+@pytest.fixture(autouse=True)
+def isolated_kernel_state(tmp_path_factory, monkeypatch):
+    """Run the kernel on every size, and keep tuning results out of the user's cache."""
+    monkeypatch.setenv("GLINER_CACHE_DIR", str(tmp_path_factory.getbasetemp() / "gliner-cache"))
+    monkeypatch.delenv("GLINER_SCORER_AUTOTUNE", raising=False)
+    monkeypatch.setattr(sk, "MIN_KERNEL_PAIRS", 0)
 
 
 def make(hidden, batch, seq_len, num_classes, device="cpu", dtype=torch.float32, seed=0):
@@ -204,6 +216,103 @@ def test_tune_token_scorer_keeps_results_correct():
     scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
     with torch.no_grad():
         want = scorer(token_rep, label_rep)
-        launch = tune_token_scorer(scorer, seq_len=64, num_classes=2, repeats=1)
-        assert len(launch) == 5
+        timings = tune_token_scorer(scorer, repeats=1)
+        assert timings
+        assert all(len(launch) == 5 and seconds > 0 for launch, seconds in timings.items())
         torch.testing.assert_close(scorer_forward_triton(scorer, token_rep, label_rep), want, rtol=1e-4, atol=1e-4)
+
+
+@needs_triton
+def test_autotune_runs_once_and_is_stored(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLINER_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(sk, "_LAUNCH", {})
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    calls = []
+    original = sk._time_candidates
+    monkeypatch.setattr(sk, "_time_candidates", lambda *a, **k: (calls.append(1), original(*a, **k))[1])
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        got = scorer_forward_triton(scorer, token_rep, label_rep)
+        scorer_forward_triton(scorer, token_rep, label_rep)
+        assert len(calls) == 1  # tuned on first use, remembered afterwards
+        stored = json.loads((tmp_path / "scorer_kernel_tuning.json").read_text())
+        assert len(stored) == 1
+        assert next(iter(stored.values())) in [list(c) for c in sk.LAUNCH_CANDIDATES["ieee"]]
+
+        monkeypatch.setattr(sk, "_LAUNCH", {})  # a new process reads the stored result
+        scorer_forward_triton(scorer, token_rep, label_rep)
+        assert len(calls) == 1
+    torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-4)
+
+
+@needs_triton
+def test_autotune_can_be_disabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLINER_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("GLINER_SCORER_AUTOTUNE", "0")
+    monkeypatch.setattr(sk, "_LAUNCH", {})
+    monkeypatch.setattr(sk, "_time_candidates", lambda *a, **k: pytest.fail("tuned with autotune disabled"))
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        got = scorer_forward_triton(scorer, token_rep, label_rep)
+    torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-4)
+    assert list(sk._LAUNCH.values()) == [sk.LAUNCH_CANDIDATES["ieee"][0]]
+    assert not (tmp_path / "scorer_kernel_tuning.json").exists()
+
+
+@needs_triton
+def test_small_inputs_skip_the_kernel(monkeypatch):
+    monkeypatch.setattr(sk, "MIN_KERNEL_PAIRS", 512)
+    launches = []
+    original = sk._run_kernel
+    monkeypatch.setattr(sk, "_run_kernel", lambda *a: (launches.append(1), original(*a))[1])
+    scorer, token_rep, label_rep = make(32, 1, 20, 4, device="cuda")
+    token_mask, label_mask = padding_masks(1, 20, 4, "cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        got = scorer_forward_triton(scorer, token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
+        assert not launches
+        scorer_forward_triton(scorer, token_rep.expand(8, -1, -1), label_rep.expand(8, -1, -1))
+        assert launches
+    assert_masked_close(got, want, token_mask, label_mask, rtol=1e-4, atol=1e-5)
+
+
+@needs_triton
+def test_kernel_failure_falls_back_to_pytorch(monkeypatch):
+    monkeypatch.setattr(sk, "_LAUNCH", dict(sk._LAUNCH))
+    monkeypatch.setattr(sk, "_WARNED", set())
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        scorer_forward_triton(scorer, token_rep, label_rep)  # tuned and working
+
+        def broken(*args):
+            raise RuntimeError("out of resource: shared memory")
+
+        monkeypatch.setattr(sk, "_run_kernel", broken)
+        with pytest.warns(UserWarning, match="using PyTorch from now on"):
+            got = scorer_forward_triton(scorer, token_rep, label_rep)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")  # warned once, and the kernel is not retried
+            again = scorer_forward_triton(scorer, token_rep, label_rep)
+    torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-5)
+    torch.testing.assert_close(again, want, rtol=1e-4, atol=1e-5)
+
+
+@needs_triton
+def test_no_candidate_compiles_falls_back(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLINER_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(sk, "_LAUNCH", {})
+    monkeypatch.setattr(sk, "_WARNED", set())
+
+    def broken(*args):
+        raise RuntimeError("no compiler")
+
+    monkeypatch.setattr(sk, "_run_kernel", broken)
+    scorer, token_rep, label_rep = make(32, 2, 70, 3, device="cuda")
+    with torch.no_grad():
+        want = scorer(token_rep, label_rep)
+        with pytest.warns(UserWarning, match="could not be compiled"):
+            got = scorer_forward_triton(scorer, token_rep, label_rep)
+    torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-5)
+    assert not (tmp_path / "scorer_kernel_tuning.json").exists()
