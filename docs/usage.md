@@ -547,7 +547,7 @@ It needs no code changes. The kernel is used when all of these hold:
 - the model is on an NVIDIA GPU with compute capability 7.0 or newer, in `float32`, `float16` or `bfloat16`;
 - the `triton` package is installed (see [Installation](instalation.md)).
 
-Otherwise GLiNER uses an equivalent PyTorch path. The same fallback covers inputs under 512 (word, label) pairs, where the kernel's launch overhead is not worth it, and GPUs where the kernel fails to compile (a warning is shown once).
+Otherwise GLiNER uses an equivalent PyTorch path. The same fallback covers GPUs where the kernel fails to compile (a warning is shown once).
 
 Scorer time and peak memory for `knowledgator/gliner-pii-small-v1.0` (hidden size 768) on an RTX 5060 Ti, `float32` model:
 
@@ -561,7 +561,7 @@ Scorer time and peak memory for `knowledgator/gliner-pii-small-v1.0` (hidden siz
 
 Padded words and labels in a batch are skipped, so mixed-length batches cost only their real pairs.
 
-**First use.** The first large enough call on a machine times three launch configurations and keeps the fastest. This takes a few seconds once (mostly kernel compilation); the result is stored in `~/.cache/gliner/scorer_kernel_tuning.json` and reused by later processes. To pay that cost at startup, tune explicitly:
+**First use.** The first call on a machine times three launch configurations and keeps the fastest. This takes a few seconds once (mostly kernel compilation); the result is stored in `~/.cache/gliner/scorer_kernel_tuning.json` and reused by later processes. To pay that cost at startup, tune explicitly:
 
 ```python
 from gliner.modeling.scorer_kernels import tune_token_scorer
@@ -580,19 +580,19 @@ Models loaded in `float16` or `bfloat16` always use operands of their own type.
 **Choosing the implementation.**
 
 ```python
-model.model.scorer.kernel = "reference"  # "auto" (default), "reference", "factored" or "triton"
+model.model.scorer.kernel = "eager"  # "auto" (default), "eager", "factored" or "triton"
 ```
 
 | Value | Behaviour |
 |---|---|
 | `auto` | Kernel on a supported GPU, chunked PyTorch (`factored`) on other CUDA devices, plain scorer on CPU |
-| `reference` | Always the plain scorer |
+| `eager` | Always the plain scorer |
 | `factored` | Chunked PyTorch path: same scores, bounded memory, no Triton |
 | `triton` | Require the kernel; raises if the device or dtype is unsupported |
 
 | Environment variable | Effect |
 |---|---|
-| `GLINER_SCORER_KERNEL` | Default for `kernel`, e.g. `reference` to switch the kernel off |
+| `GLINER_SCORER_KERNEL` | Default for `kernel`, e.g. `eager` to switch the kernel off |
 | `GLINER_SCORER_AUTOTUNE=0` | Skip tuning and use the built-in launch parameters |
 | `GLINER_CACHE_DIR` | Directory for the stored tuning results |
 

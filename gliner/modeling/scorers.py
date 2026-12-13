@@ -5,7 +5,7 @@ from torch import nn
 
 from .scorer_kernels import triton_supported, scorer_forward_triton, scorer_forward_factored
 
-SCORER_KERNELS = ("auto", "reference", "factored", "triton")
+SCORER_KERNELS = ("auto", "eager", "factored", "triton")
 
 
 class Scorer(nn.Module):
@@ -28,13 +28,13 @@ class Scorer(nn.Module):
             mapping from hidden_size to hidden_size * 2.
         out_mlp (nn.Sequential): MLP that produces final scores from
             concatenated features.
-        kernel (str): Inference implementation. ``reference`` builds the full
+        kernel (str): Inference implementation. ``eager`` builds the full
             pairwise tensors. ``factored`` and ``triton`` give the same scores
             without them (see :mod:`gliner.modeling.scorer_kernels`). ``auto``
             picks ``triton`` on an NVIDIA GPU that Triton targets when Triton
             is installed, ``factored`` on other CUDA devices, and
-            ``reference`` elsewhere. Training, gradient computation and ONNX
-            export always use ``reference``. The default comes from the
+            ``eager`` elsewhere. Training, gradient computation and ONNX
+            export always use ``eager``. The default comes from the
             ``GLINER_SCORER_KERNEL`` environment variable, else ``auto``.
         kernel_precision (str): Matmul operands of the Triton kernel for
             float32 inputs: ``ieee`` (exact), ``fp16`` or ``bf16`` (faster,
@@ -75,7 +75,7 @@ class Scorer(nn.Module):
             label_mask (torch.Tensor, optional): Marks real labels, shape
                 [batch_size, num_classes]. The ``factored`` and ``triton``
                 kernels skip padded pairs and set their scores to
-                ``MASKED_SCORE``; ``reference`` ignores both masks.
+                ``MASKED_SCORE``; ``eager`` ignores both masks.
 
         Returns:
             torch.Tensor: Scores of shape [batch_size, seq_len, num_classes, 3],
@@ -117,14 +117,14 @@ class Scorer(nn.Module):
         if self.kernel not in SCORER_KERNELS:
             raise ValueError(f"Unknown scorer kernel {self.kernel!r}. Expected one of: {', '.join(SCORER_KERNELS)}")
         if (
-            self.kernel == "reference"
+            self.kernel == "eager"
             or self.training
             or torch.is_grad_enabled()
             or torch.jit.is_tracing()
             or torch.jit.is_scripting()
             or torch.onnx.is_in_onnx_export()
         ):
-            return "reference"
+            return "eager"
         if self.kernel == "factored":
             return "factored"
         if triton_supported(token_rep):
@@ -134,4 +134,4 @@ class Scorer(nn.Module):
                 "The Triton scorer kernel needs the `triton` package and a float32, float16 or bfloat16 "
                 "tensor on an NVIDIA GPU with compute capability 7.0 or newer."
             )
-        return "factored" if token_rep.is_cuda else "reference"
+        return "factored" if token_rep.is_cuda else "eager"

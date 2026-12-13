@@ -1,4 +1,4 @@
-"""The factored and Triton scorer paths reproduce the reference token scorer."""
+"""The factored and Triton scorer paths reproduce the eager token scorer."""
 
 import json
 import warnings
@@ -27,23 +27,22 @@ SHAPES = [(1, 1, 1), (1, 7, 3), (2, 130, 5), (3, 64, 1), (2, 257, 17)]
 
 @pytest.fixture(autouse=True)
 def isolated_kernel_state(tmp_path_factory, monkeypatch):
-    """Run the kernel on every size, and keep tuning results out of the user's cache."""
+    """Keep tuning results out of the user's cache."""
     monkeypatch.setenv("GLINER_CACHE_DIR", str(tmp_path_factory.getbasetemp() / "gliner-cache"))
     monkeypatch.delenv("GLINER_SCORER_AUTOTUNE", raising=False)
-    monkeypatch.setattr(sk, "MIN_KERNEL_PAIRS", 0)
 
 
 def make(hidden, batch, seq_len, num_classes, device="cpu", dtype=torch.float32, seed=0):
     torch.manual_seed(seed)
     scorer = Scorer(hidden, dropout=0.3).eval().to(device=device, dtype=dtype)
-    scorer.kernel = "reference"
+    scorer.kernel = "eager"
     token_rep = torch.randn(batch, seq_len, hidden, device=device, dtype=dtype)
     label_rep = torch.randn(batch, num_classes, hidden, device=device, dtype=dtype)
     return scorer, token_rep, label_rep
 
 
 @pytest.mark.parametrize("shape", SHAPES)
-def test_factored_matches_reference(shape):
+def test_factored_matches_eager(shape):
     scorer, token_rep, label_rep = make(48, *shape)
     with torch.no_grad():
         want = scorer(token_rep, label_rep)
@@ -56,7 +55,7 @@ def test_factored_matches_reference(shape):
 @needs_triton
 @pytest.mark.parametrize("shape", SHAPES)
 @pytest.mark.parametrize("hidden", [16, 20, 48, 100, 768])
-def test_triton_matches_reference(shape, hidden):
+def test_triton_matches_eager(shape, hidden):
     scorer, token_rep, label_rep = make(hidden, *shape, device="cuda")
     with torch.no_grad():
         want = scorer(token_rep, label_rep)
@@ -100,13 +99,13 @@ def test_triton_empty_and_autocast():
 def test_kernel_selection():
     scorer, token_rep, label_rep = make(32, 1, 4, 2)
     scorer.kernel = "auto"
-    assert scorer._select_kernel(token_rep) == "reference"  # gradients enabled
+    assert scorer._select_kernel(token_rep) == "eager"  # gradients enabled
     with torch.no_grad():
-        assert scorer._select_kernel(token_rep) == "reference"  # CPU
+        assert scorer._select_kernel(token_rep) == "eager"  # CPU
         scorer.kernel = "factored"
         assert scorer._select_kernel(token_rep) == "factored"
         scorer.train()
-        assert scorer._select_kernel(token_rep) == "reference"
+        assert scorer._select_kernel(token_rep) == "eager"
         scorer.eval()
         scorer.kernel = "triton"
         with pytest.raises(RuntimeError):
@@ -205,7 +204,7 @@ def test_scorer_forwards_masks_to_kernel():
     token_mask, label_mask = padding_masks(2, 20, 4, "cuda")
     with torch.no_grad():
         want = scorer(token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
-        assert not torch.any(want == MASKED_SCORE)  # reference ignores masks
+        assert not torch.any(want == MASKED_SCORE)  # eager ignores masks
         scorer.kernel = "auto"
         got = scorer(token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
     assert_masked_close(got, want, token_mask, label_mask, rtol=1e-4, atol=1e-4)
@@ -258,23 +257,6 @@ def test_autotune_can_be_disabled(tmp_path, monkeypatch):
     torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-4)
     assert list(sk._LAUNCH.values()) == [sk.LAUNCH_CANDIDATES["ieee"][0]]
     assert not (tmp_path / "scorer_kernel_tuning.json").exists()
-
-
-@needs_triton
-def test_small_inputs_skip_the_kernel(monkeypatch):
-    monkeypatch.setattr(sk, "MIN_KERNEL_PAIRS", 512)
-    launches = []
-    original = sk._run_kernel
-    monkeypatch.setattr(sk, "_run_kernel", lambda *a: (launches.append(1), original(*a))[1])
-    scorer, token_rep, label_rep = make(32, 1, 20, 4, device="cuda")
-    token_mask, label_mask = padding_masks(1, 20, 4, "cuda")
-    with torch.no_grad():
-        want = scorer(token_rep, label_rep)
-        got = scorer_forward_triton(scorer, token_rep, label_rep, token_mask=token_mask, label_mask=label_mask)
-        assert not launches
-        scorer_forward_triton(scorer, token_rep.expand(8, -1, -1), label_rep.expand(8, -1, -1))
-        assert launches
-    assert_masked_close(got, want, token_mask, label_mask, rtol=1e-4, atol=1e-5)
 
 
 @needs_triton

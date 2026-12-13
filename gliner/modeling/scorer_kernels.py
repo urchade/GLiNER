@@ -14,15 +14,14 @@ output, which keeps the GPU full for short inputs as well as long ones.
 
 The Triton path is used on NVIDIA GPUs that Triton targets (compute capability
 7.0 and newer). Launch parameters are tuned once per (GPU, hidden size,
-precision) by a short timed sweep on first use and cached on disk. Inputs
-below ``MIN_KERNEL_PAIRS`` pairs, and any GPU where the kernel fails to
-compile, use the same computation in plain PyTorch.
+precision) by a short timed sweep on first use and cached on disk. A GPU
+where the kernel fails to compile uses the same computation in plain PyTorch.
 
 Environment variables:
     GLINER_SCORER_AUTOTUNE=0   use the default launch parameters, never tune
     GLINER_CACHE_DIR           where the tuning results are stored
 
-Only the forward pass is implemented; training keeps the reference path.
+Only the forward pass is implemented; training keeps the eager path.
 """
 
 from __future__ import annotations
@@ -49,8 +48,6 @@ PRECISIONS = ("ieee", "fp16", "bf16")
 _NUM_SCORES = 3
 # Logit written at padded tokens and labels when masks are given: sigmoid gives exactly 0.
 MASKED_SCORE = -1e4
-# Below this many (token, label) pairs the kernel's fixed launch cost outweighs its gain.
-MIN_KERNEL_PAIRS = 512
 
 
 def factored_terms(scorer, token_rep: torch.Tensor, label_rep: torch.Tensor):
@@ -407,8 +404,8 @@ def _launch_token_scorer(
     batch_size, seq_len, _ = t1.shape
     num_classes = l1.shape[1]
     terms = (t1, l1, w1c_t, token_term, label_term, w2, b2, token_mask, label_mask)
-    if batch_size * seq_len * num_classes < MIN_KERNEL_PAIRS:
-        return _scores_from_terms(*terms)
+    if batch_size * seq_len * num_classes == 0:
+        return t1.new_empty((batch_size, seq_len, num_classes, _NUM_SCORES))
 
     out_dtype = t1.dtype
     if t1.dtype == torch.float16:
@@ -478,8 +475,8 @@ def scorer_forward_triton(
     ``token_mask`` (B, L) and ``label_mask`` (B, C) mark real tokens and
     labels. Padded pairs are skipped and their scores set to ``MASKED_SCORE``.
 
-    Inputs under ``MIN_KERNEL_PAIRS`` pairs, and GPUs where the kernel cannot
-    be compiled, are computed in PyTorch with the same result.
+    GPUs where the kernel cannot be compiled are computed in PyTorch with the
+    same result.
     """
     if precision not in PRECISIONS:
         raise ValueError(f"Unknown precision {precision!r}. Expected one of: {', '.join(PRECISIONS)}")
@@ -489,7 +486,7 @@ def scorer_forward_triton(
 def tune_token_scorer(scorer, precision: str = "ieee", repeats: int = 5) -> dict[tuple[int, ...], float]:
     """Time every launch candidate on this scorer's GPU now, keep the fastest and store it.
 
-    Tuning otherwise happens by itself on the first large enough call; use this
+    Tuning otherwise happens by itself on the first call; use this
     to do it at startup or to redo it. Returns seconds per candidate
     ``(block_m, block_n, block_k, num_warps, num_stages)``; candidates that do
     not compile on this GPU are left out.
