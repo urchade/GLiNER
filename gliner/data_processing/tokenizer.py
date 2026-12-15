@@ -48,9 +48,22 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
     as separate tokens. Supports hyphenated and underscored words.
     """
 
+    _DEFAULT_PATTERN = re.compile(r"\w+(?:[-_]\w+)*|\S")
+
     def __init__(self):
         """Initialize the whitespace token splitter with regex pattern."""
-        self.whitespace_pattern = re.compile(r"\w+(?:[-_]\w+)*|\S")
+        self.whitespace_pattern = self._DEFAULT_PATTERN
+
+    def _uses_default_pattern(self) -> bool:
+        """Return True only when ``whitespace_pattern`` matches the hard-coded C++ rule."""
+        pat = self.whitespace_pattern
+        if pat is self._DEFAULT_PATTERN:
+            return True
+        return (
+            isinstance(pat, re.Pattern)
+            and pat.pattern == self._DEFAULT_PATTERN.pattern
+            and pat.flags == self._DEFAULT_PATTERN.flags
+        )
 
     def __call__(self, text):
         """Split text into tokens based on whitespace.
@@ -61,7 +74,7 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
         Yields:
             tuple: A tuple of (token, start_index, end_index).
         """
-        if _cpp_whitespace_split_ascii is not None:
+        if _cpp_whitespace_split_ascii is not None and self._uses_default_pattern():
             res = _cpp_whitespace_split_ascii(text)
             if res is not None:
                 yield from zip(*res, strict=False)
@@ -72,8 +85,9 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
     def split_batch(self, texts):
         """Split a batch of texts into ``(all_tokens, all_starts, all_ends)``.
 
-        Uses the compiled C++17 ASCII scanner when available, transparently
-        falling back to the regex matcher for any non-ASCII strings.
+        Uses the compiled C++17 ASCII scanner when available and the default
+        regex pattern is in use, transparently falling back to the regex
+        matcher for any non-ASCII strings or custom patterns.
 
         Args:
             texts: Sequence of input strings.
@@ -81,7 +95,20 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
         Returns:
             Tuple of ``(all_tokens, all_starts, all_ends)`` lists.
         """
-        if _cpp_whitespace_split_batch is not None:
+        if type(self).__call__ is not WhitespaceTokenSplitter.__call__:
+            all_tokens, all_starts, all_ends = [], [], []
+            for text in texts:
+                t_list, s_list, e_list = [], [], []
+                for token, start, end in self(text):
+                    t_list.append(token)
+                    s_list.append(start)
+                    e_list.append(end)
+                all_tokens.append(t_list)
+                all_starts.append(s_list)
+                all_ends.append(e_list)
+            return all_tokens, all_starts, all_ends
+
+        if _cpp_whitespace_split_batch is not None and self._uses_default_pattern():
             all_tokens, all_starts, all_ends = _cpp_whitespace_split_batch(texts)
             for idx, tokens in enumerate(all_tokens):
                 if tokens is None:
@@ -638,3 +665,29 @@ class WordsSplitter(TokenSplitterBase):
             tuple: A tuple of (token, start_index, end_index).
         """
         yield from self.splitter(text)
+
+    def split_batch(self, texts):
+        """Split a batch of texts, delegating to the backend's batch method if available.
+
+        Args:
+            texts: Sequence of input strings.
+
+        Returns:
+            Tuple of ``(all_tokens, all_starts, all_ends)`` lists.
+        """
+        if type(self).__call__ is WordsSplitter.__call__:
+            backend_split_batch = getattr(self.splitter, "split_batch", None)
+            if backend_split_batch is not None:
+                return backend_split_batch(texts)
+
+        all_tokens, all_starts, all_ends = [], [], []
+        for text in texts:
+            t_list, s_list, e_list = [], [], []
+            for token, start, end in self(text):
+                t_list.append(token)
+                s_list.append(start)
+                e_list.append(end)
+            all_tokens.append(t_list)
+            all_starts.append(s_list)
+            all_ends.append(e_list)
+        return all_tokens, all_starts, all_ends

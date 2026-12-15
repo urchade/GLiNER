@@ -11,12 +11,13 @@ import torch
 import pytest
 
 from gliner import _core_loader, infer_packing as pack_mod
+from gliner.model import BaseEncoderGLiNER
 from gliner.decoding import decoder as dec_mod
 from gliner.infer_packing import InferencePackingConfig, pack_requests
-from gliner.data_processing import utils as utils_mod
+from gliner.data_processing import utils as utils_mod, tokenizer as tok_mod
 from gliner.decoding.decoder import Span, SpanDecoder
 from gliner.data_processing.utils import prepare_word_mask, prepare_word_mask_tensor
-from gliner.data_processing.tokenizer import WhitespaceTokenSplitter
+from gliner.data_processing.tokenizer import WordsSplitter, WhitespaceTokenSplitter
 
 pytestmark = pytest.mark.skipif(not _core_loader.HAS_CPP_CORE, reason="gliner._core C++ extension not built")
 
@@ -65,6 +66,47 @@ def test_whitespace_split_batch_mixed_ascii_and_unicode():
     ]
     splitter = WhitespaceTokenSplitter()
     toks, starts, ends = splitter.split_batch(texts)
+    for i, text in enumerate(texts):
+        exp_t, exp_s, exp_e = _regex_split(text)
+        assert toks[i] == exp_t
+        assert starts[i] == exp_s
+        assert ends[i] == exp_e
+
+
+def test_whitespace_splitter_respects_custom_pattern():
+    text = "Hello, world! foo-bar."
+    custom_pat = re.compile(r"\S+")
+    expected_tokens = ["Hello,", "world!", "foo-bar."]
+
+    splitter = WhitespaceTokenSplitter()
+    splitter.whitespace_pattern = custom_pat
+    assert [t for t, _, _ in splitter(text)] == expected_tokens
+    toks, _, _ = splitter.split_batch([text])
+    assert toks == [expected_tokens]
+
+    # Also verify via WordsSplitter wrapper
+    wrapped = WordsSplitter("whitespace")
+    wrapped.splitter.whitespace_pattern = custom_pat
+    assert [t for t, _, _ in wrapped(text)] == expected_tokens
+    w_toks, _, _ = wrapped.split_batch([text])
+    assert w_toks == [expected_tokens]
+
+
+def test_words_splitter_and_prepare_inputs_reach_split_batch(monkeypatch):
+    calls = []
+    orig = tok_mod._cpp_whitespace_split_batch
+
+    def spy_batch(texts):
+        calls.append(list(texts))
+        return orig(texts)
+
+    monkeypatch.setattr(tok_mod, "_cpp_whitespace_split_batch", spy_batch)
+
+    stub = SimpleNamespace(data_processor=SimpleNamespace(words_splitter=WordsSplitter("whitespace")))
+    texts = ["Apple Inc. in Cupertino.", "Google LLC in Zurich."]
+    toks, starts, ends = BaseEncoderGLiNER.prepare_inputs(stub, texts)
+
+    assert calls == [texts]
     for i, text in enumerate(texts):
         exp_t, exp_s, exp_e = _regex_split(text)
         assert toks[i] == exp_t
@@ -156,6 +198,26 @@ def test_greedy_search_cpp_edge_cases(monkeypatch):
         m.setattr(dec_mod, "_cpp_greedy_search_spans", None)
         out_py_inv = dec.greedy_search(inv_spans, flat_ner=True, multi_label=False)
     assert out_cpp_inv == out_py_inv
+
+    # Float start/end falls back cleanly to Python without raising TypeError
+    float_spans = [
+        Span(1.5, 3.5, "PER", 0.9),
+        Span(0.0, 1.0, "ORG", 0.8),
+        Span(2.0, 4.0, "LOC", 0.7),
+    ]
+    assert _core_loader.greedy_search_spans(float_spans, True, False) is None
+    out_cpp_flt = dec.greedy_search(float_spans, flat_ner=True, multi_label=False)
+    with monkeypatch.context() as m:
+        m.setattr(dec_mod, "_cpp_greedy_search_spans", None)
+        out_py_flt = dec.greedy_search(float_spans, flat_ner=True, multi_label=False)
+    assert out_cpp_flt == out_py_flt
+
+
+def test_pack_first_fit_rejects_negative_lengths():
+    with pytest.raises(ValueError, match="non-negative"):
+        _core_loader.pack_first_fit([-1, 3], 8)
+    with pytest.raises(ValueError, match="non-negative"):
+        _core_loader.pack_first_fit([2, -5], 8)
 
 
 def test_pack_requests_cpp_matches_python(monkeypatch):

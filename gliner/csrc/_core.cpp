@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <map>
 #include <new>
 #include <stdexcept>
@@ -332,6 +333,11 @@ PyObject* py_prepare_word_mask_buffer(PyObject* /*self*/, PyObject* args) {
         }
     }
 
+    if (n > 0 && seq_len > std::numeric_limits<Py_ssize_t>::max() / static_cast<Py_ssize_t>(sizeof(int64_t)) / n) {
+        Py_DECREF(batch);
+        Py_DECREF(skips);
+        return PyErr_NoMemory();
+    }
     const Py_ssize_t nbytes = n * seq_len * static_cast<Py_ssize_t>(sizeof(int64_t));
     PyObject* buf = PyByteArray_FromStringAndSize(nullptr, nbytes);
     if (!buf) {
@@ -461,7 +467,7 @@ struct SpanEntry {
 };
 
 // greedy_search_spans(spans: list[Span], flat_ner: bool, multi_label: bool) -> list[Span] | None
-// Returns None if any span has a NaN score or start > end so Python fallback handles it.
+// Returns None if any span has a NaN score or non-int64 start/end (e.g. float) so Python fallback handles it.
 PyObject* py_greedy_search_spans(PyObject* /*self*/, PyObject* args) {
     PyObject* spans_arg = nullptr;
     int flat_ner = 1;
@@ -509,20 +515,61 @@ PyObject* py_greedy_search_spans(PyObject* /*self*/, PyObject* args) {
             Py_DECREF(seq);
             return nullptr;
         }
-        int64_t s = PyLong_AsLongLong(o_start);
-        int64_t e = PyLong_AsLongLong(o_end);
-        double sc = PyFloat_AsDouble(o_score);
+        bool fallback = false;
+        long long s_ll = PyLong_AsLongLong(o_start);
+        if (s_ll == -1 && PyErr_Occurred()) {
+            if (PyErr_ExceptionMatches(PyExc_TypeError) || PyErr_ExceptionMatches(PyExc_OverflowError)) {
+                PyErr_Clear();
+                fallback = true;
+            } else {
+                Py_DECREF(o_start);
+                Py_DECREF(o_end);
+                Py_DECREF(o_score);
+                Py_DECREF(seq);
+                return nullptr;
+            }
+        }
+        long long e_ll = 0;
+        if (!fallback) {
+            e_ll = PyLong_AsLongLong(o_end);
+            if (e_ll == -1 && PyErr_Occurred()) {
+                if (PyErr_ExceptionMatches(PyExc_TypeError) || PyErr_ExceptionMatches(PyExc_OverflowError)) {
+                    PyErr_Clear();
+                    fallback = true;
+                } else {
+                    Py_DECREF(o_start);
+                    Py_DECREF(o_end);
+                    Py_DECREF(o_score);
+                    Py_DECREF(seq);
+                    return nullptr;
+                }
+            }
+        }
+        double sc = 0.0;
+        if (!fallback) {
+            sc = PyFloat_AsDouble(o_score);
+            if (sc == -1.0 && PyErr_Occurred()) {
+                if (PyErr_ExceptionMatches(PyExc_TypeError) || PyErr_ExceptionMatches(PyExc_OverflowError)) {
+                    PyErr_Clear();
+                    fallback = true;
+                } else {
+                    Py_DECREF(o_start);
+                    Py_DECREF(o_end);
+                    Py_DECREF(o_score);
+                    Py_DECREF(seq);
+                    return nullptr;
+                }
+            }
+        }
         Py_DECREF(o_start);
         Py_DECREF(o_end);
         Py_DECREF(o_score);
-        if (PyErr_Occurred()) {
-            Py_DECREF(seq);
-            return nullptr;
-        }
-        if (std::isnan(sc)) {
+        if (fallback || std::isnan(sc)) {
             Py_DECREF(seq);
             Py_RETURN_NONE;
         }
+        const int64_t s = static_cast<int64_t>(s_ll);
+        const int64_t e = static_cast<int64_t>(e_ll);
         if (s > e) {
             has_inverted = true;
         }
@@ -650,14 +697,15 @@ PyObject* py_greedy_search_spans(PyObject* /*self*/, PyObject* args) {
 // Returns (map_out, offsets, seg_lengths, stream_totals) using exact first-fit bin packing.
 PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
     PyObject* lens_arg = nullptr;
-    int64_t max_length = 0;
-    if (!PyArg_ParseTuple(args, "OL", &lens_arg, &max_length)) {
+    long long max_length_ll = 0;
+    if (!PyArg_ParseTuple(args, "OL", &lens_arg, &max_length_ll)) {
         return nullptr;
     }
-    if (max_length <= 0) {
+    if (max_length_ll <= 0) {
         PyErr_SetString(PyExc_ValueError, "max_length must be positive");
         return nullptr;
     }
+    const int64_t max_length = static_cast<int64_t>(max_length_ll);
 
     PyObject* seq = PySequence_Fast(lens_arg, "lengths must be a sequence");
     if (!seq) {
@@ -675,17 +723,23 @@ PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
     std::vector<Stream> streams;
 
     for (Py_ssize_t req_idx = 0; req_idx < n; ++req_idx) {
-        int64_t len = PyLong_AsLongLong(items[req_idx]);
-        if (len == -1 && PyErr_Occurred()) {
+        long long len_ll = PyLong_AsLongLong(items[req_idx]);
+        if (len_ll == -1 && PyErr_Occurred()) {
             Py_DECREF(seq);
             return nullptr;
         }
+        if (len_ll < 0) {
+            Py_DECREF(seq);
+            PyErr_SetString(PyExc_ValueError, "lengths must be non-negative");
+            return nullptr;
+        }
+        int64_t len = static_cast<int64_t>(len_ll);
         if (len > max_length) {
             len = max_length;
         }
         bool placed = false;
         for (auto& st : streams) {
-            if (st.total + len <= max_length) {
+            if (st.total <= max_length - len) {
                 st.map_out.push_back(req_idx);
                 st.offsets.push_back(st.total);
                 st.lengths.push_back(len);
@@ -737,9 +791,26 @@ PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
             return nullptr;
         }
         for (Py_ssize_t j = 0; j < m; ++j) {
-            PyList_SET_ITEM(l_map, j, PyLong_FromSsize_t(st.map_out[j]));
-            PyList_SET_ITEM(l_off, j, PyLong_FromLongLong(st.offsets[j]));
-            PyList_SET_ITEM(l_len, j, PyLong_FromLongLong(st.lengths[j]));
+            PyObject* o_map = PyLong_FromSsize_t(st.map_out[j]);
+            PyObject* o_off = PyLong_FromLongLong(st.offsets[j]);
+            PyObject* o_len = PyLong_FromLongLong(st.lengths[j]);
+            if (!o_map || !o_off || !o_len) {
+                Py_XDECREF(o_map);
+                Py_XDECREF(o_off);
+                Py_XDECREF(o_len);
+                Py_DECREF(l_map);
+                Py_DECREF(l_off);
+                Py_DECREF(l_len);
+                Py_DECREF(v_tot);
+                Py_DECREF(py_map);
+                Py_DECREF(py_off);
+                Py_DECREF(py_len);
+                Py_DECREF(py_tot);
+                return nullptr;
+            }
+            PyList_SET_ITEM(l_map, j, o_map);
+            PyList_SET_ITEM(l_off, j, o_off);
+            PyList_SET_ITEM(l_len, j, o_len);
         }
         PyList_SET_ITEM(py_map, s, l_map);
         PyList_SET_ITEM(py_off, s, l_off);
@@ -797,6 +868,10 @@ struct PyModuleDef CoreModule = {
     "Optional C++17 acceleration kernels for GLiNER.",
     -1,
     CoreMethods,
+    nullptr,
+    nullptr,
+    nullptr,
+    nullptr,
 };
 
 }  // namespace
