@@ -497,7 +497,7 @@ class UniEncoderSpanProcessor(BaseProcessor):
     predict entity types for all possible spans up to a maximum width.
     """
 
-    def prepare_span_labels(self, ner, classes_to_id, num_tokens, spans_idx, *, _is_grid: bool = False):
+    def prepare_span_labels(self, ner, classes_to_id, num_tokens, spans_idx):
         if not isinstance(spans_idx, torch.Tensor):
             spans_idx = torch.LongTensor(spans_idx)
         if not ner:
@@ -505,14 +505,24 @@ class UniEncoderSpanProcessor(BaseProcessor):
             return span_label, spans_idx
 
         max_width = self.config.max_width
-        if _is_grid and num_tokens > 0 and spans_idx.shape[0] == num_tokens * max_width:
+        if (
+            num_tokens > 0
+            and max_width > 0
+            and spans_idx.ndim == 2
+            and spans_idx.shape == (num_tokens * max_width, 2)
+            and spans_idx.dtype == torch.long
+            and spans_idx.device.type == "cpu"
+            and torch.equal(spans_idx, prepare_span_idx(num_tokens, max_width))
+        ):
             span_label = torch.zeros(spans_idx.shape[0], dtype=torch.long)
-            for s, e, label in ner:
-                cls_id = classes_to_id.get(label)
-                if cls_id is not None and 0 <= s < num_tokens:
-                    width = e - s
-                    if 0 <= width < max_width:
-                        span_label[s * max_width + width] = cls_id
+            for span in ner:
+                cls_id = classes_to_id.get(span[2])
+                if cls_id is not None:
+                    s, e = span[0], span[1]
+                    if 0 <= s < num_tokens:
+                        width = e - s
+                        if 0 <= width < max_width:
+                            span_label[s * max_width + width] = cls_id
             span_label.masked_fill_(spans_idx[:, 1] >= num_tokens, -1)
             return span_label, spans_idx
 
@@ -555,7 +565,7 @@ class UniEncoderSpanProcessor(BaseProcessor):
         num_tokens = len(tokens)
         spans_idx = prepare_span_idx(num_tokens, max_width)
 
-        span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx, _is_grid=True)
+        span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
 
         return {
             "tokens": tokens,
@@ -626,7 +636,8 @@ class UniEncoderSpanProcessor(BaseProcessor):
             spans_idx = prepare_span_idx(num_tokens, max_width)
             labels_one_hot = torch.zeros(len(spans_idx), num_classes + 1, dtype=torch.float)
             end_token_idx = num_tokens - 1
-            for start, end, label in ner:
+            for span in ner:
+                start, end, label = span[0], span[1], span[2]
                 if label in classes_to_id and 0 <= start <= end <= end_token_idx:
                     width = end - start
                     if width < max_width:
@@ -1940,7 +1951,7 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
         ner, relations = self.sort_entities_and_relations(ner, relations)
 
         # Process entity labels
-        span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx, _is_grid=True)
+        span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
 
         # Create entity index mapping (from original entity list to span indices)
         # and compact indices (0, 1, 2, ...) matching target_span_rep ordering
@@ -1948,7 +1959,8 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
         entity_to_compact_idx = {}
         compact_idx = 0
         if ner is not None:
-            for ent_idx, (start, end, _) in enumerate(ner):  # (start, end, label)
+            for ent_idx, span in enumerate(ner):  # (start, end, label, ...)
+                start, end = span[0], span[1]
                 if 0 <= start <= end < num_tokens and (end - start) < max_width:
                     entity_to_span_idx[ent_idx] = start * max_width + (end - start)
                     entity_to_compact_idx[ent_idx] = compact_idx

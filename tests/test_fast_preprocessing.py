@@ -14,9 +14,9 @@ from gliner.data_processing.processor import UniEncoderSpanProcessor, RelationEx
 def _reference_prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx):
     dict_lab = defaultdict(int)
     if ner:
-        for s, e, lbl in ner:
-            if lbl in classes_to_id:
-                dict_lab[(s, e)] = classes_to_id[lbl]
+        for span in ner:
+            if span[2] in classes_to_id:
+                dict_lab[(span[0], span[1])] = classes_to_id[span[2]]
     span_label = torch.LongTensor([dict_lab[(s, e)] for s, e in spans_idx.tolist()])
     valid_span_mask = spans_idx[:, 1] > num_tokens - 1
     return span_label.masked_fill(valid_span_mask, -1)
@@ -64,11 +64,71 @@ def test_prepare_span_labels_matches_reference(ner):
     spans_idx = prepare_span_idx(num_tokens, cfg.max_width)
 
     expected = _reference_prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
-    got_grid, _ = proc.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx, _is_grid=True)
-    got_default, _ = proc.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx, _is_grid=False)
-
+    got_grid, _ = proc.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
     assert torch.equal(got_grid, expected)
-    assert torch.equal(got_default, expected)
+
+    # Non-grid / permuted spans_idx with identical shape must fall back and match reference.
+    permuted = spans_idx.flip(0)
+    expected_perm = _reference_prepare_span_labels(ner, classes_to_id, num_tokens, permuted)
+    got_perm, _ = proc.prepare_span_labels(ner, classes_to_id, num_tokens, permuted)
+    assert torch.equal(got_perm, expected_perm)
+
+
+def test_prepare_span_labels_subclass_old_signature():
+    """Subclasses overriding prepare_span_labels with the legacy 4-arg signature still work."""
+    calls = []
+
+    class CustomSpanProcessor(UniEncoderSpanProcessor):
+        def prepare_span_labels(self, ner, classes_to_id, num_tokens, spans_idx):
+            calls.append((num_tokens, len(spans_idx)))
+            return super().prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
+
+    class CustomRelexProcessor(RelationExtractionSpanProcessor):
+        def prepare_span_labels(self, ner, classes_to_id, num_tokens, spans_idx):
+            calls.append(("relex", num_tokens))
+            return super().prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
+
+    cfg = UniEncoderSpanConfig(max_width=4, max_len=32)
+    proc = CustomSpanProcessor(cfg, _make_mock_tokenizer(), Mock())
+    out = proc.preprocess_example(["Alice", "met", "Bob"], [(0, 0, "PER")], {"PER": 1})
+    assert calls == [(3, 12)]
+    assert out["span_label"][0].item() == 1
+
+    rcfg = UniEncoderSpanRelexConfig(max_width=4, max_len=32)
+    rproc = CustomRelexProcessor(rcfg, _make_mock_tokenizer(), Mock())
+    rout = rproc.preprocess_example(
+        ["Alice", "met", "Bob"], [(0, 0, "PER"), (2, 2, "PER")], {"PER": 1}, [(0, 1, "knows")], {"knows": 1}
+    )
+    assert calls[-1] == ("relex", 3)
+    assert rout["rel_idx"].tolist() == [[0, 1]]
+
+
+def test_entities_with_extra_fields_accepted():
+    """Entities carrying extra fields like [start, end, label, score] are accepted everywhere."""
+    cfg = UniEncoderSpanConfig(max_width=4, max_len=32)
+    proc = UniEncoderSpanProcessor(cfg, _make_mock_tokenizer(), Mock())
+    classes_to_id = {"PER": 1, "ORG": 2}
+    tokens = ["John", "works", "at", "Google", "Inc"]
+    ner_extra = [[0, 0, "PER", 0.95], [3, 4, "ORG", 0.88, "extra"]]
+
+    spans_idx = prepare_span_idx(len(tokens), cfg.max_width)
+    expected = _reference_prepare_span_labels(ner_extra, classes_to_id, len(tokens), spans_idx)
+    got, _ = proc.prepare_span_labels(ner_extra, classes_to_id, len(tokens), spans_idx)
+    assert torch.equal(got, expected)
+
+    ex = proc.preprocess_example(tokens, ner_extra, classes_to_id)
+    assert torch.equal(ex["span_label"], expected)
+
+    labels = proc.create_labels({"tokens": [tokens], "classes_to_id": [classes_to_id], "entities": [ner_extra]})
+    assert labels[0, 0, 0].item() == 1.0
+    assert labels[0, 3 * 4 + 1, 1].item() == 1.0
+
+    rcfg = UniEncoderSpanRelexConfig(max_width=4, max_len=32)
+    rproc = RelationExtractionSpanProcessor(rcfg, _make_mock_tokenizer(), Mock())
+    rex = rproc.preprocess_example(tokens, ner_extra, classes_to_id, [(0, 1, "works_at")], {"works_at": 1})
+    assert torch.equal(rex["span_label"], expected)
+    assert rex["rel_idx"].tolist() == [[0, 1]]
+    assert rex["rel_label"].tolist() == [1]
 
 
 @pytest.mark.parametrize("pooling", ["first", "last", "mean", "max"])
