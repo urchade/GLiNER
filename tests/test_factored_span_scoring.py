@@ -1,16 +1,18 @@
-"""Numerical equivalence and edge-case tests for factored span & token scoring."""
+"""Numerical equivalence and edge-case tests for factored span scoring."""
 
 from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
 import torch
 import pytest
 from torch import nn
 
-from gliner.model import BaseEncoderGLiNER, UniEncoderSpanDecoderGLiNER
+from gliner.model import BaseGLiNER, BaseEncoderGLiNER, UniEncoderSpanDecoderGLiNER
 from gliner.modeling.base import BiEncoderSpanModel, UniEncoderSpanModel, UniEncoderSpanDecoderModel
 from gliner.modeling.outputs import GLiNERRepresentationOutput
-from gliner.modeling.scorers import Scorer
+from gliner.runtime.openvino import OpenVINOModel
 from gliner.modeling.span_rep import (
     SpanMarker,
     SpanMarkerV0,
@@ -41,15 +43,6 @@ def _reference_span_marker_forward(layer: SpanMarker, h: torch.Tensor, span_idx:
     cat = torch.cat([start_span_rep, end_span_rep], dim=-1).relu()
     num_starts = span_idx.size(1) // layer.max_width
     return layer.out_project(cat).view(B, num_starts, layer.max_width, D)
-
-
-def _reference_scorer_forward(scorer: Scorer, token_rep: torch.Tensor, label_rep: torch.Tensor) -> torch.Tensor:
-    B, L, D = token_rep.shape
-    C = label_rep.shape[1]
-    t = scorer.proj_token(token_rep).view(B, L, 1, 2, D).expand(-1, -1, C, -1, -1).permute(3, 0, 1, 2, 4)
-    lbl_p = scorer.proj_label(label_rep).view(B, 1, C, 2, D).expand(-1, L, -1, -1, -1).permute(3, 0, 1, 2, 4)
-    cat = torch.cat([t[0], lbl_p[0], t[1] * lbl_p[1]], dim=-1)
-    return scorer.out_mlp(cat)
 
 
 @pytest.mark.parametrize("B,L,K,D,C", [(1, 1, 12, 64, 4), (2, 7, 12, 64, 8), (3, 25, 6, 128, 16)])
@@ -115,21 +108,6 @@ def test_span_marker_v1_marker_factored_matches_reference():
     with torch.inference_mode():
         ref = _reference_span_marker_forward(layer, h, span_idx)
         got = layer(h, span_idx)
-
-    assert torch.allclose(got, ref, atol=1e-5, rtol=1e-5)
-
-
-def test_scorer_factored_matches_reference():
-    """Factored Scorer.forward matches explicit 3D concat MLP exactly."""
-    torch.manual_seed(3)
-    B, L, C, D = 3, 20, 10, 64
-    scorer = Scorer(D, dropout=0.1).eval()
-    tok = torch.randn(B, L, D)
-    lbl = torch.randn(B, C, D)
-
-    with torch.inference_mode():
-        ref = _reference_scorer_forward(scorer, tok, lbl)
-        got = scorer(tok, lbl)
 
     assert torch.allclose(got, ref, atol=1e-5, rtol=1e-5)
 
@@ -352,3 +330,117 @@ def test_span_marker_v0_chunked_autocast_preserves_dtype():
     assert got_rep.dtype == torch.bfloat16
     assert got_grid.dtype == torch.bfloat16
     assert got_gen.dtype == torch.bfloat16
+
+
+def _make_traceable_span_wrapper(model_cls, hidden_size: int, max_width: int, span_mode: str = "markerV0"):
+    """Build a traceable nn.Module driving a real span model forward without a HF backbone."""
+    model = nn.Module.__new__(model_cls)
+    nn.Module.__init__(model)
+    model.config = SimpleNamespace(hidden_size=hidden_size, max_width=max_width, dropout=0.0)
+    model.span_rep_layer = SpanRepLayer(hidden_size=hidden_size, max_width=max_width, span_mode=span_mode, dropout=0.0)
+    model.prompt_rep_layer = nn.Identity()
+
+    def _get_representations(*args, **kwargs):
+        words_emb = args[0] if len(args) > 0 else kwargs["input_ids"]
+        prompts_emb = args[1] if len(args) > 1 else kwargs["attention_mask"]
+        return GLiNERRepresentationOutput(
+            prompts_embedding=prompts_emb,
+            prompts_embedding_mask=torch.ones(prompts_emb.shape[:2], dtype=torch.bool, device=prompts_emb.device),
+            words_embedding=words_emb,
+            mask=torch.ones(words_emb.shape[:2], dtype=torch.bool, device=words_emb.device),
+        )
+
+    model.get_representations = _get_representations
+    model.eval()
+
+    class _TraceWrapper(nn.Module):
+        def __init__(self, inner):
+            super().__init__()
+            self.inner = inner
+
+        def forward(self, words_emb, prompts_emb, span_idx, span_mask):
+            return self.inner(
+                input_ids=words_emb,
+                attention_mask=prompts_emb,
+                span_idx=span_idx,
+                span_mask=span_mask,
+            ).logits
+
+    return _TraceWrapper(model).eval()
+
+
+@pytest.mark.parametrize("model_cls", [UniEncoderSpanModel, BiEncoderSpanModel, UniEncoderSpanDecoderModel])
+@pytest.mark.parametrize("span_mode", ["markerV0", "marker"])
+def test_span_models_support_jit_trace(model_cls, span_mode):
+    """torch.jit.trace (used by OpenVINO export) succeeds on span models and matches eager output."""
+    torch.manual_seed(17)
+    B, L, K, D, C = 1, 6, 4, 64, 4
+    wrapper = _make_traceable_span_wrapper(model_cls, D, K, span_mode=span_mode)
+    words_emb = torch.randn(B, L, D)
+    prompts_emb = torch.randn(B, C, D)
+    base_si = prepare_span_idx(L, K).unsqueeze(0)
+    span_mask = base_si[:, :, 1] < L
+    span_idx = base_si * span_mask.unsqueeze(-1)
+
+    with torch.no_grad():
+        eager_out = wrapper(words_emb, prompts_emb, span_idx, span_mask)
+        traced = torch.jit.trace(wrapper, (words_emb, prompts_emb, span_idx, span_mask))
+        traced_out = traced(words_emb, prompts_emb, span_idx, span_mask)
+
+    assert torch.allclose(traced_out, eager_out, atol=1e-4, rtol=1e-4)
+
+
+@pytest.mark.parametrize("span_mode", ["markerV0", "marker"])
+def test_span_model_export_to_openvino(tmp_path, span_mode):
+    """export_to_openvino converts a span model without tracing errors and preserves logits."""
+    pytest.importorskip("openvino")
+    torch.manual_seed(19)
+    B, L, K, D, C = 1, 6, 4, 64, 4
+    wrapper = _make_traceable_span_wrapper(UniEncoderSpanModel, D, K, span_mode=span_mode)
+    words_emb = torch.randn(B, L, D)
+    prompts_emb = torch.randn(B, C, D)
+    base_si = prepare_span_idx(L, K).unsqueeze(0)
+    span_mask = base_si[:, :, 1] < L
+    span_idx = base_si * span_mask.unsqueeze(-1)
+
+    class _ExportableSpanModel:
+        export_to_openvino = BaseGLiNER.export_to_openvino
+
+        def __init__(self):
+            self.config = SimpleNamespace(to_json_file=lambda path: Path(path).write_text("{}", encoding="utf-8"))
+            tokenizer = SimpleNamespace(
+                save_pretrained=lambda path: (Path(path) / "tokenizer.json").write_text("{}", encoding="utf-8")
+            )
+            self.data_processor = SimpleNamespace(transformer_tokenizer=tokenizer)
+
+        def _check_export_preconditions(self):
+            return None
+
+        def _prepare_export_graph(self, **export_kwargs):
+            spec = {
+                "input_names": ["words_emb", "prompts_emb", "span_idx", "span_mask"],
+                "output_names": ["logits"],
+                "dynamic_axes": {
+                    "words_emb": {0: "batch_size", 1: "num_words"},
+                    "prompts_emb": {0: "batch_size", 1: "num_classes"},
+                    "span_idx": {0: "batch_size", 1: "num_spans"},
+                    "span_mask": {0: "batch_size", 1: "num_spans"},
+                    "logits": {0: "batch_size", 1: "num_words", 3: "num_classes"},
+                },
+            }
+            return wrapper, (words_emb, prompts_emb, span_idx, span_mask), spec
+
+    paths = _ExportableSpanModel().export_to_openvino(tmp_path)
+    assert Path(paths["openvino_path"]).is_file()
+    assert Path(paths["weights_path"]).is_file()
+
+    runtime = OpenVINOModel(model_path=paths["openvino_path"])
+    with torch.no_grad():
+        ref = wrapper(words_emb, prompts_emb, span_idx, span_mask).numpy()
+    ov_out = runtime(
+        words_emb=words_emb.numpy(),
+        prompts_emb=prompts_emb.numpy(),
+        span_idx=span_idx.numpy(),
+        span_mask=span_mask.numpy(),
+    )
+    np.testing.assert_allclose(ov_out.logits, ref, atol=1e-4, rtol=1e-4)

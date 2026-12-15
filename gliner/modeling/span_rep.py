@@ -394,6 +394,8 @@ def is_standard_span_grid(
     """
     if (
         torch.compiler.is_compiling()
+        or torch.onnx.is_in_onnx_export()
+        or torch.jit.is_tracing()
         or max_width <= 0
         or not isinstance(span_idx, torch.Tensor)
         or span_idx.device.type != "cpu"
@@ -520,7 +522,11 @@ class SpanMarker(nn.Module):
         end_rep = self.project_end(h)
 
         num_starts = span_idx.size(1) // self.max_width
-        if not self.training and not torch.onnx.is_in_onnx_export() and _is_plain_linear(self.out_project):
+        if (
+            not self.training
+            and not (torch.onnx.is_in_onnx_export() or torch.jit.is_tracing())
+            and _is_plain_linear(self.out_project)
+        ):
             # W @ [relu(s); relu(e)] + b == (W_s @ relu(s) + b) + W_e @ relu(e)
             # Runs on [B, L, D] instead of [B, L*K, 2D] -> max_width x fewer FLOPs.
             weight = self.out_project.weight
@@ -573,7 +579,7 @@ class SpanMarkerV0(nn.Module):
         """Check whether ``out_project`` is the standard 2-layer ReLU MLP with dense weights."""
         return (
             not self.training
-            and not torch.onnx.is_in_onnx_export()
+            and not (torch.onnx.is_in_onnx_export() or torch.jit.is_tracing())
             and isinstance(self.out_project, nn.Sequential)
             and len(self.out_project) == 4
             and _is_plain_linear(self.out_project[0])
