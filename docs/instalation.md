@@ -128,3 +128,19 @@ model = GLiNER.from_pretrained("urchade/gliner_mediumv2.1", _attn_implementation
 
 `FlashDeBERTa` provides up to a 3× speed boost for typical sequence lengths—and even greater improvements for longer sequences.
 ![alt text](image.png)
+
+## Install Triton for token-level models
+
+Token-level models (for example `knowledgator/gliner-pii-small-v1.0`) can score word-label pairs with a fused GPU kernel that removes the largest intermediate tensor of the scorer. It needs the `triton` package and an NVIDIA GPU:
+
+```bash
+pip install triton
+```
+
+Check that it is importable in the environment that runs GLiNER:
+
+```bash
+python -c "import triton; print(triton.__version__)"
+```
+
+Nothing else has to be enabled: once `triton` is present, the kernel is used automatically for GPU inference. Without it, GLiNER falls back to a PyTorch implementation. See [Token-Level Models](usage.md#token-level-models) for behaviour, tuning and controls.
