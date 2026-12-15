@@ -7,6 +7,7 @@ import torch
 
 from .utils import has_overlapping, has_overlapping_nested
 from ..calibration import calibrated_sigmoid
+from .._core_loader import greedy_search_spans as _cpp_greedy_search_spans
 
 
 def _expand_batch_param(value, batch_size: int, name: str) -> list:
@@ -215,13 +216,18 @@ class BaseDecoder(ABC):
         Returns:
             List[Span]: Filtered list of non-overlapping spans, sorted by start position.
         """
+        if not spans:
+            return []
+
+        if _cpp_greedy_search_spans is not None:
+            res = _cpp_greedy_search_spans(spans, flat_ner, multi_label)
+            if res is not None:
+                return res
+
         if flat_ner:
             has_ov = partial(has_overlapping, multi_label=multi_label)
         else:
             has_ov = partial(has_overlapping_nested, multi_label=multi_label)
-
-        if not spans:
-            return []
 
         new_list = []
         selected_tuples = []

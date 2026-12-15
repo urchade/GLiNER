@@ -45,6 +45,13 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pytest-asyncio sentencepiece onnxruntime
 
+      - name: Build C++17 core extension
+        env:
+          GLINER_REQUIRE_CPP: "1"
+        run: |
+          pip install --no-deps -e .
+          python -c "import gliner._core; print('Built:', gliner._core.__file__)"
+
       - name: Run pytest
         run: pytest -q --tb=short
 
