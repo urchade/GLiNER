@@ -1,6 +1,9 @@
 """Unicode combining-mark, ZWNJ/ZWJ, and offset tests for WhitespaceTokenSplitter."""
 
 import re
+import sys
+import unicodedata
+
 import pytest
 
 from gliner.data_processing.tokenizer import CamelArabicSplitter, WhitespaceTokenSplitter
@@ -40,6 +43,17 @@ class TestWhitespaceTokenSplitterUnicode:
         legacy = re.compile(r"\w+(?:[-_]\w+)*|\S")
         expected = [(m.group(), m.start(), m.end()) for m in legacy.finditer(text)]
         assert list(WhitespaceTokenSplitter()(text)) == expected
+
+
+def test_splitter_matches_naive_unicode_mark_pattern():
+    marks = "".join(chr(i) for i in range(sys.maxunicode + 1) if unicodedata.category(chr(i)).startswith("M"))
+    word_char = rf"[\w{marks}\u200c\u200d]"
+    reference = re.compile(rf"{word_char}+(?:[-_]{word_char}+)*|\S")
+    # Exercise every mark and its neighbours to catch missing marks and overly broad ranges.
+    probes = sorted({ord(mark) + delta for mark in marks for delta in (-1, 0, 1)})
+    text = " ".join(f"a{chr(i)}{chr(i)}-b\u200c{chr(i)}!" for i in probes)
+    expected = [(m.group(), m.start(), m.end()) for m in reference.finditer(text)]
+    assert list(WhitespaceTokenSplitter()(text)) == expected
 
 
 def test_camel_arabic_splitter_skips_unmatched_normalized_tokens(monkeypatch):

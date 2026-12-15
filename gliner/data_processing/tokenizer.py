@@ -14,11 +14,29 @@ from ..utils import is_module_available
 if is_module_available("langdetect"):
     from langdetect.lang_detect_exception import LangDetectException
 
-_COMBINING_MARKS = "".join(
-    chr(code) for code in range(sys.maxunicode + 1) if unicodedata.category(chr(code)).startswith("M")
-)
-_WORD_CHAR = rf"[\w{_COMBINING_MARKS}\u200c\u200d]"
-_WHITESPACE_PATTERN = re.compile(rf"{_WORD_CHAR}+(?:[-_]{_WORD_CHAR}+)*|\S")
+
+def _compile_whitespace_pattern():
+    """Keep common characters on re's bitmap path, away from supplementary mark ranges."""
+    bmp_marks = []
+    ranges = []
+    for code in range(sys.maxunicode + 1):
+        char = chr(code)
+        if not unicodedata.category(char).startswith("M"):
+            continue
+        if code < 0x10000:
+            bmp_marks.append(char)
+        elif ranges and code == ranges[-1][1] + 1:
+            ranges[-1][1] = code
+        else:
+            ranges.append([code, code])
+
+    supplementary = "".join(f"{chr(start)}-{chr(end)}" for start, end in ranges)
+    word_run = rf"(?:[\w{''.join(bmp_marks)}\u200c\u200d]+|(?=[\U00010000-\U0010ffff])[{supplementary}]+)+"
+    return re.compile(rf"{word_run}(?:[-_]{word_run})*|\S")
+
+
+_ASCII_PATTERN = re.compile(r"\w+(?:[-_]\w+)*|\S")
+_WHITESPACE_PATTERN = _compile_whitespace_pattern()
 
 
 class TokenSplitterBase:
@@ -65,7 +83,8 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
         Yields:
             tuple: A tuple of (token, start_index, end_index).
         """
-        for match in self.whitespace_pattern.finditer(text):
+        pattern = _ASCII_PATTERN if text.isascii() else self.whitespace_pattern
+        for match in pattern.finditer(text):
             yield match.group(), match.start(), match.end()
 
 
