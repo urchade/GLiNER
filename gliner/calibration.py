@@ -35,6 +35,13 @@ _CALIBRATION_ATTRS = {
 }
 
 
+def _validate_logit_calibration(temperature: float, bias: float, temp_attr: str, bias_attr: str) -> None:
+    if not math.isfinite(temperature) or temperature <= 0:
+        raise ValueError(f"{temp_attr} must be finite and positive, got {temperature}")
+    if not math.isfinite(bias):
+        raise ValueError(f"{bias_attr} must be finite, got {bias}")
+
+
 def get_logit_calibration(config: Any, kind: str = "entity") -> Tuple[float, float]:
     """Return ``(temperature, bias)`` stored on ``config`` for ``kind`` ('entity' or 'relation')."""
     temp_attr, bias_attr = _CALIBRATION_ATTRS[kind]
@@ -43,8 +50,7 @@ def get_logit_calibration(config: Any, kind: str = "entity") -> Tuple[float, flo
     # Missing or non-numeric values (old configs, mocks) mean "uncalibrated".
     temperature = float(temperature) if isinstance(temperature, numbers.Real) else 1.0
     bias = float(bias) if isinstance(bias, numbers.Real) else 0.0
-    if temperature <= 0:
-        raise ValueError(f"{temp_attr} must be positive, got {temperature}")
+    _validate_logit_calibration(temperature, bias, temp_attr, bias_attr)
     return temperature, bias
 
 
@@ -63,11 +69,11 @@ def calibrated_sigmoid(logits: torch.Tensor, config: Any, kind: str = "entity") 
 
 def set_logit_calibration(config: Any, temperature: float, bias: float = 0.0, kind: str = "entity") -> None:
     """Store ``(temperature, bias)`` on ``config`` for ``kind``."""
-    if temperature <= 0:
-        raise ValueError(f"temperature must be positive, got {temperature}")
     temp_attr, bias_attr = _CALIBRATION_ATTRS[kind]
-    setattr(config, temp_attr, float(temperature))
-    setattr(config, bias_attr, float(bias))
+    temperature, bias = float(temperature), float(bias)
+    _validate_logit_calibration(temperature, bias, temp_attr, bias_attr)
+    setattr(config, temp_attr, temperature)
+    setattr(config, bias_attr, bias)
 
 
 # ---------------------------------------------------------------------------
