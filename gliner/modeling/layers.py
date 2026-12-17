@@ -60,6 +60,16 @@ class LstmSeq2SeqEncoder(nn.Module):
         Returns:
             Encoded output tensor of shape (batch_size, seq_len, hidden_size).
         """
+        seq_len = x.size(1)
+        if seq_len > 0 and lengths is not None:
+            if isinstance(lengths, torch.Tensor):
+                no_padding = not lengths.is_cuda and bool((lengths == seq_len).all())
+            else:
+                no_padding = len(lengths) > 0 and all(int(ln) == seq_len for ln in lengths)
+            if no_padding:
+                output, _ = self.lstm(x, hidden)
+                return output
+
         # Packing the input sequence
         if lengths is None:
             lengths = mask.sum(dim=1).cpu()
