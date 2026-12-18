@@ -3,12 +3,19 @@
 from collections import defaultdict
 from unittest.mock import Mock
 
+import numpy as np
 import torch
 import pytest
+from tokenizers import Tokenizer, models, processors, pre_tokenizers
+from transformers import PreTrainedTokenizerFast
 
-from gliner.config import UniEncoderSpanConfig, UniEncoderSpanRelexConfig
+from gliner.config import BiEncoderSpanConfig, UniEncoderSpanConfig, UniEncoderSpanRelexConfig
 from gliner.data_processing.utils import prepare_span_idx, prepare_word_mask
-from gliner.data_processing.processor import UniEncoderSpanProcessor, RelationExtractionSpanProcessor
+from gliner.data_processing.processor import (
+    BiEncoderSpanProcessor,
+    UniEncoderSpanProcessor,
+    RelationExtractionSpanProcessor,
+)
 
 
 def _reference_prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx):
@@ -179,3 +186,85 @@ def test_relex_preprocess_example_without_and_with_ner():
     assert trn["rel_label"].tolist() == [1]
     assert trn["span_label"][0].item() == 1  # (0, 0) -> PER
     assert trn["span_label"][3 * 4 + 1].item() == 2  # (3, 4) -> ORG
+
+
+_FAST_TOKENIZER_WORDS = [
+    *("<<ENT>>", "<<SEP>>", "person", "organization"),
+    *("john", "works", "at", "google", "inc", "in", "paris"),
+]
+
+
+def _make_fast_tokenizer(np_int_dtype=None):
+    """Build a small in-memory fast tokenizer (no network / HF hub access needed).
+
+    ``np_int_dtype`` simulates platforms where ``return_tensors="np"`` yields
+    a non-int64 integer dtype (e.g. int32 on Windows with NumPy 1.x).
+    """
+    vocab = {tok: i for i, tok in enumerate(["[PAD]", "[UNK]", "[CLS]", "[END]", *_FAST_TOKENIZER_WORDS])}
+    backend = Tokenizer(models.WordLevel(vocab, unk_token="[UNK]"))
+    backend.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
+    backend.post_processor = processors.TemplateProcessing(
+        single="[CLS] $A [END]", special_tokens=[("[CLS]", vocab["[CLS]"]), ("[END]", vocab["[END]"])]
+    )
+
+    class _Tok(PreTrainedTokenizerFast):
+        def __call__(self, *args, **kwargs):
+            out = super().__call__(*args, **kwargs)
+            if np_int_dtype is not None and kwargs.get("return_tensors") == "np":
+                for key in ("input_ids", "attention_mask"):
+                    out[key] = out[key].astype(np_int_dtype)
+            return out
+
+    return _Tok(tokenizer_object=backend, unk_token="[UNK]", pad_token="[PAD]")
+
+
+class _SlowPath:
+    """Proxy that hides ``is_fast`` so processors take the ``return_tensors="pt"`` path."""
+
+    is_fast = False
+
+    def __init__(self, tok):
+        self._tok = tok
+
+    def __call__(self, *args, **kwargs):
+        return self._tok(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._tok, name)
+
+
+_FAST_TEXTS = [["john", "works", "at", "google", "inc"], ["paris"], ["unknownword", "in", "paris", "at"]]
+
+
+@pytest.mark.parametrize("np_int_dtype", [None, np.int32])
+def test_uni_encoder_fast_tokenizer_matches_pt_path(np_int_dtype):
+    """NumPy fast path gives the same int64 tensors as the original ``return_tensors="pt"`` path."""
+    cfg = UniEncoderSpanConfig(max_width=4, max_len=32)
+    fast_tok = _make_fast_tokenizer(np_int_dtype)
+    assert fast_tok.is_fast is True
+    entities = ["person", "organization"]
+
+    fast = UniEncoderSpanProcessor(cfg, fast_tok, Mock()).tokenize_inputs(_FAST_TEXTS, entities)
+    ref = UniEncoderSpanProcessor(cfg, _SlowPath(fast_tok), Mock()).tokenize_inputs(_FAST_TEXTS, entities)
+
+    for key in ("input_ids", "attention_mask", "words_mask"):
+        assert fast[key].dtype == torch.int64, key
+        assert ref[key].dtype == torch.int64, key
+        assert torch.equal(fast[key], ref[key]), key
+
+
+@pytest.mark.parametrize("np_int_dtype", [None, np.int32])
+def test_bi_encoder_fast_tokenizer_matches_pt_path(np_int_dtype):
+    """Bi-encoder text and label tokenization: NumPy fast path matches the ``"pt"`` path, as int64."""
+    cfg = BiEncoderSpanConfig(max_width=4, max_len=32)
+    fast_tok = _make_fast_tokenizer(np_int_dtype)
+    entities = ["person", "organization", "person organization"]
+
+    fast = BiEncoderSpanProcessor(cfg, fast_tok, Mock(), fast_tok).tokenize_inputs(_FAST_TEXTS, entities)
+    slow_tok = _SlowPath(fast_tok)
+    ref = BiEncoderSpanProcessor(cfg, slow_tok, Mock(), slow_tok).tokenize_inputs(_FAST_TEXTS, entities)
+
+    for key in ("input_ids", "attention_mask", "words_mask", "labels_input_ids", "labels_attention_mask"):
+        assert fast[key].dtype == torch.int64, key
+        assert ref[key].dtype == torch.int64, key
+        assert torch.equal(fast[key], ref[key]), key

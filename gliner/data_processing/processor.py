@@ -13,6 +13,16 @@ from .utils import make_mapping, get_negatives, pad_2d_tensor, prepare_span_idx,
 from .tokenizer import WordsSplitter
 
 
+def _np_to_long(array: np.ndarray) -> torch.Tensor:
+    """Wrap a tokenizer NumPy output as an int64 tensor.
+
+    ``return_tensors="np"`` uses the platform's default int, which is int32 on
+    Windows with NumPy 1.x; ``return_tensors="pt"`` always gives int64, and
+    downstream consumers (e.g. ONNX graphs) expect that.
+    """
+    return torch.from_numpy(np.asarray(array, dtype=np.int64))
+
+
 class BaseProcessor(ABC):
     """Abstract base class for data processors.
 
@@ -315,8 +325,8 @@ class BaseProcessor(ABC):
                 padding="longest",
                 return_token_type_ids=False,
             )
-            tokenized_inputs["input_ids"] = torch.from_numpy(tokenized_inputs["input_ids"])
-            tokenized_inputs["attention_mask"] = torch.from_numpy(tokenized_inputs["attention_mask"])
+            tokenized_inputs["input_ids"] = _np_to_long(tokenized_inputs["input_ids"])
+            tokenized_inputs["attention_mask"] = _np_to_long(tokenized_inputs["attention_mask"])
         else:
             tokenized_inputs = self.transformer_tokenizer(
                 input_texts,
@@ -1108,8 +1118,8 @@ class BaseBiEncoderProcessor(BaseProcessor):
                 padding="longest",
                 return_token_type_ids=False,
             )
-            tokenized_inputs["input_ids"] = torch.from_numpy(tokenized_inputs["input_ids"])
-            tokenized_inputs["attention_mask"] = torch.from_numpy(tokenized_inputs["attention_mask"])
+            tokenized_inputs["input_ids"] = _np_to_long(tokenized_inputs["input_ids"])
+            tokenized_inputs["attention_mask"] = _np_to_long(tokenized_inputs["attention_mask"])
         else:
             tokenized_inputs = self.transformer_tokenizer(
                 texts, is_split_into_words=True, return_tensors="pt", truncation=True, padding="longest"
@@ -1120,8 +1130,8 @@ class BaseBiEncoderProcessor(BaseProcessor):
                 tokenized_labels = self.labels_tokenizer(
                     entities, return_tensors="np", truncation=True, padding="longest", return_token_type_ids=False
                 )
-                tokenized_inputs["labels_input_ids"] = torch.from_numpy(tokenized_labels["input_ids"])
-                tokenized_inputs["labels_attention_mask"] = torch.from_numpy(tokenized_labels["attention_mask"])
+                tokenized_inputs["labels_input_ids"] = _np_to_long(tokenized_labels["input_ids"])
+                tokenized_inputs["labels_attention_mask"] = _np_to_long(tokenized_labels["attention_mask"])
             else:
                 tokenized_labels = self.labels_tokenizer(
                     entities, return_tensors="pt", truncation=True, padding="longest"
