@@ -1025,15 +1025,15 @@ Sequence packing allows GLiNER to combine multiple short requests into a single 
 
 2. **Benchmark the impact**
 
-   The `bench/bench_gliner_e2e.py` script can stress the full GLiNER pipeline in addition to encoder-only Hugging Face models:
+   The `benchmarks/bench_gliner_e2e.py` script can stress the full GLiNER pipeline in addition to encoder-only Hugging Face models:
 
    ```bash
-   python bench/bench_gliner_e2e.py
+   python benchmarks/bench_gliner_e2e.py
    ```
 
    To isolate and measure the impact on the encoder:
    ```bash
-   python bench/bench_infer_packing.py --batch_size 32 --scenario short_zipf
+   python benchmarks/bench_infer_packing.py --batch_size 32 --scenario short_zipf
    ```
 
 ### 🔌 Usage with spaCy
