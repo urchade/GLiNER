@@ -252,7 +252,20 @@ def test_span_model_default_export_keeps_inputs_and_matches_eager(tiny_span_glin
 
 def test_span_model_precomputed_prompts_export_matches_eager(tiny_span_gliner, tmp_path):
     tiny_span_gliner.config.precomputed_prompts_mode = True
-    export_and_compare(tiny_span_gliner, tmp_path, static_shapes=True)
+    labels = ["person", "org", "city", "date"]
+    tiny_span_gliner.model.set_precomputed_prompts(labels, torch.randn(len(labels), 16))
+    names, _ = export_and_compare(tiny_span_gliner, tmp_path, static_shapes=True)
+    assert "prompts_mask" not in names
+
+
+def test_span_model_spec_override_without_prompts_mask_exports(tiny_span_gliner, tmp_path, monkeypatch):
+    spec = tiny_span_gliner._get_onnx_input_spec()
+    monkeypatch.setattr(type(tiny_span_gliner), "_get_onnx_input_spec", lambda self: spec)
+    names, _ = export_and_compare(tiny_span_gliner, tmp_path)
+    assert "prompts_mask" not in names
+    for run in ("a", "b"):
+        names, _ = export_and_compare(tiny_span_gliner, tmp_path / run, static_shapes=True)
+        assert names.count("prompts_mask") == 1
 
 
 def test_static_shapes_rejected_on_unsupported_model(tiny_span_gliner, tmp_path, monkeypatch):

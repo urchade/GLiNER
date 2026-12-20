@@ -3991,9 +3991,12 @@ class UniEncoderSpanGLiNER(BaseEncoderGLiNER):
     def _prepare_onnx_batch(self, batch, static_shapes: bool = False, **export_kwargs):
         """Add the ``prompts_mask`` input when ``static_shapes`` asks for a graph sized from input shapes."""
         spec = self._get_onnx_input_spec()
-        if not static_shapes:
-            spec["input_names"].remove("prompts_mask")
-            del spec["dynamic_axes"]["prompts_mask"]
+        if static_shapes and "prompts_mask" not in spec["input_names"]:
+            spec = {
+                **spec,
+                "input_names": [*spec["input_names"], "prompts_mask"],
+                "dynamic_axes": {**spec["dynamic_axes"], "prompts_mask": {0: "batch_size", 1: "num_classes"}},
+            }
         return super()._prepare_onnx_batch(batch, spec=spec, **export_kwargs)
 
     def _get_onnx_input_spec(self) -> dict[str, Any]:
@@ -4006,7 +4009,6 @@ class UniEncoderSpanGLiNER(BaseEncoderGLiNER):
                 "text_lengths",
                 "span_idx",
                 "span_mask",
-                "prompts_mask",
             ],
             "output_names": ["logits"],
             "dynamic_axes": {
@@ -4016,7 +4018,6 @@ class UniEncoderSpanGLiNER(BaseEncoderGLiNER):
                 "text_lengths": {0: "batch_size", 1: "value"},
                 "span_idx": {0: "batch_size", 1: "num_spans", 2: "idx"},
                 "span_mask": {0: "batch_size", 1: "num_spans"},
-                "prompts_mask": {0: "batch_size", 1: "num_classes"},
                 "logits": {
                     0: "batch_size",
                     1: "sequence_length",

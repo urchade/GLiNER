@@ -1,6 +1,7 @@
 from typing import Tuple
 
 import torch
+import torch.nn.functional as F
 
 from ..config import SUBTOKEN_POOLING_MODES
 
@@ -229,7 +230,7 @@ def extract_prompt_features(
     # Class tokens scatter to their rank in the row; other tokens go to a dropped trailing slot
     class_rank = class_token_mask.long().cumsum(-1) - 1
     target_class_idx = torch.where(class_token_mask & (class_rank < max_embed_dim), class_rank, max_embed_dim)
-    prompts_embedding = token_embeds.new_zeros((batch_size, max_embed_dim + 1, embed_dim))
+    prompts_embedding = F.pad(token_embeds.new_zeros((batch_size, max_embed_dim, embed_dim)), (0, 0, 0, 1))
     prompts_embedding.scatter_(1, target_class_idx.unsqueeze(-1).expand(-1, -1, embed_dim), token_embeds)
     prompts_embedding = prompts_embedding[:, :-1]
 
