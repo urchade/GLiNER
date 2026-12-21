@@ -99,6 +99,21 @@ Quantization is best-effort. If ONNX Runtime quantization is unavailable or
 conversion fails, GLiNER emits a warning and returns `None` for
 `quantized_path`; the regular ONNX model is still retained.
 
+`UniEncoderSpanGLiNER` models accept `static_shapes=True` for runtimes that need tensor shapes
+known from input shapes alone, such as compilers for fixed-shape accelerators.
+Other architectures raise `ValueError` for it:
+
+```python
+paths = model.export_to_onnx(save_dir="exports/onnx", static_shapes=True)
+```
+
+The graph then takes an extra `prompts_mask` input of shape
+`(batch_size, num_classes)`. Only its width is read: it sets the number of
+labels the graph scores, and `<<ENT>>` tokens beyond that width are dropped.
+GLiNER fills it from the batch when running the exported model. The word axis
+comes from `span_idx.size(1) // max_width`, so callers that build their own
+inputs must size `span_idx` for the longest text in the batch.
+
 ### Export directly to OpenVINO
 
 ```python
