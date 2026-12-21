@@ -1389,7 +1389,7 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
             )
 
         # Shape: (batch_size, seq_len, num_classes, 3), 3 - start, end, inside
-        scores = self.scorer(words_embedding, prompts_embedding)
+        scores = self.scorer(words_embedding, prompts_embedding, token_mask=mask, label_mask=prompts_embedding_mask)
 
         if getattr(self.config, "represent_spans", False):
             span_rep, span_idx, span_mask = self.get_span_representations(
@@ -1993,7 +1993,7 @@ class BiEncoderTokenModel(BaseBiEncoderModel, UniEncoderTokenModel):
                 prompts_embedding, prompts_embedding_mask, target_C
             )
 
-        scores = self.scorer(words_embedding, prompts_embedding)
+        scores = self.scorer(words_embedding, prompts_embedding, token_mask=mask, label_mask=prompts_embedding_mask)
 
         if getattr(self.config, "represent_spans", False):
             span_rep, span_idx, span_mask = self.get_span_representations(
@@ -2809,7 +2809,7 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
             )
 
         # Token-level classification: (B, W, C, 3)
-        scores = self.scorer(words_embedding, prompts_embedding)
+        scores = self.scorer(words_embedding, prompts_embedding, token_mask=mask, label_mask=prompts_embedding_mask)
 
         # Get span representations and logits if represent_spans is enabled
         span_rep, span_idx, span_mask = self.get_span_representations(
@@ -3659,7 +3659,7 @@ class UniEncoderTokenRelexModel(UniEncoderSpanRelexModel):
         return_embeddings: bool = False,
         prompts_mask: torch.Tensor | None = None,
     ):
-        scores = self.scorer(words_embeddings, prompts_embeddings)
+        scores = self.scorer(words_embeddings, prompts_embeddings, token_mask=words_mask, label_mask=prompts_mask)
 
         if span_idx is None:
             span_idx, span_mask = extract_spans_from_tokens(

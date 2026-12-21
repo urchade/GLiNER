@@ -1,4 +1,6 @@
-from transformers import DebertaV2Config, ModernBertConfig, PretrainedConfig
+from typing import TYPE_CHECKING
+
+from transformers import PretrainedConfig
 from transformers.models.auto import CONFIG_MAPPING
 
 SUBTOKEN_POOLING_MODES = ("first", "last", "mean", "max")
@@ -39,7 +41,21 @@ class RNNEncoderConfig(PretrainedConfig):
         self.rnn_type = rnn_type
 
 
-ContextEncoderConfig = DebertaV2Config | ModernBertConfig | RNNEncoderConfig
+if TYPE_CHECKING:
+    from transformers import DebertaV2Config, ModernBertConfig
+
+    ContextEncoderConfig = DebertaV2Config | ModernBertConfig | RNNEncoderConfig
+
+
+def __getattr__(name):
+    # Resolved lazily: on transformers < 5.22, importing ``DebertaV2Config`` runs
+    # ``@auto_docstring``, which imports the generation stack and with it ``torch._dynamo``
+    # and ``triton``. ``import gliner`` must not pay for that.
+    if name == "ContextEncoderConfig":
+        from transformers import DebertaV2Config, ModernBertConfig  # noqa: PLC0415
+
+        return DebertaV2Config | ModernBertConfig | RNNEncoderConfig
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _default_num_attention_heads(hidden_size: int) -> int:
@@ -51,15 +67,17 @@ def _default_num_attention_heads(hidden_size: int) -> int:
 
 
 def normalize_context_encoder_config(
-    encoder_config: dict | ContextEncoderConfig | None,
+    encoder_config: "dict | ContextEncoderConfig | None",
     *,
     hidden_size: int,
     dropout: float,
     default_num_hidden_layers: int = 1,
-) -> ContextEncoderConfig | None:
+) -> "ContextEncoderConfig | None":
     """Normalize configs shared by span and streaming-label context encoders."""
     if encoder_config is None:
         return None
+
+    from transformers import DebertaV2Config, ModernBertConfig  # noqa: PLC0415
 
     if isinstance(encoder_config, dict):
         values = encoder_config.copy()
