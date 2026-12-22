@@ -1412,12 +1412,12 @@ raise an error without attempting a network connection.</p>
 <p>You can override or disable the default configuration on a per-call basis by passing <code class="docutils literal notranslate"><span class="pre">packing_config=&lt;new_cfg&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">packing_config=None</span></code> respectively when invoking <code class="docutils literal notranslate"><span class="pre">model.inference</span></code> or <code class="docutils literal notranslate"><span class="pre">model.predict_entities</span></code>.</p>
 </li>
 <li><p><strong>Benchmark the impact</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">bench/bench_gliner_e2e.py</span></code> script can stress the full GLiNER pipeline in addition to encoder-only Hugging Face models:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>bench/bench_gliner_e2e.py
+<p>The <code class="docutils literal notranslate"><span class="pre">benchmarks/bench_gliner_e2e.py</span></code> script can stress the full GLiNER pipeline in addition to encoder-only Hugging Face models:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>benchmarks/bench_gliner_e2e.py
 </span></pre></div>
 </div>
 <p>To isolate and measure the impact on the encoder:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>bench/bench_infer_packing.py<span class="w"> </span>--batch_size<span class="w"> </span><span class="m">32</span><span class="w"> </span>--scenario<span class="w"> </span>short_zipf
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>benchmarks/bench_infer_packing.py<span class="w"> </span>--batch_size<span class="w"> </span><span class="m">32</span><span class="w"> </span>--scenario<span class="w"> </span>short_zipf
 </span></pre></div>
 </div>
 </li>
