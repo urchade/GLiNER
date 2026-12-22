@@ -369,10 +369,45 @@ class ConvShare(nn.Module):
         return self.project(out)
 
 
+def _is_compiling() -> bool:
+    """``torch.compiler.is_compiling()``, or False on torch < 2.3 where it does not exist."""
+    is_compiling = getattr(getattr(torch, "compiler", None), "is_compiling", None)
+    return is_compiling() if is_compiling is not None else False
+
+
+def _is_unhooked(module: nn.Module) -> bool:
+    """Return True when skipping ``module.__call__`` is unobservable.
+
+    Hooks and per-instance ``forward`` overrides may capture activations or load the weights on
+    demand (accelerate offloading, DeepSpeed ZeRO-3), so the module itself has to be called.
+    """
+    return not (
+        module._forward_hooks
+        or module._forward_pre_hooks
+        or module._backward_hooks
+        or module._backward_pre_hooks
+        or "forward" in module.__dict__
+    )
+
+
+def _chunk_length(total: int, elems_per_item: int, h: torch.Tensor) -> int:
+    """Items per chunk that keep the hidden activations bounded.
+
+    Never chunks under ``torch.compile``: the Python loop would specialize the graph on ``total``
+    and recompile for every new text length.
+    """
+    if _is_compiling():
+        return total
+    # Smaller chunks fit in L3 cache on CPU; larger chunks amortize kernel launches on GPU.
+    max_chunk_elems = 32 * 1024 * 1024 if h.is_cuda else 4 * 1024 * 1024
+    return max(1, min(total, max_chunk_elems // max(1, elems_per_item)))
+
+
 def _is_plain_linear(module: nn.Module) -> bool:
-    """Return True when ``module`` is an unquantized ``nn.Linear`` with dense floating-point weights."""
+    """Return True when ``module`` is an unhooked, unquantized ``nn.Linear`` with dense floating-point weights."""
     return (
         type(module) is nn.Linear
+        and _is_unhooked(module)
         and type(module.weight) is nn.Parameter
         and type(module.weight.data) is torch.Tensor
         and module.weight.dtype in (torch.float32, torch.float16, torch.bfloat16)
@@ -393,7 +428,7 @@ def is_standard_span_grid(
     with ``l + k < L``.
     """
     if (
-        torch.compiler.is_compiling()
+        _is_compiling()
         or torch.onnx.is_in_onnx_export()
         or torch.jit.is_tracing()
         or max_width <= 0
@@ -582,6 +617,7 @@ class SpanMarkerV0(nn.Module):
             and not (torch.onnx.is_in_onnx_export() or torch.jit.is_tracing())
             and isinstance(self.out_project, nn.Sequential)
             and len(self.out_project) == 4
+            and all(_is_unhooked(module) for module in (self.out_project, *self.out_project))
             and _is_plain_linear(self.out_project[0])
             and isinstance(self.out_project[1], nn.ReLU)
             and isinstance(self.out_project[2], nn.Dropout)
@@ -642,17 +678,13 @@ class SpanMarkerV0(nn.Module):
         p_w = torch.matmul(prompts, lin2.weight).transpose(1, 2).contiguous()  # [B, 4D, C]
         p_b = torch.matmul(prompts, lin2.bias) if lin2.bias is not None else None  # [B, C]
 
-        # Smaller chunks fit in L3 cache on CPU; larger chunks amortize kernel launches on GPU.
-        max_chunk_elems = 32 * 1024 * 1024 if h.is_cuda else 4 * 1024 * 1024
-
         if is_standard_grid and num_starts == L:
             max_k = min(K, L)
             u_e_pad = F.pad(u_e, (0, 0, 0, max_k - 1)) if max_k > 1 else u_e
             # Zero-copy sliding window view: [B, L, max_k, 4D]
             u_e_win = u_e_pad.unfold(1, max_k, 1).permute(0, 1, 3, 2)
 
-            elems_per_l = max(1, B * max_k * H4)
-            l_chunk = max(1, min(L, max_chunk_elems // elems_per_l))
+            l_chunk = _chunk_length(L, B * max_k * H4, h)
 
             if l_chunk == L and max_k == K:
                 h_all = (u_s.unsqueeze(2) + u_e_win).relu_().reshape(B, L * K, H4)
@@ -681,7 +713,7 @@ class SpanMarkerV0(nn.Module):
 
         # General arbitrary-span_idx path (e.g. rolling streaming windows or custom span indices)
         total_spans = span_idx.size(1)
-        s_chunk = max(1, min(total_spans, max_chunk_elems // max(1, B * H4)))
+        s_chunk = _chunk_length(total_spans, B * H4, h)
         if s_chunk == total_spans:
             h_all = extract_elements(u_s, span_idx[:, :, 0])
             h_all.add_(extract_elements(u_e, span_idx[:, :, 1])).relu_()
@@ -725,8 +757,7 @@ class SpanMarkerV0(nn.Module):
             u_e = F.linear(end_rep.relu(), lin1.weight[:, D:])
             total_spans = span_idx.size(1)
             H4 = lin1.out_features
-            max_chunk_elems = 32 * 1024 * 1024 if h.is_cuda else 4 * 1024 * 1024
-            s_chunk = max(1, min(total_spans, max_chunk_elems // max(1, B * H4)))
+            s_chunk = _chunk_length(total_spans, B * H4, h)
             if s_chunk == total_spans:
                 h_mid = extract_elements(u_s, span_idx[:, :, 0])
                 h_mid.add_(extract_elements(u_e, span_idx[:, :, 1])).relu_()
@@ -1058,6 +1089,8 @@ class SpanRepLayer(nn.Module):
         return (
             isinstance(self.context_encoder, IdentityContextEncoder)
             and isinstance(self.span_rep_layer, SpanMarkerV0)
+            and _is_unhooked(self)
+            and _is_unhooked(self.span_rep_layer)
             and self.span_rep_layer._can_factor_out_project()
         )
 
@@ -1066,6 +1099,8 @@ class SpanRepLayer(nn.Module):
         return (
             isinstance(self.context_encoder, IdentityContextEncoder)
             and isinstance(self.span_rep_layer, SpanMarkerV0)
+            and _is_unhooked(self)
+            and _is_unhooked(self.span_rep_layer)
             and self.span_rep_layer.can_score_directly(prompts, x, span_idx)
         )
 

@@ -444,3 +444,48 @@ def test_span_model_export_to_openvino(tmp_path, span_mode):
         span_mask=span_mask.numpy(),
     )
     np.testing.assert_allclose(ov_out.logits, ref, atol=1e-4, rtol=1e-4)
+
+
+@pytest.mark.parametrize("target", ["", "span_rep_layer", "span_rep_layer.out_project", "span_rep_layer.out_project.0"])
+def test_forward_hooks_fire_in_eval_mode(target):
+    """A hooked layer falls back to calling its modules, which offloading and activation capture rely on."""
+    D, K = 64, 4
+    model = _make_stub_span_model(UniEncoderSpanModel, D, K, torch.randn(1, 20, D), torch.randn(1, 4, D))
+    span_idx = prepare_span_idx(20, K).unsqueeze(0)
+    inputs = {"span_idx": span_idx, "span_mask": span_idx[:, :, 1] < 20}
+    with torch.inference_mode():
+        expected = model(**inputs).logits
+        calls = []
+        model.span_rep_layer.get_submodule(target).register_forward_hook(lambda *args: calls.append(1))
+        hooked = model(**inputs).logits
+    assert calls == [1]
+    assert torch.allclose(hooked, expected, atol=1e-5)
+
+
+def test_span_grid_check_without_is_compiling(monkeypatch):
+    """torch < 2.3 has no ``torch.compiler.is_compiling``."""
+    monkeypatch.delattr(torch.compiler, "is_compiling")
+    span_idx = prepare_span_idx(6, 4).unsqueeze(0)
+    assert is_standard_span_grid(span_idx, span_idx[:, :, 1] < 6, max_width=4)
+
+
+def test_compile_does_not_specialize_on_text_length():
+    """Chunking must not make ``torch.compile`` build a new graph for every text length."""
+    D, K = 512, 12
+    layer = SpanRepLayer(hidden_size=D, max_width=K, span_mode="markerV0", dropout=0.0).eval()
+    graphs = []
+
+    def backend(graph_module, example_inputs):
+        graphs.append(graph_module)
+        return graph_module
+
+    def score(h, span_idx, prompts):
+        return layer.score_spans(h, span_idx, prompts, is_standard_grid=False)
+
+    compiled = torch.compile(score, dynamic=True, backend=backend)
+    with torch.inference_mode():
+        for length in (60, 71, 83):
+            span_idx = prepare_span_idx(length, K).clamp(max=length - 1).expand(4, -1, -1)
+            args = (torch.randn(4, length, D), span_idx, torch.randn(4, 5, D))
+            assert torch.allclose(compiled(*args), score(*args), atol=1e-4)
+    assert len(graphs) == 1
