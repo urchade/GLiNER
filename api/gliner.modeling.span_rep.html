@@ -190,6 +190,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.modeling.span_rep.ConvShare.forward"><code class="docutils literal notranslate"><span class="pre">ConvShare.forward()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.is_standard_span_grid"><code class="docutils literal notranslate"><span class="pre">is_standard_span_grid()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.extract_elements"><code class="docutils literal notranslate"><span class="pre">extract_elements()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarker"><code class="docutils literal notranslate"><span class="pre">SpanMarker</span></code></a><ul>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarker.max_width"><code class="docutils literal notranslate"><span class="pre">SpanMarker.max_width</span></code></a></li>
@@ -206,6 +207,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.project_end"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.project_end</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.out_project"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.out_project</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.__init__"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.can_score_directly"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.can_score_directly()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.score_spans"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.score_spans()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanMarkerV0.forward"><code class="docutils literal notranslate"><span class="pre">SpanMarkerV0.forward()</span></code></a></li>
 </ul>
 </li>
@@ -244,6 +247,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.span_rep_layer"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.span_rep_layer</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.__init__"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.__init__()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.uses_bidirectional_context"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.uses_bidirectional_context</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.supports_direct_scoring"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.supports_direct_scoring()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.can_score_directly"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.can_score_directly()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.score_spans"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.score_spans()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.modeling.span_rep.SpanRepLayer.forward"><code class="docutils literal notranslate"><span class="pre">SpanRepLayer.forward()</span></code></a></li>
 </ul>
 </li>
@@ -819,6 +825,18 @@ different span widths.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.is_standard_span_grid">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.span_rep.</span></span><span class="sig-name descname"><span class="pre">is_standard_span_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seq_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#is_standard_span_grid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.is_standard_span_grid" title="Link to this definition">#</a></dt>
+<dd><p>Return True iff a CPU <code class="docutils literal notranslate"><span class="pre">span_idx</span></code> matches the standard <code class="docutils literal notranslate"><span class="pre">(l,</span> <span class="pre">l</span> <span class="pre">+</span> <span class="pre">k)</span></code> grid on all valid spans.</p>
+<p>Only inspects CPU tensors outside <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> so callers never trigger a GPU-to-CPU
+synchronization or a compilation graph break. Returns <code class="docutils literal notranslate"><span class="pre">False</span></code> for non-CPU tensors,
+non-standard shapes, non-binary masks, or any valid span deviating from <code class="docutils literal notranslate"><span class="pre">(l,</span> <span class="pre">l</span> <span class="pre">+</span> <span class="pre">k)</span></code>
+with <code class="docutils literal notranslate"><span class="pre">l</span> <span class="pre">+</span> <span class="pre">k</span> <span class="pre">&lt;</span> <span class="pre">L</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="gliner.modeling.span_rep.extract_elements">
 <span class="sig-prename descclassname"><span class="pre">gliner.modeling.span_rep.</span></span><span class="sig-name descname"><span class="pre">extract_elements</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#extract_elements"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.extract_elements" title="Link to this definition">#</a></dt>
 <dd><p>Extract elements from a sequence using provided indices.</p>
@@ -1014,6 +1032,33 @@ end indices.</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanMarkerV0.can_score_directly">
+<span class="sig-name descname"><span class="pre">can_score_directly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanMarkerV0.can_score_directly"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanMarkerV0.can_score_directly" title="Link to this definition">#</a></dt>
+<dd><p>Return True when associative factored scoring beats materializing <code class="docutils literal notranslate"><span class="pre">[B,</span> <span class="pre">L,</span> <span class="pre">K,</span> <span class="pre">D]</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanMarkerV0.score_spans">
+<span class="sig-name descname"><span class="pre">score_spans</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_standard_grid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanMarkerV0.score_spans"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanMarkerV0.score_spans" title="Link to this definition">#</a></dt>
+<dd><p>Compute <code class="docutils literal notranslate"><span class="pre">einsum('BLKD,BCD-&gt;BLKC',</span> <span class="pre">self(h,</span> <span class="pre">span_idx),</span> <span class="pre">prompts)</span></code> exactly without materializing spans.</p>
+<dl class="simple">
+<dt>Exploits two exact algebraic identities:</dt><dd><ol class="arabic simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">lin1([relu(s);</span> <span class="pre">relu(e)])</span> <span class="pre">=</span> <span class="pre">lin1_s(relu(s))</span> <span class="pre">+</span> <span class="pre">lin1_e(relu(e))</span></code> — computes the
+first projection on <code class="docutils literal notranslate"><span class="pre">[B,</span> <span class="pre">L,</span> <span class="pre">D]</span></code> instead of <code class="docutils literal notranslate"><span class="pre">[B,</span> <span class="pre">L*K,</span> <span class="pre">2D]</span></code> (<a href="#id3"><span class="problematic" id="id4">``</span></a>max_width``x fewer FLOPs).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">(h_mid</span> <span class="pre">&#64;</span> <span class="pre">W2^T</span> <span class="pre">+</span> <span class="pre">b2)</span> <span class="pre">&#64;</span> <span class="pre">P^T</span> <span class="pre">=</span> <span class="pre">h_mid</span> <span class="pre">&#64;</span> <span class="pre">(P</span> <span class="pre">&#64;</span> <span class="pre">W2)^T</span> <span class="pre">+</span> <span class="pre">P</span> <span class="pre">&#64;</span> <span class="pre">b2</span></code> — folds the second
+projection into the <code class="docutils literal notranslate"><span class="pre">C</span></code> prompt vectors instead of every span (up to <a href="#id5"><span class="problematic" id="id6">``</span></a>D / (4C)``x fewer FLOPs).</p></li>
+</ol>
+</dd>
+</dl>
+<p>Chunking along the sequence axis keeps peak activation memory bounded instead of
+allocating the full <code class="docutils literal notranslate"><span class="pre">[B,</span> <span class="pre">L*K,</span> <span class="pre">4D]</span></code> hidden tensor.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanMarkerV0.forward">
 <span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanMarkerV0.forward"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanMarkerV0.forward" title="Link to this definition">#</a></dt>
 <dd><p>Compute span representations using start and end markers.</p>
@@ -1021,7 +1066,7 @@ end indices.</p></li>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>h</strong> (<em>torch.Tensor</em>) – Token representations of shape [B, L, D].</p></li>
-<li><p><strong>span_idx</strong> (<em>torch.Tensor</em>) – Span indices of shape [B, <a href="#id3"><span class="problematic" id="id4">*</span></a>, 2].</p></li>
+<li><p><strong>span_idx</strong> (<em>torch.Tensor</em>) – Span indices of shape [B, <a href="#id7"><span class="problematic" id="id8">*</span></a>, 2].</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1345,7 +1390,7 @@ registered hooks while the latter silently ignores them.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>h</strong> (<em>torch.Tensor</em>) – Token representations of shape [B, L, D].</p></li>
-<li><p><strong>span_idx</strong> (<em>torch.Tensor</em>) – Span indices of shape [B, <a href="#id5"><span class="problematic" id="id6">*</span></a>, 2].</p></li>
+<li><p><strong>span_idx</strong> (<em>torch.Tensor</em>) – Span indices of shape [B, <a href="#id9"><span class="problematic" id="id10">*</span></a>, 2].</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1442,6 +1487,30 @@ context-encoder configuration.</p></li>
 <dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanRepLayer.uses_bidirectional_context">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">uses_bidirectional_context</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.span_rep.SpanRepLayer.uses_bidirectional_context" title="Link to this definition">#</a></dt>
 <dd><p>Whether all historical words are re-contextualized on every call.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanRepLayer.supports_direct_scoring">
+<span class="sig-name descname"><span class="pre">supports_direct_scoring</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanRepLayer.supports_direct_scoring"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanRepLayer.supports_direct_scoring" title="Link to this definition">#</a></dt>
+<dd><p>Return True when this layer’s architecture and mode support associative direct scoring.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanRepLayer.can_score_directly">
+<span class="sig-name descname"><span class="pre">can_score_directly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanRepLayer.can_score_directly"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanRepLayer.can_score_directly" title="Link to this definition">#</a></dt>
+<dd><p>Return True when this layer can compute span-label logits directly without materializing spans.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.span_rep.SpanRepLayer.score_spans">
+<span class="sig-name descname"><span class="pre">score_spans</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_standard_grid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/span_rep.html#SpanRepLayer.score_spans"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.span_rep.SpanRepLayer.score_spans" title="Link to this definition">#</a></dt>
+<dd><p>Directly compute span-label compatibility scores via factored associative projection.</p>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 
 <dl class="py method">
