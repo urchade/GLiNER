@@ -315,3 +315,40 @@ def test_span_decoder_logit_path_exact_at_dtype_rounding_edges(dtype, calibrated
                 input_spans=None,
             )
             assert out_fast == out_ref, f"th={thr} B={logits.size(0)}"
+
+
+def test_lstm_compile_does_not_specialize_on_lengths():
+    """Equal-length warmup batches and padded batches must share one compiled graph."""
+    lstm = LstmSeq2SeqEncoder(SimpleNamespace(hidden_size=16)).eval()
+    graphs = []
+
+    def backend(graph_module, example_inputs):
+        graphs.append(graph_module)
+        return graph_module
+
+    compiled = torch.compile(lstm, dynamic=True, backend=backend)
+    counts = []
+    with torch.no_grad():
+        for lengths in ([6, 6, 6], [7, 7, 4], [8, 5, 8], [4, 9, 9]):
+            x = torch.randn(3, max(lengths), 16)
+            mask = torch.arange(max(lengths)).unsqueeze(0) < torch.tensor(lengths).unsqueeze(1)
+            assert torch.allclose(compiled(x, mask, lengths=lengths), lstm(x, mask, lengths=lengths), atol=1e-5)
+            counts.append(len(graphs))
+    assert len(set(counts)) == 1
+
+
+@pytest.mark.parametrize("batch_size", [1, 2])
+def test_span_decoder_accepts_input_spans_as_lists(batch_size):
+    """``[start, end]`` pairs filter the same way as ``(start, end)`` pairs."""
+    torch.manual_seed(0)
+    decoder = SpanDecoder(SimpleNamespace())
+    logits = torch.randn(batch_size, 6, 3, 2) + 2
+    tokens = [["w"] * 6] * batch_size
+    spans = [[(0, 1), (3, 3)]] * batch_size
+
+    def decode(input_spans):
+        return decoder.decode(tokens, {1: "a", 2: "b"}, logits, threshold=0.3, input_spans=input_spans)
+
+    expected = decode(spans)
+    assert any(expected)
+    assert decode([[list(span) for span in item] for item in spans]) == expected

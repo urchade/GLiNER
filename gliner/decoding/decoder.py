@@ -703,7 +703,11 @@ class BaseSpanDecoder(BaseDecoder):
 
             id_to_class_0 = self._get_id_to_class_for_sample(id_to_classes, 0)
             num_tokens = len(tokens[0])
-            allowed_0 = set(input_spans[0]) if (input_spans is not None and input_spans[0] is not None) else None
+            allowed_0 = (
+                {tuple(span) for span in input_spans[0]}
+                if (input_spans is not None and input_spans[0] is not None)
+                else None
+            )
             span_label_map_0 = span_label_maps[0]
 
             span_0: List[Span] = []
@@ -748,7 +752,7 @@ class BaseSpanDecoder(BaseDecoder):
 
         id_to_class_per_item = [self._get_id_to_class_for_sample(id_to_classes, i) for i in range(B)]
         allowed_per_item = (
-            [set(spans_i) if spans_i is not None else None for spans_i in input_spans]
+            [{tuple(span) for span in spans_i} if spans_i is not None else None for spans_i in input_spans]
             if input_spans is not None
             else None
         )

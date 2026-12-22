@@ -6,6 +6,12 @@ import torch.nn.functional as F
 from ..config import SUBTOKEN_POOLING_MODES
 
 
+def _is_compiling() -> bool:
+    """``torch.compiler.is_compiling()``, or False on torch < 2.3 where it does not exist."""
+    is_compiling = getattr(getattr(torch, "compiler", None), "is_compiling", None)
+    return is_compiling() if is_compiling is not None else False
+
+
 def extract_marked_word_embeddings(
     token_embeds: torch.Tensor,
     words_mask: torch.Tensor,

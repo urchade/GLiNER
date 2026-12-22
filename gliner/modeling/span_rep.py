@@ -5,6 +5,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from .utils import _is_compiling
 from .layers import create_projection_layer
 from .context_encoders import IdentityContextEncoder, build_context_encoder
 
@@ -367,12 +368,6 @@ class ConvShare(nn.Module):
         out = torch.stack(span_reps, dim=-2)
 
         return self.project(out)
-
-
-def _is_compiling() -> bool:
-    """``torch.compiler.is_compiling()``, or False on torch < 2.3 where it does not exist."""
-    is_compiling = getattr(getattr(torch, "compiler", None), "is_compiling", None)
-    return is_compiling() if is_compiling is not None else False
 
 
 def _is_unhooked(module: nn.Module) -> bool:
