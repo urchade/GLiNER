@@ -140,6 +140,7 @@ def focal_loss_with_logits(
     """
     # Create a mask to ignore specified index
     valid_mask = targets != ignore_index
+    targets = targets.masked_fill(~valid_mask, 0)
 
     # Apply label smoothing if needed
     if label_smoothing != 0:
@@ -165,7 +166,7 @@ def focal_loss_with_logits(
     # Apply focal loss modulation if gamma is greater than 0
     if gamma > 0:
         p_t = p * targets + (1 - pm) * (1 - targets)
-        loss = loss * ((1 - p_t) ** gamma)
+        loss = loss * ((1 - p_t.masked_fill(~valid_mask, 0)) ** gamma)
 
     # Apply alpha weighting if alpha is specified
     if alpha >= 0:
@@ -177,7 +178,7 @@ def focal_loss_with_logits(
         return loss
     elif reduction == "mean":
         # Normalize by the number of valid (non-ignored) elements
-        return loss.sum() / valid_mask.sum()
+        return loss.sum() / valid_mask.sum().clamp_min(1)
     elif reduction == "sum":
         return loss.sum()
     else:
