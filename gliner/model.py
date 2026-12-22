@@ -3162,7 +3162,8 @@ class BaseEncoderGLiNER(BaseGLiNER):
         standard_span_grid = None if return_vectors else self._detect_standard_span_grid(batch, external_inputs)
 
         if move_to_device and not self.is_runtime_model:
-            batch = {k: v.to(self.device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
+            device = self.device
+            batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
 
         model_inputs = {**self._forward_inputs(batch), **external_inputs}
         if standard_span_grid is not None:
@@ -3361,11 +3362,10 @@ class BaseEncoderGLiNER(BaseGLiNER):
             # cannot consume the per-row gather metadata used by the PyTorch model.
             loader_batch_size = 1
 
-        data_loader = torch.utils.data.DataLoader(
-            list(range(len(prepared["input_x"]))),
-            batch_size=loader_batch_size,
-            shuffle=False,
-            collate_fn=collate_fn,
+        num_examples = len(prepared["input_x"])
+        data_loader = (
+            collate_fn(range(start, min(start + loader_batch_size, num_examples)))
+            for start in range(0, num_examples, loader_batch_size)
         )
 
         active_packing = packing_config if packing_config is not None else self._inference_packing_config
@@ -5659,7 +5659,8 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
         standard_span_grid = None if return_vectors else self._detect_standard_span_grid(batch)
 
         if move_to_device and not self.is_runtime_model:
-            batch = {k: v.to(self.device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
+            device = self.device
+            batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
 
         model_inputs = self._forward_inputs(batch)
         if standard_span_grid is not None:
@@ -5919,11 +5920,10 @@ class UniEncoderSpanDecoderGLiNER(BaseEncoderGLiNER):
             _remap_id_to_classes(batch, entity_types, label_names)
             return batch
 
-        data_loader = torch.utils.data.DataLoader(
-            list(range(len(prepared["input_x"]))),
-            batch_size=batch_size,
-            shuffle=False,
-            collate_fn=collate_fn,
+        num_examples = len(prepared["input_x"])
+        data_loader = (
+            collate_fn(range(start, min(start + batch_size, num_examples)))
+            for start in range(0, num_examples, batch_size)
         )
 
         active_packing = packing_config if packing_config is not None else self._inference_packing_config
@@ -6201,7 +6201,8 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             adjacency_threshold = threshold
 
         if move_to_device and not self.is_runtime_model:
-            batch = {k: v.to(self.device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
+            device = self.device
+            batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
 
         model_inputs = {**self._forward_inputs(batch), **external_inputs}
         if packing_config is not None:
@@ -6533,11 +6534,10 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             _remap_id_to_classes(batch, entity_types, label_names)
             return batch
 
-        data_loader = torch.utils.data.DataLoader(
-            list(range(len(prepared["input_x"]))),
-            batch_size=batch_size,
-            shuffle=False,
-            collate_fn=collate_fn,
+        num_examples = len(prepared["input_x"])
+        data_loader = (
+            collate_fn(range(start, min(start + batch_size, num_examples)))
+            for start in range(0, num_examples, batch_size)
         )
 
         active_packing = packing_config if packing_config is not None else self._inference_packing_config
