@@ -339,173 +339,181 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="156">
 </span><span data-line="157">    <span class="n">words_masks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
 </span><span data-line="158">
-</span><span data-line="159">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
-</span><span data-line="160">        <span class="n">word_ids</span> <span class="o">=</span> <span class="n">tokenized_inputs</span><span class="o">.</span><span class="n">word_ids</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
-</span><span data-line="161">        <span class="n">mask</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="162">        <span class="n">prev_word_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="163">
-</span><span data-line="164">        <span class="k">for</span> <span class="n">token_idx</span><span class="p">,</span> <span class="n">wid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">word_ids</span><span class="p">):</span>
-</span><span data-line="165">            <span class="k">if</span> <span class="n">wid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="166">                <span class="c1"># Special tokens (CLS, SEP, PAD, etc.)</span>
-</span><span data-line="167">                <span class="n">mask</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="168">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="169">                <span class="n">is_first_subtoken</span> <span class="o">=</span> <span class="n">wid</span> <span class="o">!=</span> <span class="n">prev_word_id</span>
-</span><span data-line="170">                <span class="n">next_word_id</span> <span class="o">=</span> <span class="n">word_ids</span><span class="p">[</span><span class="n">token_idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">token_idx</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">word_ids</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="171">                <span class="n">is_last_subtoken</span> <span class="o">=</span> <span class="n">next_word_id</span> <span class="o">!=</span> <span class="n">wid</span>
-</span><span data-line="172">                <span class="n">select_subtoken</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="173">                    <span class="n">token_level</span>
-</span><span data-line="174">                    <span class="ow">or</span> <span class="n">subtoken_pooling</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">}</span>
-</span><span data-line="175">                    <span class="ow">or</span> <span class="p">(</span><span class="n">subtoken_pooling</span> <span class="o">==</span> <span class="s2">"first"</span> <span class="ow">and</span> <span class="n">is_first_subtoken</span><span class="p">)</span>
-</span><span data-line="176">                    <span class="ow">or</span> <span class="p">(</span><span class="n">subtoken_pooling</span> <span class="o">==</span> <span class="s2">"last"</span> <span class="ow">and</span> <span class="n">is_last_subtoken</span><span class="p">)</span>
-</span><span data-line="177">                <span class="p">)</span>
-</span><span data-line="178">
-</span><span data-line="179">                <span class="k">if</span> <span class="n">wid</span> <span class="o">&lt;</span> <span class="n">skip_first_words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">select_subtoken</span><span class="p">:</span>
-</span><span data-line="180">                    <span class="n">mask</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="181">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="182">                    <span class="n">mask</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">wid</span> <span class="o">-</span> <span class="n">skip_first_words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="183">
-</span><span data-line="184">            <span class="n">prev_word_id</span> <span class="o">=</span> <span class="n">wid</span>
-</span><span data-line="185">
-</span><span data-line="186">        <span class="n">words_masks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
-</span><span data-line="187">
-</span><span data-line="188">    <span class="k">return</span> <span class="n">words_masks</span></div>
+</span><span data-line="159">    <span class="k">if</span> <span class="n">token_level</span> <span class="ow">or</span> <span class="n">subtoken_pooling</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">}:</span>
+</span><span data-line="160">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+</span><span data-line="161">            <span class="n">word_ids</span> <span class="o">=</span> <span class="n">tokenized_inputs</span><span class="o">.</span><span class="n">word_ids</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="162">            <span class="n">skip</span> <span class="o">=</span> <span class="n">skip_first_words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span><span data-line="163">            <span class="n">offset</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">skip</span>
+</span><span data-line="164">            <span class="n">words_masks</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="n">wid</span> <span class="o">+</span> <span class="n">offset</span> <span class="k">if</span> <span class="n">wid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">wid</span> <span class="o">&gt;=</span> <span class="n">skip</span> <span class="k">else</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">wid</span> <span class="ow">in</span> <span class="n">word_ids</span><span class="p">])</span>
+</span><span data-line="165">    <span class="k">elif</span> <span class="n">subtoken_pooling</span> <span class="o">==</span> <span class="s2">"first"</span><span class="p">:</span>
+</span><span data-line="166">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+</span><span data-line="167">            <span class="n">word_ids</span> <span class="o">=</span> <span class="n">tokenized_inputs</span><span class="o">.</span><span class="n">word_ids</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="168">            <span class="n">skip</span> <span class="o">=</span> <span class="n">skip_first_words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span><span data-line="169">            <span class="n">offset</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">skip</span>
+</span><span data-line="170">            <span class="n">prev_word_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="171">            <span class="n">mask</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">word_ids</span><span class="p">)</span>
+</span><span data-line="172">            <span class="k">for</span> <span class="n">token_idx</span><span class="p">,</span> <span class="n">wid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">word_ids</span><span class="p">):</span>
+</span><span data-line="173">                <span class="k">if</span> <span class="n">wid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="174">                    <span class="k">if</span> <span class="n">wid</span> <span class="o">!=</span> <span class="n">prev_word_id</span> <span class="ow">and</span> <span class="n">wid</span> <span class="o">&gt;=</span> <span class="n">skip</span><span class="p">:</span>
+</span><span data-line="175">                        <span class="n">mask</span><span class="p">[</span><span class="n">token_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">wid</span> <span class="o">+</span> <span class="n">offset</span>
+</span><span data-line="176">                    <span class="n">prev_word_id</span> <span class="o">=</span> <span class="n">wid</span>
+</span><span data-line="177">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="178">                    <span class="n">prev_word_id</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="179">            <span class="n">words_masks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+</span><span data-line="180">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># subtoken_pooling == "last"</span>
+</span><span data-line="181">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+</span><span data-line="182">            <span class="n">word_ids</span> <span class="o">=</span> <span class="n">tokenized_inputs</span><span class="o">.</span><span class="n">word_ids</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span><span data-line="183">            <span class="n">skip</span> <span class="o">=</span> <span class="n">skip_first_words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span><span data-line="184">            <span class="n">offset</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">skip</span>
+</span><span data-line="185">            <span class="n">seq_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">word_ids</span><span class="p">)</span>
+</span><span data-line="186">            <span class="n">mask</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">seq_len</span>
+</span><span data-line="187">            <span class="k">for</span> <span class="n">token_idx</span><span class="p">,</span> <span class="n">wid</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">word_ids</span><span class="p">):</span>
+</span><span data-line="188">                <span class="k">if</span> <span class="n">wid</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">wid</span> <span class="o">&gt;=</span> <span class="n">skip</span><span class="p">:</span>
+</span><span data-line="189">                    <span class="n">next_wid</span> <span class="o">=</span> <span class="n">word_ids</span><span class="p">[</span><span class="n">token_idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">token_idx</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">seq_len</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="190">                    <span class="k">if</span> <span class="n">next_wid</span> <span class="o">!=</span> <span class="n">wid</span><span class="p">:</span>
+</span><span data-line="191">                        <span class="n">mask</span><span class="p">[</span><span class="n">token_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">wid</span> <span class="o">+</span> <span class="n">offset</span>
+</span><span data-line="192">            <span class="n">words_masks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+</span><span data-line="193">
+</span><span data-line="194">    <span class="k">return</span> <span class="n">words_masks</span></div>
 
-</span><span data-line="189">
-</span><span data-line="190">
+</span><span data-line="195">
+</span><span data-line="196">
 <div class="viewcode-block" id="make_mapping">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.utils.html#gliner.data_processing.utils.make_mapping">[docs]</a>
-</span><span data-line="191"><span class="k">def</span><span class="w"> </span><span class="nf">make_mapping</span><span class="p">(</span><span class="n">types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-</span><span data-line="192"><span class="w">    </span><span class="sd">"""Create bidirectional mappings between type labels and integer IDs.</span>
-</span><span data-line="193">
-</span><span data-line="194"><span class="sd">    Generates forward and reverse dictionaries for converting between string</span>
-</span><span data-line="195"><span class="sd">    labels (e.g., entity or relation types) and integer IDs used in model training.</span>
-</span><span data-line="196"><span class="sd">    Duplicate types are removed while preserving the order of first occurrence.</span>
-</span><span data-line="197"><span class="sd">    IDs start from 1 (reserving 0 for no-label/padding).</span>
-</span><span data-line="198">
-</span><span data-line="199"><span class="sd">    Args:</span>
-</span><span data-line="200"><span class="sd">        types: List of type label strings. May contain duplicates, which will</span>
-</span><span data-line="201"><span class="sd">            be removed while preserving order.</span>
-</span><span data-line="202">
-</span><span data-line="203"><span class="sd">    Returns:</span>
-</span><span data-line="204"><span class="sd">        Tuple containing:</span>
-</span><span data-line="205"><span class="sd">            - Forward mapping (Dict[str, int]): Maps type labels to integer IDs</span>
-</span><span data-line="206"><span class="sd">              starting from 1</span>
-</span><span data-line="207"><span class="sd">            - Reverse mapping (Dict[int, str]): Maps integer IDs back to type labels</span>
+</span><span data-line="197"><span class="k">def</span><span class="w"> </span><span class="nf">make_mapping</span><span class="p">(</span><span class="n">types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="198"><span class="w">    </span><span class="sd">"""Create bidirectional mappings between type labels and integer IDs.</span>
+</span><span data-line="199">
+</span><span data-line="200"><span class="sd">    Generates forward and reverse dictionaries for converting between string</span>
+</span><span data-line="201"><span class="sd">    labels (e.g., entity or relation types) and integer IDs used in model training.</span>
+</span><span data-line="202"><span class="sd">    Duplicate types are removed while preserving the order of first occurrence.</span>
+</span><span data-line="203"><span class="sd">    IDs start from 1 (reserving 0 for no-label/padding).</span>
+</span><span data-line="204">
+</span><span data-line="205"><span class="sd">    Args:</span>
+</span><span data-line="206"><span class="sd">        types: List of type label strings. May contain duplicates, which will</span>
+</span><span data-line="207"><span class="sd">            be removed while preserving order.</span>
 </span><span data-line="208">
-</span><span data-line="209"><span class="sd">    Example:</span>
-</span><span data-line="210"><span class="sd">        &gt;&gt;&gt; types = ["PERSON", "ORG", "LOC", "PERSON"]  # "PERSON" duplicated</span>
-</span><span data-line="211"><span class="sd">        &gt;&gt;&gt; fwd, rev = make_mapping(types)</span>
-</span><span data-line="212"><span class="sd">        &gt;&gt;&gt; fwd</span>
-</span><span data-line="213"><span class="sd">        {'PERSON': 1, 'ORG': 2, 'LOC': 3}</span>
-</span><span data-line="214"><span class="sd">        &gt;&gt;&gt; rev</span>
-</span><span data-line="215"><span class="sd">        {1: 'PERSON', 2: 'ORG', 3: 'LOC'}</span>
-</span><span data-line="216"><span class="sd">    """</span>
-</span><span data-line="217">    <span class="c1"># de-duplicate while preserving order</span>
-</span><span data-line="218">    <span class="n">uniq</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">types</span><span class="p">))</span>
-</span><span data-line="219">    <span class="n">fwd</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">uniq</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">)}</span>
-</span><span data-line="220">    <span class="n">rev</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">fwd</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-</span><span data-line="221">    <span class="k">return</span> <span class="n">fwd</span><span class="p">,</span> <span class="n">rev</span></div>
+</span><span data-line="209"><span class="sd">    Returns:</span>
+</span><span data-line="210"><span class="sd">        Tuple containing:</span>
+</span><span data-line="211"><span class="sd">            - Forward mapping (Dict[str, int]): Maps type labels to integer IDs</span>
+</span><span data-line="212"><span class="sd">              starting from 1</span>
+</span><span data-line="213"><span class="sd">            - Reverse mapping (Dict[int, str]): Maps integer IDs back to type labels</span>
+</span><span data-line="214">
+</span><span data-line="215"><span class="sd">    Example:</span>
+</span><span data-line="216"><span class="sd">        &gt;&gt;&gt; types = ["PERSON", "ORG", "LOC", "PERSON"]  # "PERSON" duplicated</span>
+</span><span data-line="217"><span class="sd">        &gt;&gt;&gt; fwd, rev = make_mapping(types)</span>
+</span><span data-line="218"><span class="sd">        &gt;&gt;&gt; fwd</span>
+</span><span data-line="219"><span class="sd">        {'PERSON': 1, 'ORG': 2, 'LOC': 3}</span>
+</span><span data-line="220"><span class="sd">        &gt;&gt;&gt; rev</span>
+</span><span data-line="221"><span class="sd">        {1: 'PERSON', 2: 'ORG', 3: 'LOC'}</span>
+</span><span data-line="222"><span class="sd">    """</span>
+</span><span data-line="223">    <span class="c1"># de-duplicate while preserving order</span>
+</span><span data-line="224">    <span class="n">uniq</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">types</span><span class="p">))</span>
+</span><span data-line="225">    <span class="n">fwd</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">uniq</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">)}</span>
+</span><span data-line="226">    <span class="n">rev</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">fwd</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="227">    <span class="k">return</span> <span class="n">fwd</span><span class="p">,</span> <span class="n">rev</span></div>
 
-</span><span data-line="222">
-</span><span data-line="223">
+</span><span data-line="228">
+</span><span data-line="229">
+</span><span data-line="230"><span class="n">_SPAN_IDX_CACHE</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="231"><span class="n">_SPAN_IDX_CACHE_MAX_TOKENS</span> <span class="o">=</span> <span class="mi">1024</span>
+</span><span data-line="232">
+</span><span data-line="233">
 <div class="viewcode-block" id="prepare_span_idx">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.utils.html#gliner.data_processing.utils.prepare_span_idx">[docs]</a>
-</span><span data-line="224"><span class="k">def</span><span class="w"> </span><span class="nf">prepare_span_idx</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="n">max_width</span><span class="p">):</span>
-</span><span data-line="225"><span class="w">    </span><span class="sd">"""Generate all possible span indices for a sequence.</span>
-</span><span data-line="226">
-</span><span data-line="227"><span class="sd">    Creates a list of all possible (start, end) span pairs for a sequence,</span>
-</span><span data-line="228"><span class="sd">    where each span has a width (end - start) less than max_width. This is used</span>
-</span><span data-line="229"><span class="sd">    in span-based NER models that enumerate and classify all possible spans.</span>
-</span><span data-line="230">
-</span><span data-line="231"><span class="sd">    The spans follow these conventions:</span>
-</span><span data-line="232"><span class="sd">    - Start index is inclusive</span>
-</span><span data-line="233"><span class="sd">    - End index is inclusive (so span (i, i) is a single token)</span>
-</span><span data-line="234"><span class="sd">    - Spans are generated in left-to-right order, with shorter spans first</span>
-</span><span data-line="235"><span class="sd">      for each starting position</span>
+</span><span data-line="234"><span class="k">def</span><span class="w"> </span><span class="nf">prepare_span_idx</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="n">max_width</span><span class="p">):</span>
+</span><span data-line="235"><span class="w">    </span><span class="sd">"""Generate all possible span indices for a sequence.</span>
 </span><span data-line="236">
-</span><span data-line="237"><span class="sd">    Args:</span>
-</span><span data-line="238"><span class="sd">        num_tokens: Length of the sequence (number of tokens).</span>
-</span><span data-line="239"><span class="sd">        max_width: Maximum span width to generate. A span of width w covers</span>
-</span><span data-line="240"><span class="sd">            w+1 tokens (e.g., width 0 is a single token).</span>
-</span><span data-line="241">
-</span><span data-line="242"><span class="sd">    Returns:</span>
-</span><span data-line="243"><span class="sd">        List of (start, end) tuples representing all valid spans. Each tuple</span>
-</span><span data-line="244"><span class="sd">        contains:</span>
-</span><span data-line="245"><span class="sd">            - start: Starting token index (0-indexed, inclusive)</span>
-</span><span data-line="246"><span class="sd">            - end: Ending token index (0-indexed, inclusive)</span>
-</span><span data-line="247">
-</span><span data-line="248"><span class="sd">    Example:</span>
-</span><span data-line="249"><span class="sd">        &gt;&gt;&gt; spans = prepare_span_idx(num_tokens=3, max_width=2)</span>
-</span><span data-line="250"><span class="sd">        &gt;&gt;&gt; spans  # tensor([[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]])</span>
-</span><span data-line="251"><span class="sd">        &gt;&gt;&gt; # For sequence ["The", "cat", "sat"]:</span>
-</span><span data-line="252"><span class="sd">        &gt;&gt;&gt; # (0, 0) = "The"</span>
-</span><span data-line="253"><span class="sd">        &gt;&gt;&gt; # (0, 1) = "The cat"</span>
-</span><span data-line="254"><span class="sd">        &gt;&gt;&gt; # (1, 1) = "cat"</span>
-</span><span data-line="255"><span class="sd">        &gt;&gt;&gt; # (1, 2) = "cat sat"</span>
-</span><span data-line="256"><span class="sd">        &gt;&gt;&gt; # (2, 2) = "sat"</span>
-</span><span data-line="257"><span class="sd">        &gt;&gt;&gt; # (2, 3) would be invalid (beyond sequence length)</span>
-</span><span data-line="258">
-</span><span data-line="259"><span class="sd">    Returns:</span>
-</span><span data-line="260"><span class="sd">        torch.LongTensor of shape (num_tokens * max_width, 2) with columns [start, end].</span>
-</span><span data-line="261"><span class="sd">    """</span>
-</span><span data-line="262">    <span class="n">starts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_width</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="263">    <span class="n">offsets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">max_width</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="264">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">starts</span><span class="p">,</span> <span class="n">starts</span> <span class="o">+</span> <span class="n">offsets</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
+</span><span data-line="237"><span class="sd">    Creates a list of all possible (start, end) span pairs for a sequence,</span>
+</span><span data-line="238"><span class="sd">    where each span has a width (end - start) less than max_width. This is used</span>
+</span><span data-line="239"><span class="sd">    in span-based NER models that enumerate and classify all possible spans.</span>
+</span><span data-line="240">
+</span><span data-line="241"><span class="sd">    The spans follow these conventions:</span>
+</span><span data-line="242"><span class="sd">    - Start index is inclusive</span>
+</span><span data-line="243"><span class="sd">    - End index is inclusive (so span (i, i) is a single token)</span>
+</span><span data-line="244"><span class="sd">    - Spans are generated in left-to-right order, with shorter spans first</span>
+</span><span data-line="245"><span class="sd">      for each starting position</span>
+</span><span data-line="246">
+</span><span data-line="247"><span class="sd">    Args:</span>
+</span><span data-line="248"><span class="sd">        num_tokens: Length of the sequence (number of tokens).</span>
+</span><span data-line="249"><span class="sd">        max_width: Maximum span width to generate. A span of width w covers</span>
+</span><span data-line="250"><span class="sd">            w+1 tokens (e.g., width 0 is a single token).</span>
+</span><span data-line="251">
+</span><span data-line="252"><span class="sd">    Returns:</span>
+</span><span data-line="253"><span class="sd">        torch.LongTensor of shape (num_tokens * max_width, 2) with columns [start, end].</span>
+</span><span data-line="254"><span class="sd">    """</span>
+</span><span data-line="255">    <span class="k">if</span> <span class="n">num_tokens</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">max_width</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="256">        <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span>
+</span><span data-line="257">
+</span><span data-line="258">    <span class="k">if</span> <span class="n">num_tokens</span> <span class="o">&lt;=</span> <span class="n">_SPAN_IDX_CACHE_MAX_TOKENS</span><span class="p">:</span>
+</span><span data-line="259">        <span class="n">cached</span> <span class="o">=</span> <span class="n">_SPAN_IDX_CACHE</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">max_width</span><span class="p">)</span>
+</span><span data-line="260">        <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">cached</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">num_tokens</span> <span class="o">*</span> <span class="n">max_width</span><span class="p">:</span>
+</span><span data-line="261">            <span class="n">cache_tokens</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="n">_SPAN_IDX_CACHE_MAX_TOKENS</span><span class="p">))</span>
+</span><span data-line="262">            <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="263">                <span class="n">cache_tokens</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">_SPAN_IDX_CACHE_MAX_TOKENS</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="p">(</span><span class="n">cached</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">//</span> <span class="n">max_width</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span><span class="p">))</span>
+</span><span data-line="264">            <span class="n">starts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cache_tokens</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_width</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="265">            <span class="n">offsets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">max_width</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">cache_tokens</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="266">            <span class="n">cached</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">starts</span><span class="p">,</span> <span class="n">starts</span> <span class="o">+</span> <span class="n">offsets</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="267">            <span class="n">_SPAN_IDX_CACHE</span><span class="p">[</span><span class="n">max_width</span><span class="p">]</span> <span class="o">=</span> <span class="n">cached</span>
+</span><span data-line="268">        <span class="k">return</span> <span class="n">cached</span><span class="p">[:</span> <span class="n">num_tokens</span> <span class="o">*</span> <span class="n">max_width</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+</span><span data-line="269">
+</span><span data-line="270">    <span class="n">starts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_width</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="271">    <span class="n">offsets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">max_width</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">num_tokens</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="272">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">starts</span><span class="p">,</span> <span class="n">starts</span> <span class="o">+</span> <span class="n">offsets</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
 
-</span><span data-line="265">
-</span><span data-line="266">
+</span><span data-line="273">
+</span><span data-line="274">
 <div class="viewcode-block" id="prepare_streaming_span_idx">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.utils.html#gliner.data_processing.utils.prepare_streaming_span_idx">[docs]</a>
-</span><span data-line="267"><span class="k">def</span><span class="w"> </span><span class="nf">prepare_streaming_span_idx</span><span class="p">(</span>
-</span><span data-line="268">    <span class="n">past_tokens</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span data-line="269">    <span class="n">new_tokens</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span data-line="270">    <span class="n">max_width</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
-</span><span data-line="271">    <span class="n">recompute_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="272">    <span class="n">right_context_width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="273"><span class="p">):</span>
-</span><span data-line="274"><span class="w">    </span><span class="sd">"""Generate absolute span candidates for the next streaming chunk.</span>
-</span><span data-line="275">
-</span><span data-line="276"><span class="sd">    In incremental mode, all spans ending in the new chunk are valid.  Spans</span>
-</span><span data-line="277"><span class="sd">    ending up to ``right_context_width`` words before the latest word are also</span>
-</span><span data-line="278"><span class="sd">    regenerated so future context can revise their scores.  A zero-width right</span>
-</span><span data-line="279"><span class="sd">    context preserves append-only scoring.  Full-recompute mode enumerates</span>
-</span><span data-line="280"><span class="sd">    every historical span again.</span>
-</span><span data-line="281">
-</span><span data-line="282"><span class="sd">    Returns:</span>
-</span><span data-line="283"><span class="sd">        A tuple ``(span_idx, span_mask)`` where ``span_idx`` has shape</span>
-</span><span data-line="284"><span class="sd">        ``(num_starts * max_width, 2)`` and uses absolute session word indices.</span>
-</span><span data-line="285"><span class="sd">    """</span>
-</span><span data-line="286">    <span class="k">if</span> <span class="n">past_tokens</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">new_tokens</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="287">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"past_tokens and new_tokens must be non-negative"</span><span class="p">)</span>
-</span><span data-line="288">    <span class="k">if</span> <span class="n">max_width</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="289">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"max_width must be positive"</span><span class="p">)</span>
-</span><span data-line="290">    <span class="k">if</span> <span class="n">right_context_width</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="291">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"right_context_width must be non-negative"</span><span class="p">)</span>
-</span><span data-line="292">
-</span><span data-line="293">    <span class="n">total_tokens</span> <span class="o">=</span> <span class="n">past_tokens</span> <span class="o">+</span> <span class="n">new_tokens</span>
-</span><span data-line="294">    <span class="k">if</span> <span class="n">total_tokens</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="295">        <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
-</span><span data-line="296">
-</span><span data-line="297">    <span class="k">if</span> <span class="n">recompute_all</span><span class="p">:</span>
-</span><span data-line="298">        <span class="n">minimum_end</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="299">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="300">        <span class="n">latest_word</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="mi">1</span>
-</span><span data-line="301">        <span class="n">rolling_minimum_end</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">latest_word</span> <span class="o">-</span> <span class="n">right_context_width</span><span class="p">)</span>
-</span><span data-line="302">        <span class="c1"># Always score every span ending in the newly supplied chunk, even when</span>
-</span><span data-line="303">        <span class="c1"># a caller appends more words than the configured right-context window.</span>
-</span><span data-line="304">        <span class="n">minimum_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">past_tokens</span><span class="p">,</span> <span class="n">rolling_minimum_end</span><span class="p">)</span>
-</span><span data-line="305">
-</span><span data-line="306">    <span class="n">first_start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">minimum_end</span> <span class="o">-</span> <span class="p">(</span><span class="n">max_width</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
-</span><span data-line="307">    <span class="n">num_starts</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="n">first_start</span>
-</span><span data-line="308">    <span class="n">span_idx</span> <span class="o">=</span> <span class="n">prepare_span_idx</span><span class="p">(</span><span class="n">num_starts</span><span class="p">,</span> <span class="n">max_width</span><span class="p">)</span> <span class="o">+</span> <span class="n">first_start</span>
-</span><span data-line="309">
-</span><span data-line="310">    <span class="n">span_mask</span> <span class="o">=</span> <span class="n">span_idx</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">total_tokens</span>
-</span><span data-line="311">    <span class="k">if</span> <span class="ow">not</span> <span class="n">recompute_all</span><span class="p">:</span>
-</span><span data-line="312">        <span class="n">span_mask</span> <span class="o">=</span> <span class="n">span_mask</span> <span class="o">&amp;</span> <span class="n">span_idx</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">ge</span><span class="p">(</span><span class="n">minimum_end</span><span class="p">)</span>
-</span><span data-line="313">        <span class="k">if</span> <span class="n">new_tokens</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="314">            <span class="n">span_mask</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
-</span><span data-line="315">
-</span><span data-line="316">    <span class="k">return</span> <span class="n">span_idx</span><span class="p">,</span> <span class="n">span_mask</span></div>
+</span><span data-line="275"><span class="k">def</span><span class="w"> </span><span class="nf">prepare_streaming_span_idx</span><span class="p">(</span>
+</span><span data-line="276">    <span class="n">past_tokens</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span data-line="277">    <span class="n">new_tokens</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span data-line="278">    <span class="n">max_width</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+</span><span data-line="279">    <span class="n">recompute_all</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="280">    <span class="n">right_context_width</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="281"><span class="p">):</span>
+</span><span data-line="282"><span class="w">    </span><span class="sd">"""Generate absolute span candidates for the next streaming chunk.</span>
+</span><span data-line="283">
+</span><span data-line="284"><span class="sd">    In incremental mode, all spans ending in the new chunk are valid.  Spans</span>
+</span><span data-line="285"><span class="sd">    ending up to ``right_context_width`` words before the latest word are also</span>
+</span><span data-line="286"><span class="sd">    regenerated so future context can revise their scores.  A zero-width right</span>
+</span><span data-line="287"><span class="sd">    context preserves append-only scoring.  Full-recompute mode enumerates</span>
+</span><span data-line="288"><span class="sd">    every historical span again.</span>
+</span><span data-line="289">
+</span><span data-line="290"><span class="sd">    Returns:</span>
+</span><span data-line="291"><span class="sd">        A tuple ``(span_idx, span_mask)`` where ``span_idx`` has shape</span>
+</span><span data-line="292"><span class="sd">        ``(num_starts * max_width, 2)`` and uses absolute session word indices.</span>
+</span><span data-line="293"><span class="sd">    """</span>
+</span><span data-line="294">    <span class="k">if</span> <span class="n">past_tokens</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">new_tokens</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="295">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"past_tokens and new_tokens must be non-negative"</span><span class="p">)</span>
+</span><span data-line="296">    <span class="k">if</span> <span class="n">max_width</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="297">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"max_width must be positive"</span><span class="p">)</span>
+</span><span data-line="298">    <span class="k">if</span> <span class="n">right_context_width</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="299">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"right_context_width must be non-negative"</span><span class="p">)</span>
+</span><span data-line="300">
+</span><span data-line="301">    <span class="n">total_tokens</span> <span class="o">=</span> <span class="n">past_tokens</span> <span class="o">+</span> <span class="n">new_tokens</span>
+</span><span data-line="302">    <span class="k">if</span> <span class="n">total_tokens</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="303">        <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+</span><span data-line="304">
+</span><span data-line="305">    <span class="k">if</span> <span class="n">recompute_all</span><span class="p">:</span>
+</span><span data-line="306">        <span class="n">minimum_end</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="307">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="308">        <span class="n">latest_word</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span data-line="309">        <span class="n">rolling_minimum_end</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">latest_word</span> <span class="o">-</span> <span class="n">right_context_width</span><span class="p">)</span>
+</span><span data-line="310">        <span class="c1"># Always score every span ending in the newly supplied chunk, even when</span>
+</span><span data-line="311">        <span class="c1"># a caller appends more words than the configured right-context window.</span>
+</span><span data-line="312">        <span class="n">minimum_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">past_tokens</span><span class="p">,</span> <span class="n">rolling_minimum_end</span><span class="p">)</span>
+</span><span data-line="313">
+</span><span data-line="314">    <span class="n">first_start</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">minimum_end</span> <span class="o">-</span> <span class="p">(</span><span class="n">max_width</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+</span><span data-line="315">    <span class="n">num_starts</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="n">first_start</span>
+</span><span data-line="316">    <span class="n">span_idx</span> <span class="o">=</span> <span class="n">prepare_span_idx</span><span class="p">(</span><span class="n">num_starts</span><span class="p">,</span> <span class="n">max_width</span><span class="p">)</span> <span class="o">+</span> <span class="n">first_start</span>
+</span><span data-line="317">
+</span><span data-line="318">    <span class="n">span_mask</span> <span class="o">=</span> <span class="n">span_idx</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">total_tokens</span>
+</span><span data-line="319">    <span class="k">if</span> <span class="ow">not</span> <span class="n">recompute_all</span><span class="p">:</span>
+</span><span data-line="320">        <span class="n">span_mask</span> <span class="o">=</span> <span class="n">span_mask</span> <span class="o">&amp;</span> <span class="n">span_idx</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">ge</span><span class="p">(</span><span class="n">minimum_end</span><span class="p">)</span>
+</span><span data-line="321">        <span class="k">if</span> <span class="n">new_tokens</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="322">            <span class="n">span_mask</span><span class="o">.</span><span class="n">zero_</span><span class="p">()</span>
+</span><span data-line="323">
+</span><span data-line="324">    <span class="k">return</span> <span class="n">span_idx</span><span class="p">,</span> <span class="n">span_mask</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
