@@ -1235,7 +1235,9 @@ the instance-level configuration set via configure_inference_packing is used.</p
 <li><p><strong>multi_label</strong> (<em>bool</em>) – Whether to use multi-label classification. Defaults to False.</p></li>
 <li><p><strong>threshold</strong> (<em>float</em>) – The threshold for predictions. Defaults to 0.5.</p></li>
 <li><p><strong>batch_size</strong> (<em>int</em>) – The batch size for evaluation. Defaults to 12.</p></li>
-<li><p><strong>entity_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of entity types to evaluate. If None, extracts from test data. Defaults to None.</p></li>
+<li><p><strong>entity_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of entity types to evaluate. If None, every example is evaluated
+against all types annotated in the test data, or against its own <cite>ner_labels</cite> if it has
+them. Defaults to None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -2364,9 +2366,12 @@ with ‘start’ and ‘end’ character positions.</p></li>
 <li><p><strong>adjacency_threshold</strong> (<em>float</em><em> | </em><em>None</em>) – Threshold for adjacency matrix reconstruction. Defaults to threshold.</p></li>
 <li><p><strong>relation_threshold</strong> (<em>float</em><em> | </em><em>None</em>) – The threshold for relation predictions. Defaults to threshold.</p></li>
 <li><p><strong>batch_size</strong> (<em>int</em>) – The batch size for evaluation. Defaults to 12.</p></li>
-<li><p><strong>entity_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of entity types to evaluate. If None, extracts from test data. Defaults to None.</p></li>
-<li><p><strong>relation_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of relation types to evaluate. If None, extracts from test
-data. Defaults to None.</p></li>
+<li><p><strong>entity_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of entity types to evaluate. If None, every example is evaluated
+against all types annotated in the test data, or against its own <cite>ner_labels</cite> if it has
+them. Defaults to None.</p></li>
+<li><p><strong>relation_types</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Optional list of relation types to evaluate. If None, every example is
+evaluated against all relation types annotated in the test data, or against its own
+<cite>rel_labels</cite> if it has them. Defaults to None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

@@ -143,6 +143,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.evaluation.utils.UndefinedMetricWarning"><code class="docutils literal notranslate"><span class="pre">UndefinedMetricWarning</span></code></a></li>
 <li><a class="reference internal" href="#gliner.evaluation.utils.extract_tp_actual_correct"><code class="docutils literal notranslate"><span class="pre">extract_tp_actual_correct()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.evaluation.utils.flatten_for_eval"><code class="docutils literal notranslate"><span class="pre">flatten_for_eval()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.evaluation.utils.resolve_label_candidates"><code class="docutils literal notranslate"><span class="pre">resolve_label_candidates()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -194,6 +195,31 @@ data-aria-dark="Switch to auto color mode">
 <dt class="sig sig-object py" id="gliner.evaluation.utils.flatten_for_eval">
 <span class="sig-prename descclassname"><span class="pre">gliner.evaluation.utils.</span></span><span class="sig-name descname"><span class="pre">flatten_for_eval</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/evaluation/utils.html#flatten_for_eval"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.evaluation.utils.flatten_for_eval" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.evaluation.utils.resolve_label_candidates">
+<span class="sig-prename descclassname"><span class="pre">gliner.evaluation.utils.</span></span><span class="sig-name descname"><span class="pre">resolve_label_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">examples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">annotation_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ner'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_prefix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ner'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/evaluation/utils.html#resolve_label_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.evaluation.utils.resolve_label_candidates" title="Link to this definition">#</a></dt>
+<dd><p>Pick the labels each example is scored against when the caller does not pass any.</p>
+<p>Every example gets all types annotated anywhere in <code class="docutils literal notranslate"><span class="pre">examples</span></code>, so predictions of a type
+that a sentence does not contain count as false positives. An example that defines
+<code class="docutils literal notranslate"><span class="pre">{label_prefix}_labels</span></code> keeps its own label set, and <code class="docutils literal notranslate"><span class="pre">{label_prefix}_negatives</span></code> are
+added to the example that lists them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>examples</strong> (<em>Sequence</em><em>[</em><em>Dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em><em>]</em>) – Evaluation examples in the training data format.</p></li>
+<li><p><strong>annotation_key</strong> (<em>str</em>) – Key of the gold annotations, whose last element is the type.</p></li>
+<li><p><strong>label_prefix</strong> (<em>str</em>) – Prefix of the optional per-example label keys.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One label list shared by all examples, or one list per example when they differ.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>List</em>[str] | <em>List</em>[<em>List</em>[str]]</p>
+</dd>
+</dl>
+</dd></dl>
 
 </section>
 

@@ -174,7 +174,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <h1>Source code for gliner.evaluation.utils</h1><div class="highlight"><pre>
 <span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Literal</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">Sequence</span>
 </span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
 </span><span data-line="4">
 </span><span data-line="5"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -264,6 +264,43 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="81">        <span class="n">all_pred</span><span class="o">.</span><span class="n">extend</span><span class="p">([[</span><span class="o">*</span><span class="n">p</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pred</span><span class="p">])</span>
 </span><span data-line="82">
 </span><span data-line="83">    <span class="k">return</span> <span class="n">all_true</span><span class="p">,</span> <span class="n">all_pred</span></div>
+
+</span><span data-line="84">
+</span><span data-line="85">
+<div class="viewcode-block" id="resolve_label_candidates">
+<a class="viewcode-back" href="../../../api/gliner.evaluation.utils.html#gliner.evaluation.utils.resolve_label_candidates">[docs]</a>
+</span><span data-line="86"><span class="k">def</span><span class="w"> </span><span class="nf">resolve_label_candidates</span><span class="p">(</span>
+</span><span data-line="87">    <span class="n">examples</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="88">    <span class="n">annotation_key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ner"</span><span class="p">,</span>
+</span><span data-line="89">    <span class="n">label_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ner"</span><span class="p">,</span>
+</span><span data-line="90"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span data-line="91"><span class="w">    </span><span class="sd">"""Pick the labels each example is scored against when the caller does not pass any.</span>
+</span><span data-line="92">
+</span><span data-line="93"><span class="sd">    Every example gets all types annotated anywhere in ``examples``, so predictions of a type</span>
+</span><span data-line="94"><span class="sd">    that a sentence does not contain count as false positives. An example that defines</span>
+</span><span data-line="95"><span class="sd">    ``{label_prefix}_labels`` keeps its own label set, and ``{label_prefix}_negatives`` are</span>
+</span><span data-line="96"><span class="sd">    added to the example that lists them.</span>
+</span><span data-line="97">
+</span><span data-line="98"><span class="sd">    Args:</span>
+</span><span data-line="99"><span class="sd">        examples: Evaluation examples in the training data format.</span>
+</span><span data-line="100"><span class="sd">        annotation_key: Key of the gold annotations, whose last element is the type.</span>
+</span><span data-line="101"><span class="sd">        label_prefix: Prefix of the optional per-example label keys.</span>
+</span><span data-line="102">
+</span><span data-line="103"><span class="sd">    Returns:</span>
+</span><span data-line="104"><span class="sd">        One label list shared by all examples, or one list per example when they differ.</span>
+</span><span data-line="105"><span class="sd">    """</span>
+</span><span data-line="106">    <span class="n">annotated</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">annotation</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">example</span> <span class="ow">in</span> <span class="n">examples</span> <span class="k">for</span> <span class="n">annotation</span> <span class="ow">in</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">annotation_key</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]})</span>
+</span><span data-line="107">
+</span><span data-line="108">    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="109">    <span class="k">for</span> <span class="n">example</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">:</span>
+</span><span data-line="110">        <span class="c1"># "ner_label" is accepted for older bi-encoder configs.</span>
+</span><span data-line="111">        <span class="n">labels</span> <span class="o">=</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label_prefix</span><span class="si">}</span><span class="s2">_labels"</span><span class="p">,</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label_prefix</span><span class="si">}</span><span class="s2">_label"</span><span class="p">))</span>
+</span><span data-line="112">        <span class="n">labels</span> <span class="o">=</span> <span class="n">annotated</span> <span class="k">if</span> <span class="n">labels</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">labels</span>
+</span><span data-line="113">        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">([</span><span class="o">*</span><span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label_prefix</span><span class="si">}</span><span class="s2">_negatives"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[])])))</span>
+</span><span data-line="114">
+</span><span data-line="115">    <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">labels</span> <span class="o">==</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">labels</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">):</span>
+</span><span data-line="116">        <span class="k">return</span> <span class="n">candidates</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">candidates</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span data-line="117">    <span class="k">return</span> <span class="n">candidates</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
