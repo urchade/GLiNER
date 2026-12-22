@@ -332,12 +332,42 @@ Use the PyTorch runtime for unsupported architectures.
 
 ## Validate an export
 
-Run the repository smoke test against either backend:
+To check that a local export loads and runs, save this example as
+`validate_export.py`:
+
+```python
+from argparse import ArgumentParser
+from pathlib import Path
+
+from gliner import GLiNER
+
+parser = ArgumentParser(description="Run a local GLiNER export on a sample sentence.")
+parser.add_argument("artifact", type=Path)
+parser.add_argument("--runtime", choices=["onnxruntime", "openvino"], default="onnxruntime")
+args = parser.parse_args()
+
+model = GLiNER.from_pretrained(
+    args.artifact.parent,
+    runtime=args.runtime,
+    runtime_model_file=args.artifact.name,
+    local_files_only=True,
+)
+text = "Apple was founded by Steve Jobs in California."
+entities = model.predict_entities(text, ["organization", "person", "location"])
+
+print(f"{len(entities)} entities")
+for entity in entities:
+    print(f"{entity['label']}: {entity['text']} ({entity['start']}:{entity['end']})")
+```
+
+Run it with the matching [runtime installed](#installation). The artifact's
+directory must also contain the exported configuration and tokenizer files.
+The default device is CPU for both runtimes.
 
 ```bash
-python test_onnx.py exports/onnx/model.onnx
-python test_onnx.py exports/onnx/model.onnx --runtime openvino
-python test_onnx.py exports/openvino/model.xml --runtime openvino
+python validate_export.py exports/onnx/model.onnx
+python validate_export.py exports/onnx/model.onnx --runtime openvino
+python validate_export.py exports/openvino/model.xml --runtime openvino
 ```
 
 For application validation, compare entity text, offsets, and labels on a

@@ -586,10 +586,38 @@ The canonical names used in documentation are <code class="docutils literal notr
 </section>
 <section id="validate-an-export">
 <h2>Validate an export<a class="headerlink" href="#validate-an-export" title="Link to this heading">#</a></h2>
-<p>Run the repository smoke test against either backend:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>test_onnx.py<span class="w"> </span>exports/onnx/model.onnx
-</span><span data-line="2">python<span class="w"> </span>test_onnx.py<span class="w"> </span>exports/onnx/model.onnx<span class="w"> </span>--runtime<span class="w"> </span>openvino
-</span><span data-line="3">python<span class="w"> </span>test_onnx.py<span class="w"> </span>exports/openvino/model.xml<span class="w"> </span>--runtime<span class="w"> </span>openvino
+<p>To check that a local export loads and runs, save this example as
+<code class="docutils literal notranslate"><span class="pre">validate_export.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">argparse</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArgumentParser</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">parser</span> <span class="o">=</span> <span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Run a local GLiNER export on a sample sentence."</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"artifact"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="n">Path</span><span class="p">)</span>
+</span><span data-line="8"><span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"--runtime"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"onnxruntime"</span><span class="p">,</span> <span class="s2">"openvino"</span><span class="p">],</span> <span class="n">default</span><span class="o">=</span><span class="s2">"onnxruntime"</span><span class="p">)</span>
+</span><span data-line="9"><span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+</span><span data-line="12">    <span class="n">args</span><span class="o">.</span><span class="n">artifact</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span>
+</span><span data-line="13">    <span class="n">runtime</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">runtime</span><span class="p">,</span>
+</span><span data-line="14">    <span class="n">runtime_model_file</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">artifact</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="15">    <span class="n">local_files_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="16"><span class="p">)</span>
+</span><span data-line="17"><span class="n">text</span> <span class="o">=</span> <span class="s2">"Apple was founded by Steve Jobs in California."</span>
+</span><span data-line="18"><span class="n">entities</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_entities</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="p">[</span><span class="s2">"organization"</span><span class="p">,</span> <span class="s2">"person"</span><span class="p">,</span> <span class="s2">"location"</span><span class="p">])</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">entities</span><span class="p">)</span><span class="si">}</span><span class="s2"> entities"</span><span class="p">)</span>
+</span><span data-line="21"><span class="k">for</span> <span class="n">entity</span> <span class="ow">in</span> <span class="n">entities</span><span class="p">:</span>
+</span><span data-line="22">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'text'</span><span class="p">]</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'start'</span><span class="p">]</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'end'</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Run it with the matching <a class="reference internal" href="#installation"><span class="xref myst">runtime installed</span></a>. The artifact’s
+directory must also contain the exported configuration and tokenizer files.
+The default device is CPU for both runtimes.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>validate_export.py<span class="w"> </span>exports/onnx/model.onnx
+</span><span data-line="2">python<span class="w"> </span>validate_export.py<span class="w"> </span>exports/onnx/model.onnx<span class="w"> </span>--runtime<span class="w"> </span>openvino
+</span><span data-line="3">python<span class="w"> </span>validate_export.py<span class="w"> </span>exports/openvino/model.xml<span class="w"> </span>--runtime<span class="w"> </span>openvino
 </span></pre></div>
 </div>
 <p>For application validation, compare entity text, offsets, and labels on a
