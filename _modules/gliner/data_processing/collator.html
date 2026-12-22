@@ -266,551 +266,566 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="81">
 </span><span data-line="82">    <span class="nd">@staticmethod</span>
-</span><span data-line="83">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="84"><span class="w">        </span><span class="sd">"""Precompute CPU-side lengths that the forward would otherwise derive via a GPU→CPU sync.</span>
-</span><span data-line="85">
-</span><span data-line="86"><span class="sd">        Call this while ``attention_mask`` / ``text_lengths`` are still on CPU (before</span>
-</span><span data-line="87"><span class="sd">        ``run_batch`` moves tensors to device). The resulting ``token_lengths`` and</span>
-</span><span data-line="88"><span class="sd">        ``word_lengths`` are Python lists, so they survive the move step unchanged and</span>
-</span><span data-line="89"><span class="sd">        are consumed by the encoder packing short-circuit and the LSTM packer.</span>
-</span><span data-line="90"><span class="sd">        """</span>
-</span><span data-line="91">        <span class="n">attention_mask</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"attention_mask"</span><span class="p">)</span>
-</span><span data-line="92">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attention_mask</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"token_lengths"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
-</span><span data-line="93">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"token_lengths"</span><span class="p">]</span> <span class="o">=</span> <span class="n">attention_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
-</span><span data-line="94">
-</span><span data-line="95">        <span class="n">text_lengths</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text_lengths"</span><span class="p">)</span>
-</span><span data-line="96">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">text_lengths</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"word_lengths"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
-</span><span data-line="97">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"word_lengths"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text_lengths</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+</span><span data-line="83">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_precomputed_lengths</span><span class="p">(</span>
+</span><span data-line="84">        <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+</span><span data-line="85">        <span class="n">class_token_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="86">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="87"><span class="w">        </span><span class="sd">"""Precompute CPU-side lengths that the forward would otherwise derive via a GPU→CPU sync.</span>
+</span><span data-line="88">
+</span><span data-line="89"><span class="sd">        Call this while ``attention_mask`` / ``text_lengths`` / ``input_ids`` are still on CPU</span>
+</span><span data-line="90"><span class="sd">        (before ``run_batch`` moves tensors to device). The resulting ``token_lengths``,</span>
+</span><span data-line="91"><span class="sd">        ``word_lengths``, and ``max_num_classes`` are plain Python values, so they survive the</span>
+</span><span data-line="92"><span class="sd">        move step unchanged and are consumed by the encoder packing short-circuit, the LSTM</span>
+</span><span data-line="93"><span class="sd">        packer, and prompt/word feature extraction.</span>
+</span><span data-line="94"><span class="sd">        """</span>
+</span><span data-line="95">        <span class="n">attention_mask</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"attention_mask"</span><span class="p">)</span>
+</span><span data-line="96">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attention_mask</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"token_lengths"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
+</span><span data-line="97">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"token_lengths"</span><span class="p">]</span> <span class="o">=</span> <span class="n">attention_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
 </span><span data-line="98">
-</span><span data-line="99">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_conditional_returns</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="100"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="101"><span class="sd">        Add optional fields to model input based on collator configuration.</span>
+</span><span data-line="99">        <span class="n">text_lengths</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text_lengths"</span><span class="p">)</span>
+</span><span data-line="100">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">text_lengths</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"word_lengths"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
+</span><span data-line="101">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"word_lengths"</span><span class="p">]</span> <span class="o">=</span> <span class="n">text_lengths</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
 </span><span data-line="102">
-</span><span data-line="103"><span class="sd">        Args:</span>
-</span><span data-line="104"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
-</span><span data-line="105"><span class="sd">            raw_batch: Raw batch containing optional fields.</span>
-</span><span data-line="106"><span class="sd">        """</span>
-</span><span data-line="107">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_tokens</span><span class="p">:</span>
-</span><span data-line="108">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"tokens"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tokens"</span><span class="p">)</span>
-</span><span data-line="109">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_id_to_classes</span><span class="p">:</span>
-</span><span data-line="110">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"id_to_classes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id_to_classes"</span><span class="p">)</span>
-</span><span data-line="111">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_entities</span><span class="p">:</span>
-</span><span data-line="112">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"entities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"entities"</span><span class="p">)</span>
+</span><span data-line="103">        <span class="n">input_ids</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_ids"</span><span class="p">)</span>
+</span><span data-line="104">        <span class="k">if</span> <span class="p">(</span>
+</span><span data-line="105">            <span class="n">class_token_index</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span data-line="106">            <span class="ow">and</span> <span class="s2">"max_num_classes"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">model_input</span>
+</span><span data-line="107">            <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_ids</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span>
+</span><span data-line="108">            <span class="ow">and</span> <span class="ow">not</span> <span class="n">input_ids</span><span class="o">.</span><span class="n">is_cuda</span>
+</span><span data-line="109">            <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">attention_mask</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span>
+</span><span data-line="110">        <span class="p">):</span>
+</span><span data-line="111">            <span class="n">class_counts</span> <span class="o">=</span> <span class="p">(</span><span class="n">input_ids</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="n">class_token_index</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">attention_mask</span><span class="o">.</span><span class="n">gt</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="112">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"max_num_classes"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">class_counts</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">())</span> <span class="k">if</span> <span class="n">class_counts</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">0</span>
 </span><span data-line="113">
-</span><span data-line="114">    <span class="nd">@staticmethod</span>
-</span><span data-line="115">    <span class="k">def</span><span class="w"> </span><span class="nf">_filter_none_values</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="116"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="117"><span class="sd">        Remove entries with None values from dictionary.</span>
-</span><span data-line="118">
-</span><span data-line="119"><span class="sd">        Args:</span>
-</span><span data-line="120"><span class="sd">            data: Dictionary potentially containing None values.</span>
-</span><span data-line="121">
-</span><span data-line="122"><span class="sd">        Returns:</span>
-</span><span data-line="123"><span class="sd">            Dictionary with all None values filtered out.</span>
-</span><span data-line="124"><span class="sd">        """</span>
-</span><span data-line="125">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
-</span><span data-line="126">
-</span><span data-line="127">    <span class="nd">@staticmethod</span>
-</span><span data-line="128">    <span class="k">def</span><span class="w"> </span><span class="nf">_get_id_to_classes_for_sample</span><span class="p">(</span>
-</span><span data-line="129">        <span class="n">id_to_classes</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]],</span> <span class="n">sample_idx</span><span class="p">:</span> <span class="nb">int</span>
-</span><span data-line="130">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="114">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_conditional_returns</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="115"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="116"><span class="sd">        Add optional fields to model input based on collator configuration.</span>
+</span><span data-line="117">
+</span><span data-line="118"><span class="sd">        Args:</span>
+</span><span data-line="119"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
+</span><span data-line="120"><span class="sd">            raw_batch: Raw batch containing optional fields.</span>
+</span><span data-line="121"><span class="sd">        """</span>
+</span><span data-line="122">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_tokens</span><span class="p">:</span>
+</span><span data-line="123">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"tokens"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tokens"</span><span class="p">)</span>
+</span><span data-line="124">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_id_to_classes</span><span class="p">:</span>
+</span><span data-line="125">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"id_to_classes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id_to_classes"</span><span class="p">)</span>
+</span><span data-line="126">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_entities</span><span class="p">:</span>
+</span><span data-line="127">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"entities"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"entities"</span><span class="p">)</span>
+</span><span data-line="128">
+</span><span data-line="129">    <span class="nd">@staticmethod</span>
+</span><span data-line="130">    <span class="k">def</span><span class="w"> </span><span class="nf">_filter_none_values</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 </span><span data-line="131"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="132"><span class="sd">        Get id_to_classes mapping for a specific sample.</span>
+</span><span data-line="132"><span class="sd">        Remove entries with None values from dictionary.</span>
 </span><span data-line="133">
 </span><span data-line="134"><span class="sd">        Args:</span>
-</span><span data-line="135"><span class="sd">            id_to_classes: Either a single mapping shared across all samples</span>
-</span><span data-line="136"><span class="sd">                or per-sample mappings.</span>
-</span><span data-line="137"><span class="sd">            sample_idx: Index of the sample in the batch.</span>
-</span><span data-line="138">
-</span><span data-line="139"><span class="sd">        Returns:</span>
-</span><span data-line="140"><span class="sd">            Mapping from class IDs to class names for this sample.</span>
-</span><span data-line="141"><span class="sd">        """</span>
-</span><span data-line="142">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">id_to_classes</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span data-line="143">            <span class="k">return</span> <span class="n">id_to_classes</span><span class="p">[</span><span class="n">sample_idx</span><span class="p">]</span>
-</span><span data-line="144">        <span class="k">return</span> <span class="n">id_to_classes</span>
-</span><span data-line="145">
-</span><span data-line="146">    <span class="nd">@abstractmethod</span>
-</span><span data-line="147">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="148"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="149"><span class="sd">        Main collation method to be implemented by subclasses.</span>
-</span><span data-line="150">
-</span><span data-line="151"><span class="sd">        Args:</span>
-</span><span data-line="152"><span class="sd">            input_x: List of raw input examples.</span>
-</span><span data-line="153"><span class="sd">            **kwargs: Additional collation arguments.</span>
-</span><span data-line="154">
-</span><span data-line="155"><span class="sd">        Returns:</span>
-</span><span data-line="156"><span class="sd">            Collated and processed batch ready for model input.</span>
-</span><span data-line="157"><span class="sd">        """</span>
-</span><span data-line="158">        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Subclasses must implement __call__ method"</span><span class="p">)</span></div>
-
-</span><span data-line="159">
+</span><span data-line="135"><span class="sd">            data: Dictionary potentially containing None values.</span>
+</span><span data-line="136">
+</span><span data-line="137"><span class="sd">        Returns:</span>
+</span><span data-line="138"><span class="sd">            Dictionary with all None values filtered out.</span>
+</span><span data-line="139"><span class="sd">        """</span>
+</span><span data-line="140">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+</span><span data-line="141">
+</span><span data-line="142">    <span class="nd">@staticmethod</span>
+</span><span data-line="143">    <span class="k">def</span><span class="w"> </span><span class="nf">_get_id_to_classes_for_sample</span><span class="p">(</span>
+</span><span data-line="144">        <span class="n">id_to_classes</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]],</span> <span class="n">sample_idx</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="145">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="146"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="147"><span class="sd">        Get id_to_classes mapping for a specific sample.</span>
+</span><span data-line="148">
+</span><span data-line="149"><span class="sd">        Args:</span>
+</span><span data-line="150"><span class="sd">            id_to_classes: Either a single mapping shared across all samples</span>
+</span><span data-line="151"><span class="sd">                or per-sample mappings.</span>
+</span><span data-line="152"><span class="sd">            sample_idx: Index of the sample in the batch.</span>
+</span><span data-line="153">
+</span><span data-line="154"><span class="sd">        Returns:</span>
+</span><span data-line="155"><span class="sd">            Mapping from class IDs to class names for this sample.</span>
+</span><span data-line="156"><span class="sd">        """</span>
+</span><span data-line="157">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">id_to_classes</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="158">            <span class="k">return</span> <span class="n">id_to_classes</span><span class="p">[</span><span class="n">sample_idx</span><span class="p">]</span>
+</span><span data-line="159">        <span class="k">return</span> <span class="n">id_to_classes</span>
 </span><span data-line="160">
+</span><span data-line="161">    <span class="nd">@abstractmethod</span>
+</span><span data-line="162">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="163"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="164"><span class="sd">        Main collation method to be implemented by subclasses.</span>
+</span><span data-line="165">
+</span><span data-line="166"><span class="sd">        Args:</span>
+</span><span data-line="167"><span class="sd">            input_x: List of raw input examples.</span>
+</span><span data-line="168"><span class="sd">            **kwargs: Additional collation arguments.</span>
+</span><span data-line="169">
+</span><span data-line="170"><span class="sd">        Returns:</span>
+</span><span data-line="171"><span class="sd">            Collated and processed batch ready for model input.</span>
+</span><span data-line="172"><span class="sd">        """</span>
+</span><span data-line="173">        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Subclasses must implement __call__ method"</span><span class="p">)</span></div>
+
+</span><span data-line="174">
+</span><span data-line="175">
 <div class="viewcode-block" id="BaseSpanCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.BaseSpanCollator">[docs]</a>
-</span><span data-line="161"><span class="k">class</span><span class="w"> </span><span class="nc">BaseSpanCollator</span><span class="p">(</span><span class="n">BaseDataCollator</span><span class="p">):</span>
-</span><span data-line="162"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="163"><span class="sd">    Base collator for span-based processors.</span>
-</span><span data-line="164">
-</span><span data-line="165"><span class="sd">    Provides common logic for handling span indices, span masks, and span labels.</span>
-</span><span data-line="166"><span class="sd">    Used by all span-level NER/RE models.</span>
-</span><span data-line="167"><span class="sd">    """</span>
-</span><span data-line="168">
-</span><span data-line="169">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_span_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="170"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="171"><span class="sd">        Add span-specific fields to model input.</span>
-</span><span data-line="172">
-</span><span data-line="173"><span class="sd">        Args:</span>
-</span><span data-line="174"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
-</span><span data-line="175"><span class="sd">            raw_batch: Raw batch containing span-related fields.</span>
-</span><span data-line="176"><span class="sd">        """</span>
-</span><span data-line="177">        <span class="n">model_input</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-</span><span data-line="178">            <span class="p">{</span>
-</span><span data-line="179">                <span class="s2">"span_idx"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"span_idx"</span><span class="p">),</span>
-</span><span data-line="180">                <span class="s2">"span_mask"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"span_mask"</span><span class="p">),</span>
-</span><span data-line="181">                <span class="s2">"text_lengths"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_length"</span><span class="p">),</span>
-</span><span data-line="182">            <span class="p">}</span>
-</span><span data-line="183">        <span class="p">)</span></div>
+</span><span data-line="176"><span class="k">class</span><span class="w"> </span><span class="nc">BaseSpanCollator</span><span class="p">(</span><span class="n">BaseDataCollator</span><span class="p">):</span>
+</span><span data-line="177"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="178"><span class="sd">    Base collator for span-based processors.</span>
+</span><span data-line="179">
+</span><span data-line="180"><span class="sd">    Provides common logic for handling span indices, span masks, and span labels.</span>
+</span><span data-line="181"><span class="sd">    Used by all span-level NER/RE models.</span>
+</span><span data-line="182"><span class="sd">    """</span>
+</span><span data-line="183">
+</span><span data-line="184">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_span_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="185"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="186"><span class="sd">        Add span-specific fields to model input.</span>
+</span><span data-line="187">
+</span><span data-line="188"><span class="sd">        Args:</span>
+</span><span data-line="189"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
+</span><span data-line="190"><span class="sd">            raw_batch: Raw batch containing span-related fields.</span>
+</span><span data-line="191"><span class="sd">        """</span>
+</span><span data-line="192">        <span class="n">model_input</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+</span><span data-line="193">            <span class="p">{</span>
+</span><span data-line="194">                <span class="s2">"span_idx"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"span_idx"</span><span class="p">),</span>
+</span><span data-line="195">                <span class="s2">"span_mask"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"span_mask"</span><span class="p">),</span>
+</span><span data-line="196">                <span class="s2">"text_lengths"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_length"</span><span class="p">),</span>
+</span><span data-line="197">            <span class="p">}</span>
+</span><span data-line="198">        <span class="p">)</span></div>
 
-</span><span data-line="184">
-</span><span data-line="185">
+</span><span data-line="199">
+</span><span data-line="200">
 <div class="viewcode-block" id="BaseTokenCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.BaseTokenCollator">[docs]</a>
-</span><span data-line="186"><span class="k">class</span><span class="w"> </span><span class="nc">BaseTokenCollator</span><span class="p">(</span><span class="n">BaseDataCollator</span><span class="p">):</span>
-</span><span data-line="187"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="188"><span class="sd">    Base collator for token-based processors.</span>
-</span><span data-line="189">
-</span><span data-line="190"><span class="sd">    Provides common logic for handling token-level annotations and entity IDs.</span>
-</span><span data-line="191"><span class="sd">    Used by all token-level NER models.</span>
-</span><span data-line="192"><span class="sd">    """</span>
-</span><span data-line="193">
-</span><span data-line="194">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_token_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="195"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="196"><span class="sd">        Add token-specific fields to model input.</span>
-</span><span data-line="197">
-</span><span data-line="198"><span class="sd">        Args:</span>
-</span><span data-line="199"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
-</span><span data-line="200"><span class="sd">            raw_batch: Raw batch containing token-related fields.</span>
-</span><span data-line="201"><span class="sd">        """</span>
-</span><span data-line="202">        <span class="n">model_input</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">"text_lengths"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_length"</span><span class="p">),</span> <span class="s2">"entities_id"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"entities_id"</span><span class="p">)})</span></div>
-
-</span><span data-line="203">
+</span><span data-line="201"><span class="k">class</span><span class="w"> </span><span class="nc">BaseTokenCollator</span><span class="p">(</span><span class="n">BaseDataCollator</span><span class="p">):</span>
+</span><span data-line="202"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="203"><span class="sd">    Base collator for token-based processors.</span>
 </span><span data-line="204">
+</span><span data-line="205"><span class="sd">    Provides common logic for handling token-level annotations and entity IDs.</span>
+</span><span data-line="206"><span class="sd">    Used by all token-level NER models.</span>
+</span><span data-line="207"><span class="sd">    """</span>
+</span><span data-line="208">
+</span><span data-line="209">    <span class="k">def</span><span class="w"> </span><span class="nf">_add_token_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model_input</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">raw_batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="210"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="211"><span class="sd">        Add token-specific fields to model input.</span>
+</span><span data-line="212">
+</span><span data-line="213"><span class="sd">        Args:</span>
+</span><span data-line="214"><span class="sd">            model_input: Model input dictionary to update in-place.</span>
+</span><span data-line="215"><span class="sd">            raw_batch: Raw batch containing token-related fields.</span>
+</span><span data-line="216"><span class="sd">        """</span>
+</span><span data-line="217">        <span class="n">model_input</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">"text_lengths"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"seq_length"</span><span class="p">),</span> <span class="s2">"entities_id"</span><span class="p">:</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"entities_id"</span><span class="p">)})</span></div>
+
+</span><span data-line="218">
+</span><span data-line="219">
 <div class="viewcode-block" id="SpanDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.SpanDataCollator">[docs]</a>
-</span><span data-line="205"><span class="k">class</span><span class="w"> </span><span class="nc">SpanDataCollator</span><span class="p">(</span><span class="n">BaseSpanCollator</span><span class="p">):</span>
-</span><span data-line="206"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="207"><span class="sd">    Unified data collator for all span-based processors.</span>
-</span><span data-line="208">
-</span><span data-line="209"><span class="sd">    Handles span-based NER with various architectures:</span>
-</span><span data-line="210"><span class="sd">    - UniEncoder: Single encoder with span classification</span>
-</span><span data-line="211"><span class="sd">    - BiEncoder: Separate encoders for text and entity types</span>
-</span><span data-line="212"><span class="sd">    - EncoderDecoder: Generative entity typing with decoder</span>
-</span><span data-line="213">
-</span><span data-line="214"><span class="sd">    Automatically adapts behavior based on processor type.</span>
-</span><span data-line="215">
-</span><span data-line="216"><span class="sd">    Required Processors: UniEncoderSpanProcessor, BiEncoderSpanProcessor,</span>
-</span><span data-line="217"><span class="sd">                         or UniEncoderSpanDecoderProcessor</span>
-</span><span data-line="218"><span class="sd">    """</span>
-</span><span data-line="219">
+</span><span data-line="220"><span class="k">class</span><span class="w"> </span><span class="nc">SpanDataCollator</span><span class="p">(</span><span class="n">BaseSpanCollator</span><span class="p">):</span>
+</span><span data-line="221"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="222"><span class="sd">    Unified data collator for all span-based processors.</span>
+</span><span data-line="223">
+</span><span data-line="224"><span class="sd">    Handles span-based NER with various architectures:</span>
+</span><span data-line="225"><span class="sd">    - UniEncoder: Single encoder with span classification</span>
+</span><span data-line="226"><span class="sd">    - BiEncoder: Separate encoders for text and entity types</span>
+</span><span data-line="227"><span class="sd">    - EncoderDecoder: Generative entity typing with decoder</span>
+</span><span data-line="228">
+</span><span data-line="229"><span class="sd">    Automatically adapts behavior based on processor type.</span>
+</span><span data-line="230">
+</span><span data-line="231"><span class="sd">    Required Processors: UniEncoderSpanProcessor, BiEncoderSpanProcessor,</span>
+</span><span data-line="232"><span class="sd">                         or UniEncoderSpanDecoderProcessor</span>
+</span><span data-line="233"><span class="sd">    """</span>
+</span><span data-line="234">
 <div class="viewcode-block" id="SpanDataCollator.__init__">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.SpanDataCollator.__init__">[docs]</a>
-</span><span data-line="220">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="221">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="222">        <span class="n">config</span><span class="p">,</span>
-</span><span data-line="223">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">UniEncoderSpanProcessor</span>
-</span><span data-line="224">        <span class="o">|</span> <span class="n">BiEncoderSpanProcessor</span>
-</span><span data-line="225">        <span class="o">|</span> <span class="n">UniEncoderSpanDecoderProcessor</span>
-</span><span data-line="226">        <span class="o">|</span> <span class="n">StreamingSpanProcessor</span>
-</span><span data-line="227">        <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="228">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="229">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="230">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="231">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="232">        <span class="n">prepare_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="233">    <span class="p">):</span>
-</span><span data-line="234"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="235"><span class="sd">        Initialize unified span collator.</span>
-</span><span data-line="236">
-</span><span data-line="237"><span class="sd">        Args:</span>
-</span><span data-line="238"><span class="sd">            config: Configuration object.</span>
-</span><span data-line="239"><span class="sd">            data_processor: Span processor instance (Uni/Bi/EncoderDecoder).</span>
-</span><span data-line="240"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
-</span><span data-line="241"><span class="sd">            return_id_to_classes: Whether to return class mappings.</span>
-</span><span data-line="242"><span class="sd">            return_entities: Whether to return entity annotations.</span>
-</span><span data-line="243"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
-</span><span data-line="244"><span class="sd">            prepare_entities: Whether to encode entity types (BiEncoder only).</span>
-</span><span data-line="245"><span class="sd">        """</span>
-</span><span data-line="246">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
-</span><span data-line="247">        <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span> <span class="o">=</span> <span class="n">prepare_entities</span></div>
+</span><span data-line="235">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="236">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="237">        <span class="n">config</span><span class="p">,</span>
+</span><span data-line="238">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">UniEncoderSpanProcessor</span>
+</span><span data-line="239">        <span class="o">|</span> <span class="n">BiEncoderSpanProcessor</span>
+</span><span data-line="240">        <span class="o">|</span> <span class="n">UniEncoderSpanDecoderProcessor</span>
+</span><span data-line="241">        <span class="o">|</span> <span class="n">StreamingSpanProcessor</span>
+</span><span data-line="242">        <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="243">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="244">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="245">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="246">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="247">        <span class="n">prepare_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="248">    <span class="p">):</span>
+</span><span data-line="249"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="250"><span class="sd">        Initialize unified span collator.</span>
+</span><span data-line="251">
+</span><span data-line="252"><span class="sd">        Args:</span>
+</span><span data-line="253"><span class="sd">            config: Configuration object.</span>
+</span><span data-line="254"><span class="sd">            data_processor: Span processor instance (Uni/Bi/EncoderDecoder).</span>
+</span><span data-line="255"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
+</span><span data-line="256"><span class="sd">            return_id_to_classes: Whether to return class mappings.</span>
+</span><span data-line="257"><span class="sd">            return_entities: Whether to return entity annotations.</span>
+</span><span data-line="258"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
+</span><span data-line="259"><span class="sd">            prepare_entities: Whether to encode entity types (BiEncoder only).</span>
+</span><span data-line="260"><span class="sd">        """</span>
+</span><span data-line="261">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
+</span><span data-line="262">        <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span> <span class="o">=</span> <span class="n">prepare_entities</span></div>
 
-</span><span data-line="248">
-</span><span data-line="249">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span data-line="250">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-</span><span data-line="251">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="252"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="253"><span class="sd">        Collate batch for span-based model.</span>
-</span><span data-line="254">
-</span><span data-line="255"><span class="sd">        Args:</span>
-</span><span data-line="256"><span class="sd">            input_x: List of input examples with 'tokenized_text' and 'ner' fields.</span>
-</span><span data-line="257"><span class="sd">            entity_types: Optional entity type specifications.</span>
-</span><span data-line="258"><span class="sd">            **kwargs: Additional arguments for collation.</span>
-</span><span data-line="259">
-</span><span data-line="260"><span class="sd">        Returns:</span>
-</span><span data-line="261"><span class="sd">            Model-ready batch dictionary adapted to processor type.</span>
-</span><span data-line="262"><span class="sd">        """</span>
-</span><span data-line="263">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span><span class="n">input_x</span><span class="p">,</span> <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="264">
-</span><span data-line="265">        <span class="c1"># Build collate_fn kwargs based on processor type</span>
-</span><span data-line="266">        <span class="n">collate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"prepare_labels"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">}</span>
-</span><span data-line="267">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">BiEncoderSpanProcessor</span><span class="p">):</span>
-</span><span data-line="268">            <span class="n">collate_kwargs</span><span class="p">[</span><span class="s2">"prepare_entities"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span>
+</span><span data-line="263">
+</span><span data-line="264">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span data-line="265">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+</span><span data-line="266">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="267"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="268"><span class="sd">        Collate batch for span-based model.</span>
 </span><span data-line="269">
-</span><span data-line="270">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span><span class="n">raw_batch</span><span class="p">,</span> <span class="o">**</span><span class="n">collate_kwargs</span><span class="p">)</span>
-</span><span data-line="271">
-</span><span data-line="272">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_span_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="273">
-</span><span data-line="274">        <span class="c1"># Add decoder-specific fields for EncoderDecoder models</span>
-</span><span data-line="275">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">UniEncoderSpanDecoderProcessor</span><span class="p">):</span>
-</span><span data-line="276">            <span class="n">decoder_fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"decoder_labels_ids"</span><span class="p">,</span> <span class="s2">"decoder_labels_mask"</span><span class="p">,</span> <span class="s2">"decoder_labels"</span><span class="p">]</span>
-</span><span data-line="277">            <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">decoder_fields</span><span class="p">:</span>
-</span><span data-line="278">                <span class="k">if</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
-</span><span data-line="279">                    <span class="n">model_input</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
-</span><span data-line="280">
-</span><span data-line="281">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="282">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span>
-</span><span data-line="283">
-</span><span data-line="284">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span></div>
-
-</span><span data-line="285">
+</span><span data-line="270"><span class="sd">        Args:</span>
+</span><span data-line="271"><span class="sd">            input_x: List of input examples with 'tokenized_text' and 'ner' fields.</span>
+</span><span data-line="272"><span class="sd">            entity_types: Optional entity type specifications.</span>
+</span><span data-line="273"><span class="sd">            **kwargs: Additional arguments for collation.</span>
+</span><span data-line="274">
+</span><span data-line="275"><span class="sd">        Returns:</span>
+</span><span data-line="276"><span class="sd">            Model-ready batch dictionary adapted to processor type.</span>
+</span><span data-line="277"><span class="sd">        """</span>
+</span><span data-line="278">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span><span class="n">input_x</span><span class="p">,</span> <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="279">
+</span><span data-line="280">        <span class="c1"># Build collate_fn kwargs based on processor type</span>
+</span><span data-line="281">        <span class="n">collate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"prepare_labels"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">}</span>
+</span><span data-line="282">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">BiEncoderSpanProcessor</span><span class="p">):</span>
+</span><span data-line="283">            <span class="n">collate_kwargs</span><span class="p">[</span><span class="s2">"prepare_entities"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span>
+</span><span data-line="284">
+</span><span data-line="285">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span><span class="n">raw_batch</span><span class="p">,</span> <span class="o">**</span><span class="n">collate_kwargs</span><span class="p">)</span>
 </span><span data-line="286">
+</span><span data-line="287">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_span_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
+</span><span data-line="288">
+</span><span data-line="289">        <span class="c1"># Add decoder-specific fields for EncoderDecoder models</span>
+</span><span data-line="290">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">UniEncoderSpanDecoderProcessor</span><span class="p">):</span>
+</span><span data-line="291">            <span class="n">decoder_fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"decoder_labels_ids"</span><span class="p">,</span> <span class="s2">"decoder_labels_mask"</span><span class="p">,</span> <span class="s2">"decoder_labels"</span><span class="p">]</span>
+</span><span data-line="292">            <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">decoder_fields</span><span class="p">:</span>
+</span><span data-line="293">                <span class="k">if</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">model_input</span><span class="p">:</span>
+</span><span data-line="294">                    <span class="n">model_input</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="n">model_input</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
+</span><span data-line="295">
+</span><span data-line="296">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
+</span><span data-line="297">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">"class_token_index"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+</span><span data-line="298">
+</span><span data-line="299">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span></div>
+
+</span><span data-line="300">
+</span><span data-line="301">
 <div class="viewcode-block" id="TokenDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.TokenDataCollator">[docs]</a>
-</span><span data-line="287"><span class="k">class</span><span class="w"> </span><span class="nc">TokenDataCollator</span><span class="p">(</span><span class="n">BaseTokenCollator</span><span class="p">):</span>
-</span><span data-line="288"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="289"><span class="sd">    Unified data collator for all token-based processors.</span>
-</span><span data-line="290">
-</span><span data-line="291"><span class="sd">    Handles token-level NER with various architectures:</span>
-</span><span data-line="292"><span class="sd">    - UniEncoder: Single encoder with BIO/BIOES tagging</span>
-</span><span data-line="293"><span class="sd">    - BiEncoder: Separate encoders for text and entity types</span>
-</span><span data-line="294">
-</span><span data-line="295"><span class="sd">    Automatically adapts behavior based on processor type.</span>
-</span><span data-line="296">
-</span><span data-line="297"><span class="sd">    Required Processors: UniEncoderTokenProcessor or BiEncoderTokenProcessor</span>
-</span><span data-line="298"><span class="sd">    """</span>
-</span><span data-line="299">
+</span><span data-line="302"><span class="k">class</span><span class="w"> </span><span class="nc">TokenDataCollator</span><span class="p">(</span><span class="n">BaseTokenCollator</span><span class="p">):</span>
+</span><span data-line="303"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="304"><span class="sd">    Unified data collator for all token-based processors.</span>
+</span><span data-line="305">
+</span><span data-line="306"><span class="sd">    Handles token-level NER with various architectures:</span>
+</span><span data-line="307"><span class="sd">    - UniEncoder: Single encoder with BIO/BIOES tagging</span>
+</span><span data-line="308"><span class="sd">    - BiEncoder: Separate encoders for text and entity types</span>
+</span><span data-line="309">
+</span><span data-line="310"><span class="sd">    Automatically adapts behavior based on processor type.</span>
+</span><span data-line="311">
+</span><span data-line="312"><span class="sd">    Required Processors: UniEncoderTokenProcessor or BiEncoderTokenProcessor</span>
+</span><span data-line="313"><span class="sd">    """</span>
+</span><span data-line="314">
 <div class="viewcode-block" id="TokenDataCollator.__init__">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.TokenDataCollator.__init__">[docs]</a>
-</span><span data-line="300">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="301">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="302">        <span class="n">config</span><span class="p">,</span>
-</span><span data-line="303">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">UniEncoderTokenProcessor</span> <span class="o">|</span> <span class="n">BiEncoderTokenProcessor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="304">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="305">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="306">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="307">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="308">        <span class="n">prepare_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="309">    <span class="p">):</span>
-</span><span data-line="310"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="311"><span class="sd">        Initialize unified token collator.</span>
-</span><span data-line="312">
-</span><span data-line="313"><span class="sd">        Args:</span>
-</span><span data-line="314"><span class="sd">            config: Configuration object.</span>
-</span><span data-line="315"><span class="sd">            data_processor: Token processor instance (Uni/Bi).</span>
-</span><span data-line="316"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
-</span><span data-line="317"><span class="sd">            return_id_to_classes: Whether to return class mappings.</span>
-</span><span data-line="318"><span class="sd">            return_entities: Whether to return entity annotations.</span>
-</span><span data-line="319"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
-</span><span data-line="320"><span class="sd">            prepare_entities: Whether to encode entity types (BiEncoder only).</span>
-</span><span data-line="321"><span class="sd">        """</span>
-</span><span data-line="322">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
-</span><span data-line="323">        <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span> <span class="o">=</span> <span class="n">prepare_entities</span></div>
+</span><span data-line="315">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="316">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="317">        <span class="n">config</span><span class="p">,</span>
+</span><span data-line="318">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">UniEncoderTokenProcessor</span> <span class="o">|</span> <span class="n">BiEncoderTokenProcessor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="319">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="320">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="321">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="322">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="323">        <span class="n">prepare_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="324">    <span class="p">):</span>
+</span><span data-line="325"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="326"><span class="sd">        Initialize unified token collator.</span>
+</span><span data-line="327">
+</span><span data-line="328"><span class="sd">        Args:</span>
+</span><span data-line="329"><span class="sd">            config: Configuration object.</span>
+</span><span data-line="330"><span class="sd">            data_processor: Token processor instance (Uni/Bi).</span>
+</span><span data-line="331"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
+</span><span data-line="332"><span class="sd">            return_id_to_classes: Whether to return class mappings.</span>
+</span><span data-line="333"><span class="sd">            return_entities: Whether to return entity annotations.</span>
+</span><span data-line="334"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
+</span><span data-line="335"><span class="sd">            prepare_entities: Whether to encode entity types (BiEncoder only).</span>
+</span><span data-line="336"><span class="sd">        """</span>
+</span><span data-line="337">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
+</span><span data-line="338">        <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span> <span class="o">=</span> <span class="n">prepare_entities</span></div>
 
-</span><span data-line="324">
-</span><span data-line="325">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span data-line="326">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-</span><span data-line="327">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="328"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="329"><span class="sd">        Collate batch for token-based model.</span>
-</span><span data-line="330">
-</span><span data-line="331"><span class="sd">        Args:</span>
-</span><span data-line="332"><span class="sd">            input_x: List of input examples with 'tokenized_text' and 'ner' fields.</span>
-</span><span data-line="333"><span class="sd">            entity_types: Optional entity type specifications.</span>
-</span><span data-line="334"><span class="sd">            **kwargs: Additional arguments for collation.</span>
-</span><span data-line="335">
-</span><span data-line="336"><span class="sd">        Returns:</span>
-</span><span data-line="337"><span class="sd">            Model-ready batch with token-level labels adapted to processor type.</span>
-</span><span data-line="338"><span class="sd">        """</span>
-</span><span data-line="339">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span><span class="n">input_x</span><span class="p">,</span> <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="340">
-</span><span data-line="341">        <span class="c1"># Build collate_fn kwargs based on processor type</span>
-</span><span data-line="342">        <span class="n">collate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"prepare_labels"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">}</span>
-</span><span data-line="343">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">BiEncoderTokenProcessor</span><span class="p">):</span>
-</span><span data-line="344">            <span class="n">collate_kwargs</span><span class="p">[</span><span class="s2">"prepare_entities"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span>
+</span><span data-line="339">
+</span><span data-line="340">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span data-line="341">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+</span><span data-line="342">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="343"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="344"><span class="sd">        Collate batch for token-based model.</span>
 </span><span data-line="345">
-</span><span data-line="346">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span><span class="n">raw_batch</span><span class="p">,</span> <span class="o">**</span><span class="n">collate_kwargs</span><span class="p">)</span>
-</span><span data-line="347">
-</span><span data-line="348">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_token_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="349">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="350">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span>
-</span><span data-line="351">
-</span><span data-line="352">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span></div>
+</span><span data-line="346"><span class="sd">        Args:</span>
+</span><span data-line="347"><span class="sd">            input_x: List of input examples with 'tokenized_text' and 'ner' fields.</span>
+</span><span data-line="348"><span class="sd">            entity_types: Optional entity type specifications.</span>
+</span><span data-line="349"><span class="sd">            **kwargs: Additional arguments for collation.</span>
+</span><span data-line="350">
+</span><span data-line="351"><span class="sd">        Returns:</span>
+</span><span data-line="352"><span class="sd">            Model-ready batch with token-level labels adapted to processor type.</span>
+</span><span data-line="353"><span class="sd">        """</span>
+</span><span data-line="354">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span><span class="n">input_x</span><span class="p">,</span> <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="355">
+</span><span data-line="356">        <span class="c1"># Build collate_fn kwargs based on processor type</span>
+</span><span data-line="357">        <span class="n">collate_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"prepare_labels"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">}</span>
+</span><span data-line="358">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">,</span> <span class="n">BiEncoderTokenProcessor</span><span class="p">):</span>
+</span><span data-line="359">            <span class="n">collate_kwargs</span><span class="p">[</span><span class="s2">"prepare_entities"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prepare_entities</span>
+</span><span data-line="360">
+</span><span data-line="361">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span><span class="n">raw_batch</span><span class="p">,</span> <span class="o">**</span><span class="n">collate_kwargs</span><span class="p">)</span>
+</span><span data-line="362">
+</span><span data-line="363">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_token_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
+</span><span data-line="364">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
+</span><span data-line="365">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">"class_token_index"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+</span><span data-line="366">
+</span><span data-line="367">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span></div>
 
-</span><span data-line="353">
-</span><span data-line="354">
+</span><span data-line="368">
+</span><span data-line="369">
 <div class="viewcode-block" id="RelationExtractionSpanDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.RelationExtractionSpanDataCollator">[docs]</a>
-</span><span data-line="355"><span class="k">class</span><span class="w"> </span><span class="nc">RelationExtractionSpanDataCollator</span><span class="p">(</span><span class="n">BaseSpanCollator</span><span class="p">):</span>
-</span><span data-line="356"><span class="w">    </span><span class="sd">"""Data collator for RelationExtractionSpanProcessor.</span>
-</span><span data-line="357">
-</span><span data-line="358"><span class="sd">    Handles joint entity and relation extraction at span level.</span>
-</span><span data-line="359"><span class="sd">    Produces both entity labels and relation adjacency matrices.</span>
-</span><span data-line="360">
-</span><span data-line="361"><span class="sd">    This collator is kept separate due to its unique handling of:</span>
-</span><span data-line="362"><span class="sd">    - Relation adjacency matrices</span>
-</span><span data-line="363"><span class="sd">    - Dual classification (entities + relations)</span>
-</span><span data-line="364"><span class="sd">    - Relation-specific configuration</span>
-</span><span data-line="365">
-</span><span data-line="366"><span class="sd">    Required Processor: RelationExtractionSpanProcessor</span>
-</span><span data-line="367"><span class="sd">    """</span>
-</span><span data-line="368">
+</span><span data-line="370"><span class="k">class</span><span class="w"> </span><span class="nc">RelationExtractionSpanDataCollator</span><span class="p">(</span><span class="n">BaseSpanCollator</span><span class="p">):</span>
+</span><span data-line="371"><span class="w">    </span><span class="sd">"""Data collator for RelationExtractionSpanProcessor.</span>
+</span><span data-line="372">
+</span><span data-line="373"><span class="sd">    Handles joint entity and relation extraction at span level.</span>
+</span><span data-line="374"><span class="sd">    Produces both entity labels and relation adjacency matrices.</span>
+</span><span data-line="375">
+</span><span data-line="376"><span class="sd">    This collator is kept separate due to its unique handling of:</span>
+</span><span data-line="377"><span class="sd">    - Relation adjacency matrices</span>
+</span><span data-line="378"><span class="sd">    - Dual classification (entities + relations)</span>
+</span><span data-line="379"><span class="sd">    - Relation-specific configuration</span>
+</span><span data-line="380">
+</span><span data-line="381"><span class="sd">    Required Processor: RelationExtractionSpanProcessor</span>
+</span><span data-line="382"><span class="sd">    """</span>
+</span><span data-line="383">
 <div class="viewcode-block" id="RelationExtractionSpanDataCollator.__init__">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.RelationExtractionSpanDataCollator.__init__">[docs]</a>
-</span><span data-line="369">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="370">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="371">        <span class="n">config</span><span class="p">,</span>
-</span><span data-line="372">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">RelationExtractionSpanProcessor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="373">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="374">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="375">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="376">        <span class="n">return_rel_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="377">        <span class="n">return_relations</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="378">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="379">    <span class="p">):</span>
-</span><span data-line="380"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="381"><span class="sd">        Initialize RelationExtraction span collator.</span>
-</span><span data-line="382">
-</span><span data-line="383"><span class="sd">        Args:</span>
-</span><span data-line="384"><span class="sd">            config: Configuration object.</span>
-</span><span data-line="385"><span class="sd">            data_processor: RelationExtractionSpanProcessor instance.</span>
-</span><span data-line="386"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
-</span><span data-line="387"><span class="sd">            return_id_to_classes: Whether to return entity class mappings.</span>
-</span><span data-line="388"><span class="sd">            return_entities: Whether to return entity annotations.</span>
-</span><span data-line="389"><span class="sd">            return_rel_id_to_classes: Whether to return relation class mappings.</span>
-</span><span data-line="390"><span class="sd">            return_relations: Whether to return relation annotations.</span>
-</span><span data-line="391"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
-</span><span data-line="392"><span class="sd">        """</span>
-</span><span data-line="393">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
-</span><span data-line="394">        <span class="bp">self</span><span class="o">.</span><span class="n">return_rel_id_to_classes</span> <span class="o">=</span> <span class="n">return_rel_id_to_classes</span>
-</span><span data-line="395">        <span class="bp">self</span><span class="o">.</span><span class="n">return_relations</span> <span class="o">=</span> <span class="n">return_relations</span></div>
+</span><span data-line="384">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="385">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="386">        <span class="n">config</span><span class="p">,</span>
+</span><span data-line="387">        <span class="n">data_processor</span><span class="p">:</span> <span class="n">RelationExtractionSpanProcessor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="388">        <span class="n">return_tokens</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="389">        <span class="n">return_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="390">        <span class="n">return_entities</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="391">        <span class="n">return_rel_id_to_classes</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="392">        <span class="n">return_relations</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="393">        <span class="n">prepare_labels</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="394">    <span class="p">):</span>
+</span><span data-line="395"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="396"><span class="sd">        Initialize RelationExtraction span collator.</span>
+</span><span data-line="397">
+</span><span data-line="398"><span class="sd">        Args:</span>
+</span><span data-line="399"><span class="sd">            config: Configuration object.</span>
+</span><span data-line="400"><span class="sd">            data_processor: RelationExtractionSpanProcessor instance.</span>
+</span><span data-line="401"><span class="sd">            return_tokens: Whether to return tokenized text.</span>
+</span><span data-line="402"><span class="sd">            return_id_to_classes: Whether to return entity class mappings.</span>
+</span><span data-line="403"><span class="sd">            return_entities: Whether to return entity annotations.</span>
+</span><span data-line="404"><span class="sd">            return_rel_id_to_classes: Whether to return relation class mappings.</span>
+</span><span data-line="405"><span class="sd">            return_relations: Whether to return relation annotations.</span>
+</span><span data-line="406"><span class="sd">            prepare_labels: Whether to prepare training labels.</span>
+</span><span data-line="407"><span class="sd">        """</span>
+</span><span data-line="408">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">data_processor</span><span class="p">,</span> <span class="n">return_tokens</span><span class="p">,</span> <span class="n">return_id_to_classes</span><span class="p">,</span> <span class="n">return_entities</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="p">)</span>
+</span><span data-line="409">        <span class="bp">self</span><span class="o">.</span><span class="n">return_rel_id_to_classes</span> <span class="o">=</span> <span class="n">return_rel_id_to_classes</span>
+</span><span data-line="410">        <span class="bp">self</span><span class="o">.</span><span class="n">return_relations</span> <span class="o">=</span> <span class="n">return_relations</span></div>
 
-</span><span data-line="396">
+</span><span data-line="411">
 <div class="viewcode-block" id="RelationExtractionSpanDataCollator.collate_batch">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.RelationExtractionSpanDataCollator.collate_batch">[docs]</a>
-</span><span data-line="397">    <span class="k">def</span><span class="w"> </span><span class="nf">collate_batch</span><span class="p">(</span>
-</span><span data-line="398">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="399">        <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
-</span><span data-line="400">        <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="401">        <span class="n">relation_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="402">        <span class="n">ner_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="403">        <span class="n">rel_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="404">        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span data-line="405">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="406"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="407"><span class="sd">        Collate raw batch data for relation extraction.</span>
-</span><span data-line="408">
-</span><span data-line="409"><span class="sd">        Args:</span>
-</span><span data-line="410"><span class="sd">            input_x: List of input examples.</span>
-</span><span data-line="411"><span class="sd">            entity_types: Optional entity type specifications.</span>
-</span><span data-line="412"><span class="sd">            relation_types: Optional relation type specifications.</span>
-</span><span data-line="413"><span class="sd">            ner_negatives: Optional negative entity types for sampling.</span>
-</span><span data-line="414"><span class="sd">            rel_negatives: Optional negative relation types for sampling.</span>
-</span><span data-line="415"><span class="sd">            **kwargs: Additional arguments.</span>
-</span><span data-line="416">
-</span><span data-line="417"><span class="sd">        Returns:</span>
-</span><span data-line="418"><span class="sd">            Collated raw batch with entity and relation information.</span>
-</span><span data-line="419"><span class="sd">        """</span>
-</span><span data-line="420">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">:</span>
-</span><span data-line="421">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"data_processor must be provided for collate_batch"</span><span class="p">)</span>
-</span><span data-line="422">
-</span><span data-line="423">        <span class="c1"># Call processor's collate_raw_batch with both entity and relation types</span>
-</span><span data-line="424">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="o">.</span><span class="n">collate_raw_batch</span><span class="p">(</span>
-</span><span data-line="425">            <span class="n">input_x</span><span class="p">,</span>
-</span><span data-line="426">            <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span>
-</span><span data-line="427">            <span class="n">relation_types</span><span class="o">=</span><span class="n">relation_types</span><span class="p">,</span>
-</span><span data-line="428">            <span class="n">ner_negatives</span><span class="o">=</span><span class="n">ner_negatives</span><span class="p">,</span>
-</span><span data-line="429">            <span class="n">rel_negatives</span><span class="o">=</span><span class="n">rel_negatives</span><span class="p">,</span>
-</span><span data-line="430">            <span class="n">key</span><span class="o">=</span><span class="s2">"ner"</span><span class="p">,</span>
-</span><span data-line="431">            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span data-line="432">        <span class="p">)</span>
-</span><span data-line="433">
-</span><span data-line="434">        <span class="k">return</span> <span class="n">raw_batch</span></div>
+</span><span data-line="412">    <span class="k">def</span><span class="w"> </span><span class="nf">collate_batch</span><span class="p">(</span>
+</span><span data-line="413">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="414">        <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="415">        <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="416">        <span class="n">relation_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="417">        <span class="n">ner_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="418">        <span class="n">rel_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="419">        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span data-line="420">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="421"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="422"><span class="sd">        Collate raw batch data for relation extraction.</span>
+</span><span data-line="423">
+</span><span data-line="424"><span class="sd">        Args:</span>
+</span><span data-line="425"><span class="sd">            input_x: List of input examples.</span>
+</span><span data-line="426"><span class="sd">            entity_types: Optional entity type specifications.</span>
+</span><span data-line="427"><span class="sd">            relation_types: Optional relation type specifications.</span>
+</span><span data-line="428"><span class="sd">            ner_negatives: Optional negative entity types for sampling.</span>
+</span><span data-line="429"><span class="sd">            rel_negatives: Optional negative relation types for sampling.</span>
+</span><span data-line="430"><span class="sd">            **kwargs: Additional arguments.</span>
+</span><span data-line="431">
+</span><span data-line="432"><span class="sd">        Returns:</span>
+</span><span data-line="433"><span class="sd">            Collated raw batch with entity and relation information.</span>
+</span><span data-line="434"><span class="sd">        """</span>
+</span><span data-line="435">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="p">:</span>
+</span><span data-line="436">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"data_processor must be provided for collate_batch"</span><span class="p">)</span>
+</span><span data-line="437">
+</span><span data-line="438">        <span class="c1"># Call processor's collate_raw_batch with both entity and relation types</span>
+</span><span data-line="439">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data_processor</span><span class="o">.</span><span class="n">collate_raw_batch</span><span class="p">(</span>
+</span><span data-line="440">            <span class="n">input_x</span><span class="p">,</span>
+</span><span data-line="441">            <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span>
+</span><span data-line="442">            <span class="n">relation_types</span><span class="o">=</span><span class="n">relation_types</span><span class="p">,</span>
+</span><span data-line="443">            <span class="n">ner_negatives</span><span class="o">=</span><span class="n">ner_negatives</span><span class="p">,</span>
+</span><span data-line="444">            <span class="n">rel_negatives</span><span class="o">=</span><span class="n">rel_negatives</span><span class="p">,</span>
+</span><span data-line="445">            <span class="n">key</span><span class="o">=</span><span class="s2">"ner"</span><span class="p">,</span>
+</span><span data-line="446">            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span data-line="447">        <span class="p">)</span>
+</span><span data-line="448">
+</span><span data-line="449">        <span class="k">return</span> <span class="n">raw_batch</span></div>
 
-</span><span data-line="435">
-</span><span data-line="436">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
-</span><span data-line="437">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="438">        <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
-</span><span data-line="439">        <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="440">        <span class="n">relation_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="441">        <span class="n">ner_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="442">        <span class="n">rel_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="443">        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span data-line="444">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="445"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="446"><span class="sd">        Collate batch for RelationExtraction span model.</span>
-</span><span data-line="447">
-</span><span data-line="448"><span class="sd">        Args:</span>
-</span><span data-line="449"><span class="sd">            input_x: List of input examples with 'tokenized_text', 'ner',</span>
-</span><span data-line="450"><span class="sd">                and 'relations' fields.</span>
-</span><span data-line="451"><span class="sd">            entity_types: Optional entity type specifications.</span>
-</span><span data-line="452"><span class="sd">            relation_types: Optional relation type specifications.</span>
-</span><span data-line="453"><span class="sd">            ner_negatives: Optional negative entity types for sampling.</span>
-</span><span data-line="454"><span class="sd">            rel_negatives: Optional negative relation types for sampling.</span>
-</span><span data-line="455"><span class="sd">            **kwargs: Additional arguments for collation.</span>
-</span><span data-line="456">
-</span><span data-line="457"><span class="sd">        Returns:</span>
-</span><span data-line="458"><span class="sd">            Model-ready batch with entity spans, relation adjacency matrix,</span>
-</span><span data-line="459"><span class="sd">            and relation classification targets.</span>
-</span><span data-line="460"><span class="sd">        """</span>
-</span><span data-line="461">        <span class="c1"># Collate raw batch with both entity and relation types</span>
-</span><span data-line="462">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span>
-</span><span data-line="463">            <span class="n">input_x</span><span class="p">,</span>
-</span><span data-line="464">            <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span>
-</span><span data-line="465">            <span class="n">relation_types</span><span class="o">=</span><span class="n">relation_types</span><span class="p">,</span>
-</span><span data-line="466">            <span class="n">ner_negatives</span><span class="o">=</span><span class="n">ner_negatives</span><span class="p">,</span>
-</span><span data-line="467">            <span class="n">rel_negatives</span><span class="o">=</span><span class="n">rel_negatives</span><span class="p">,</span>
-</span><span data-line="468">            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span data-line="469">        <span class="p">)</span>
-</span><span data-line="470">
-</span><span data-line="471">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span>
-</span><span data-line="472">            <span class="n">raw_batch</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="n">prepare_entities</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-</span><span data-line="473">        <span class="p">)</span>
-</span><span data-line="474">
-</span><span data-line="475">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_span_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="476">
-</span><span data-line="477">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
-</span><span data-line="478">
-</span><span data-line="479">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_rel_id_to_classes</span><span class="p">:</span>
-</span><span data-line="480">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"rel_id_to_classes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rel_id_to_classes"</span><span class="p">)</span>
-</span><span data-line="481">
-</span><span data-line="482">        <span class="k">if</span> <span class="s2">"rel_class_to_ids"</span> <span class="ow">in</span> <span class="n">raw_batch</span><span class="p">:</span>
-</span><span data-line="483">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"rel_class_to_ids"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="p">[</span><span class="s2">"rel_class_to_ids"</span><span class="p">]</span>
-</span><span data-line="484">
-</span><span data-line="485">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_relations</span><span class="p">:</span>
-</span><span data-line="486">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"relations"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"relations"</span><span class="p">)</span>
-</span><span data-line="487">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span>
-</span><span data-line="488">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span>
+</span><span data-line="450">
+</span><span data-line="451">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span>
+</span><span data-line="452">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="453">        <span class="n">input_x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="454">        <span class="n">entity_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="455">        <span class="n">relation_types</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="456">        <span class="n">ner_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="457">        <span class="n">rel_negatives</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="458">        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span data-line="459">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="460"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="461"><span class="sd">        Collate batch for RelationExtraction span model.</span>
+</span><span data-line="462">
+</span><span data-line="463"><span class="sd">        Args:</span>
+</span><span data-line="464"><span class="sd">            input_x: List of input examples with 'tokenized_text', 'ner',</span>
+</span><span data-line="465"><span class="sd">                and 'relations' fields.</span>
+</span><span data-line="466"><span class="sd">            entity_types: Optional entity type specifications.</span>
+</span><span data-line="467"><span class="sd">            relation_types: Optional relation type specifications.</span>
+</span><span data-line="468"><span class="sd">            ner_negatives: Optional negative entity types for sampling.</span>
+</span><span data-line="469"><span class="sd">            rel_negatives: Optional negative relation types for sampling.</span>
+</span><span data-line="470"><span class="sd">            **kwargs: Additional arguments for collation.</span>
+</span><span data-line="471">
+</span><span data-line="472"><span class="sd">        Returns:</span>
+</span><span data-line="473"><span class="sd">            Model-ready batch with entity spans, relation adjacency matrix,</span>
+</span><span data-line="474"><span class="sd">            and relation classification targets.</span>
+</span><span data-line="475"><span class="sd">        """</span>
+</span><span data-line="476">        <span class="c1"># Collate raw batch with both entity and relation types</span>
+</span><span data-line="477">        <span class="n">raw_batch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_batch</span><span class="p">(</span>
+</span><span data-line="478">            <span class="n">input_x</span><span class="p">,</span>
+</span><span data-line="479">            <span class="n">entity_types</span><span class="o">=</span><span class="n">entity_types</span><span class="p">,</span>
+</span><span data-line="480">            <span class="n">relation_types</span><span class="o">=</span><span class="n">relation_types</span><span class="p">,</span>
+</span><span data-line="481">            <span class="n">ner_negatives</span><span class="o">=</span><span class="n">ner_negatives</span><span class="p">,</span>
+</span><span data-line="482">            <span class="n">rel_negatives</span><span class="o">=</span><span class="n">rel_negatives</span><span class="p">,</span>
+</span><span data-line="483">            <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span data-line="484">        <span class="p">)</span>
+</span><span data-line="485">
+</span><span data-line="486">        <span class="n">model_input</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collate_function</span><span class="p">(</span>
+</span><span data-line="487">            <span class="n">raw_batch</span><span class="p">,</span> <span class="n">prepare_labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prepare_labels</span><span class="p">,</span> <span class="n">prepare_entities</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+</span><span data-line="488">        <span class="p">)</span>
 </span><span data-line="489">
-</span><span data-line="490">    <span class="k">def</span><span class="w"> </span><span class="nf">_filter_none_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="491"><span class="w">        </span><span class="sd">"""</span>
-</span><span data-line="492"><span class="sd">        Remove None values from batch dictionary.</span>
+</span><span data-line="490">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_span_fields</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
+</span><span data-line="491">
+</span><span data-line="492">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_conditional_returns</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="n">raw_batch</span><span class="p">)</span>
 </span><span data-line="493">
-</span><span data-line="494"><span class="sd">        Args:</span>
-</span><span data-line="495"><span class="sd">            batch_dict: Dictionary potentially containing None values.</span>
+</span><span data-line="494">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_rel_id_to_classes</span><span class="p">:</span>
+</span><span data-line="495">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"rel_id_to_classes"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rel_id_to_classes"</span><span class="p">)</span>
 </span><span data-line="496">
-</span><span data-line="497"><span class="sd">        Returns:</span>
-</span><span data-line="498"><span class="sd">            Dictionary with None values removed.</span>
-</span><span data-line="499"><span class="sd">        """</span>
-</span><span data-line="500">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch_dict</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span></div>
+</span><span data-line="497">        <span class="k">if</span> <span class="s2">"rel_class_to_ids"</span> <span class="ow">in</span> <span class="n">raw_batch</span><span class="p">:</span>
+</span><span data-line="498">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"rel_class_to_ids"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="p">[</span><span class="s2">"rel_class_to_ids"</span><span class="p">]</span>
+</span><span data-line="499">
+</span><span data-line="500">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">return_relations</span><span class="p">:</span>
+</span><span data-line="501">            <span class="n">model_input</span><span class="p">[</span><span class="s2">"relations"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"relations"</span><span class="p">)</span>
+</span><span data-line="502">        <span class="bp">self</span><span class="o">.</span><span class="n">_add_precomputed_lengths</span><span class="p">(</span><span class="n">model_input</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">"class_token_index"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+</span><span data-line="503">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_filter_none_values</span><span class="p">(</span><span class="n">model_input</span><span class="p">)</span>
+</span><span data-line="504">
+</span><span data-line="505">    <span class="k">def</span><span class="w"> </span><span class="nf">_filter_none_values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">batch_dict</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="506"><span class="w">        </span><span class="sd">"""</span>
+</span><span data-line="507"><span class="sd">        Remove None values from batch dictionary.</span>
+</span><span data-line="508">
+</span><span data-line="509"><span class="sd">        Args:</span>
+</span><span data-line="510"><span class="sd">            batch_dict: Dictionary potentially containing None values.</span>
+</span><span data-line="511">
+</span><span data-line="512"><span class="sd">        Returns:</span>
+</span><span data-line="513"><span class="sd">            Dictionary with None values removed.</span>
+</span><span data-line="514"><span class="sd">        """</span>
+</span><span data-line="515">        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch_dict</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span></div>
 
-</span><span data-line="501">
-</span><span data-line="502">
+</span><span data-line="516">
+</span><span data-line="517">
 <div class="viewcode-block" id="RelationExtractionTokenDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.RelationExtractionTokenDataCollator">[docs]</a>
-</span><span data-line="503"><span class="k">class</span><span class="w"> </span><span class="nc">RelationExtractionTokenDataCollator</span><span class="p">(</span><span class="n">RelationExtractionSpanDataCollator</span><span class="p">):</span>
-</span><span data-line="504"><span class="w">    </span><span class="sd">"""Data collator for RelationExtractionTokenProcessor.</span>
-</span><span data-line="505">
-</span><span data-line="506"><span class="sd">    Handles joint entity and relation extraction at token level.</span>
-</span><span data-line="507"><span class="sd">    Produces both entity labels and relation adjacency matrices.</span>
-</span><span data-line="508">
-</span><span data-line="509"><span class="sd">    Required Processor: RelationExtractionTokenProcessor</span>
-</span><span data-line="510"><span class="sd">    """</span>
-</span><span data-line="511">
-</span><span data-line="512">    <span class="k">pass</span></div>
+</span><span data-line="518"><span class="k">class</span><span class="w"> </span><span class="nc">RelationExtractionTokenDataCollator</span><span class="p">(</span><span class="n">RelationExtractionSpanDataCollator</span><span class="p">):</span>
+</span><span data-line="519"><span class="w">    </span><span class="sd">"""Data collator for RelationExtractionTokenProcessor.</span>
+</span><span data-line="520">
+</span><span data-line="521"><span class="sd">    Handles joint entity and relation extraction at token level.</span>
+</span><span data-line="522"><span class="sd">    Produces both entity labels and relation adjacency matrices.</span>
+</span><span data-line="523">
+</span><span data-line="524"><span class="sd">    Required Processor: RelationExtractionTokenProcessor</span>
+</span><span data-line="525"><span class="sd">    """</span>
+</span><span data-line="526">
+</span><span data-line="527">    <span class="k">pass</span></div>
 
-</span><span data-line="513">
-</span><span data-line="514">
+</span><span data-line="528">
+</span><span data-line="529">
 <div class="viewcode-block" id="UniEncoderSpanDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.UniEncoderSpanDataCollator">[docs]</a>
-</span><span data-line="515"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
-</span><span data-line="516"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="517"><span class="sd">    Backward compatibility alias for SpanDataCollator with UniEncoderSpanProcessor.</span>
-</span><span data-line="518">
-</span><span data-line="519"><span class="sd">    Use SpanDataCollator directly for new code.</span>
-</span><span data-line="520"><span class="sd">    """</span>
-</span><span data-line="521">
-</span><span data-line="522">    <span class="k">pass</span></div>
+</span><span data-line="530"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
+</span><span data-line="531"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="532"><span class="sd">    Backward compatibility alias for SpanDataCollator with UniEncoderSpanProcessor.</span>
+</span><span data-line="533">
+</span><span data-line="534"><span class="sd">    Use SpanDataCollator directly for new code.</span>
+</span><span data-line="535"><span class="sd">    """</span>
+</span><span data-line="536">
+</span><span data-line="537">    <span class="k">pass</span></div>
 
-</span><span data-line="523">
-</span><span data-line="524">
+</span><span data-line="538">
+</span><span data-line="539">
 <div class="viewcode-block" id="StreamingSpanDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.StreamingSpanDataCollator">[docs]</a>
-</span><span data-line="525"><span class="k">class</span><span class="w"> </span><span class="nc">StreamingSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
-</span><span data-line="526"><span class="w">    </span><span class="sd">"""Data collator for :class:`StreamingSpanProcessor`."""</span>
-</span><span data-line="527">
-</span><span data-line="528">    <span class="k">pass</span></div>
+</span><span data-line="540"><span class="k">class</span><span class="w"> </span><span class="nc">StreamingSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
+</span><span data-line="541"><span class="w">    </span><span class="sd">"""Data collator for :class:`StreamingSpanProcessor`."""</span>
+</span><span data-line="542">
+</span><span data-line="543">    <span class="k">pass</span></div>
 
-</span><span data-line="529">
-</span><span data-line="530">
+</span><span data-line="544">
+</span><span data-line="545">
 <div class="viewcode-block" id="BiEncoderSpanDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.BiEncoderSpanDataCollator">[docs]</a>
-</span><span data-line="531"><span class="k">class</span><span class="w"> </span><span class="nc">BiEncoderSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
-</span><span data-line="532"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="533"><span class="sd">    Backward compatibility alias for SpanDataCollator with BiEncoderSpanProcessor.</span>
-</span><span data-line="534">
-</span><span data-line="535"><span class="sd">    Use SpanDataCollator directly for new code.</span>
-</span><span data-line="536"><span class="sd">    """</span>
-</span><span data-line="537">
-</span><span data-line="538">    <span class="k">pass</span></div>
+</span><span data-line="546"><span class="k">class</span><span class="w"> </span><span class="nc">BiEncoderSpanDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
+</span><span data-line="547"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="548"><span class="sd">    Backward compatibility alias for SpanDataCollator with BiEncoderSpanProcessor.</span>
+</span><span data-line="549">
+</span><span data-line="550"><span class="sd">    Use SpanDataCollator directly for new code.</span>
+</span><span data-line="551"><span class="sd">    """</span>
+</span><span data-line="552">
+</span><span data-line="553">    <span class="k">pass</span></div>
 
-</span><span data-line="539">
-</span><span data-line="540">
+</span><span data-line="554">
+</span><span data-line="555">
 <div class="viewcode-block" id="UniEncoderSpanDecoderDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.UniEncoderSpanDecoderDataCollator">[docs]</a>
-</span><span data-line="541"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderSpanDecoderDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
-</span><span data-line="542"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="543"><span class="sd">    Backward compatibility alias for SpanDataCollator with EncoderDecoderSpanProcessor.</span>
-</span><span data-line="544">
-</span><span data-line="545"><span class="sd">    Use SpanDataCollator directly for new code.</span>
-</span><span data-line="546"><span class="sd">    """</span>
-</span><span data-line="547">
-</span><span data-line="548">    <span class="k">pass</span></div>
+</span><span data-line="556"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderSpanDecoderDataCollator</span><span class="p">(</span><span class="n">SpanDataCollator</span><span class="p">):</span>
+</span><span data-line="557"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="558"><span class="sd">    Backward compatibility alias for SpanDataCollator with EncoderDecoderSpanProcessor.</span>
+</span><span data-line="559">
+</span><span data-line="560"><span class="sd">    Use SpanDataCollator directly for new code.</span>
+</span><span data-line="561"><span class="sd">    """</span>
+</span><span data-line="562">
+</span><span data-line="563">    <span class="k">pass</span></div>
 
-</span><span data-line="549">
-</span><span data-line="550">
+</span><span data-line="564">
+</span><span data-line="565">
 <div class="viewcode-block" id="UniEncoderTokenDecoderDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.UniEncoderTokenDecoderDataCollator">[docs]</a>
-</span><span data-line="551"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderTokenDecoderDataCollator</span><span class="p">(</span><span class="n">UniEncoderSpanDecoderDataCollator</span><span class="p">):</span>
-</span><span data-line="552"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="553"><span class="sd">    Backward compatibility alias for UniEncoderTokenDecoderDataCollator with UniEncoderSpanDecoderDataCollator.</span>
-</span><span data-line="554"><span class="sd">    """</span>
-</span><span data-line="555">
-</span><span data-line="556">    <span class="k">pass</span></div>
+</span><span data-line="566"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderTokenDecoderDataCollator</span><span class="p">(</span><span class="n">UniEncoderSpanDecoderDataCollator</span><span class="p">):</span>
+</span><span data-line="567"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="568"><span class="sd">    Backward compatibility alias for UniEncoderTokenDecoderDataCollator with UniEncoderSpanDecoderDataCollator.</span>
+</span><span data-line="569"><span class="sd">    """</span>
+</span><span data-line="570">
+</span><span data-line="571">    <span class="k">pass</span></div>
 
-</span><span data-line="557">
-</span><span data-line="558">
+</span><span data-line="572">
+</span><span data-line="573">
 <div class="viewcode-block" id="UniEncoderTokenDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.UniEncoderTokenDataCollator">[docs]</a>
-</span><span data-line="559"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderTokenDataCollator</span><span class="p">(</span><span class="n">TokenDataCollator</span><span class="p">):</span>
-</span><span data-line="560"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="561"><span class="sd">    Backward compatibility alias for TokenDataCollator with UniEncoderTokenProcessor.</span>
-</span><span data-line="562">
-</span><span data-line="563"><span class="sd">    Use TokenDataCollator directly for new code.</span>
-</span><span data-line="564"><span class="sd">    """</span>
-</span><span data-line="565">
-</span><span data-line="566">    <span class="k">pass</span></div>
+</span><span data-line="574"><span class="k">class</span><span class="w"> </span><span class="nc">UniEncoderTokenDataCollator</span><span class="p">(</span><span class="n">TokenDataCollator</span><span class="p">):</span>
+</span><span data-line="575"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="576"><span class="sd">    Backward compatibility alias for TokenDataCollator with UniEncoderTokenProcessor.</span>
+</span><span data-line="577">
+</span><span data-line="578"><span class="sd">    Use TokenDataCollator directly for new code.</span>
+</span><span data-line="579"><span class="sd">    """</span>
+</span><span data-line="580">
+</span><span data-line="581">    <span class="k">pass</span></div>
 
-</span><span data-line="567">
-</span><span data-line="568">
+</span><span data-line="582">
+</span><span data-line="583">
 <div class="viewcode-block" id="BiEncoderTokenDataCollator">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.collator.html#gliner.data_processing.collator.BiEncoderTokenDataCollator">[docs]</a>
-</span><span data-line="569"><span class="k">class</span><span class="w"> </span><span class="nc">BiEncoderTokenDataCollator</span><span class="p">(</span><span class="n">TokenDataCollator</span><span class="p">):</span>
-</span><span data-line="570"><span class="w">    </span><span class="sd">"""</span>
-</span><span data-line="571"><span class="sd">    Backward compatibility alias for TokenDataCollator with BiEncoderTokenProcessor.</span>
-</span><span data-line="572">
-</span><span data-line="573"><span class="sd">    Use TokenDataCollator directly for new code.</span>
-</span><span data-line="574"><span class="sd">    """</span>
-</span><span data-line="575">
-</span><span data-line="576">    <span class="k">pass</span></div>
+</span><span data-line="584"><span class="k">class</span><span class="w"> </span><span class="nc">BiEncoderTokenDataCollator</span><span class="p">(</span><span class="n">TokenDataCollator</span><span class="p">):</span>
+</span><span data-line="585"><span class="w">    </span><span class="sd">"""</span>
+</span><span data-line="586"><span class="sd">    Backward compatibility alias for TokenDataCollator with BiEncoderTokenProcessor.</span>
+</span><span data-line="587">
+</span><span data-line="588"><span class="sd">    Use TokenDataCollator directly for new code.</span>
+</span><span data-line="589"><span class="sd">    """</span>
+</span><span data-line="590">
+</span><span data-line="591">    <span class="k">pass</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
