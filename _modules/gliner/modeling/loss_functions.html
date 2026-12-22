@@ -320,178 +320,179 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="140"><span class="sd">    """</span>
 </span><span data-line="141">    <span class="c1"># Create a mask to ignore specified index</span>
 </span><span data-line="142">    <span class="n">valid_mask</span> <span class="o">=</span> <span class="n">targets</span> <span class="o">!=</span> <span class="n">ignore_index</span>
-</span><span data-line="143">
-</span><span data-line="144">    <span class="c1"># Apply label smoothing if needed</span>
-</span><span data-line="145">    <span class="k">if</span> <span class="n">label_smoothing</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="146">        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
-</span><span data-line="147">            <span class="n">targets</span> <span class="o">=</span> <span class="n">targets</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">label_smoothing</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">label_smoothing</span>
-</span><span data-line="148">
-</span><span data-line="149">    <span class="c1"># Apply sigmoid activation to inputs</span>
-</span><span data-line="150">    <span class="k">if</span> <span class="n">normalize_prob</span><span class="p">:</span>
-</span><span data-line="151">        <span class="n">p</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
-</span><span data-line="152">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="153">        <span class="n">p</span> <span class="o">=</span> <span class="n">inputs</span>
-</span><span data-line="154">
-</span><span data-line="155">    <span class="n">pm</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="n">prob_margin</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
-</span><span data-line="156">
-</span><span data-line="157">    <span class="c1"># Compute the binary cross-entropy loss without reduction</span>
-</span><span data-line="158">    <span class="n">pos_term</span> <span class="o">=</span> <span class="o">-</span><span class="n">targets</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="n">eps</span><span class="p">))</span>
-</span><span data-line="159">    <span class="n">neg_term</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">pm</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="n">eps</span><span class="p">))</span>
-</span><span data-line="160">    <span class="n">loss</span> <span class="o">=</span> <span class="n">pos_term</span> <span class="o">+</span> <span class="n">neg_term</span>
-</span><span data-line="161">
-</span><span data-line="162">    <span class="c1"># Apply the valid mask to the loss</span>
-</span><span data-line="163">    <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">*</span> <span class="n">valid_mask</span>
-</span><span data-line="164">
-</span><span data-line="165">    <span class="c1"># Apply focal loss modulation if gamma is greater than 0</span>
-</span><span data-line="166">    <span class="k">if</span> <span class="n">gamma</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="167">        <span class="n">p_t</span> <span class="o">=</span> <span class="n">p</span> <span class="o">*</span> <span class="n">targets</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">pm</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span>
-</span><span data-line="168">        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">*</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p_t</span><span class="p">)</span> <span class="o">**</span> <span class="n">gamma</span><span class="p">)</span>
-</span><span data-line="169">
-</span><span data-line="170">    <span class="c1"># Apply alpha weighting if alpha is specified</span>
-</span><span data-line="171">    <span class="k">if</span> <span class="n">alpha</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="172">        <span class="n">alpha_t</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">targets</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alpha</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span>
-</span><span data-line="173">        <span class="n">loss</span> <span class="o">=</span> <span class="n">alpha_t</span> <span class="o">*</span> <span class="n">loss</span>
-</span><span data-line="174">
-</span><span data-line="175">    <span class="c1"># Apply reduction method</span>
-</span><span data-line="176">    <span class="k">if</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"none"</span><span class="p">:</span>
-</span><span data-line="177">        <span class="k">return</span> <span class="n">loss</span>
-</span><span data-line="178">    <span class="k">elif</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"mean"</span><span class="p">:</span>
-</span><span data-line="179">        <span class="c1"># Normalize by the number of valid (non-ignored) elements</span>
-</span><span data-line="180">        <span class="k">return</span> <span class="n">loss</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">valid_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
-</span><span data-line="181">    <span class="k">elif</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"sum"</span><span class="p">:</span>
-</span><span data-line="182">        <span class="k">return</span> <span class="n">loss</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
-</span><span data-line="183">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="184">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="185">            <span class="sa">f</span><span class="s2">"Invalid value for argument 'reduction': '</span><span class="si">{</span><span class="n">reduction</span><span class="si">}</span><span class="s2">'. Supported reduction modes: 'none', 'mean', 'sum'"</span>
-</span><span data-line="186">        <span class="p">)</span></div>
+</span><span data-line="143">    <span class="n">targets</span> <span class="o">=</span> <span class="n">targets</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">valid_mask</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span><span data-line="144">
+</span><span data-line="145">    <span class="c1"># Apply label smoothing if needed</span>
+</span><span data-line="146">    <span class="k">if</span> <span class="n">label_smoothing</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="147">        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+</span><span data-line="148">            <span class="n">targets</span> <span class="o">=</span> <span class="n">targets</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">label_smoothing</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">label_smoothing</span>
+</span><span data-line="149">
+</span><span data-line="150">    <span class="c1"># Apply sigmoid activation to inputs</span>
+</span><span data-line="151">    <span class="k">if</span> <span class="n">normalize_prob</span><span class="p">:</span>
+</span><span data-line="152">        <span class="n">p</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">inputs</span><span class="p">)</span>
+</span><span data-line="153">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="154">        <span class="n">p</span> <span class="o">=</span> <span class="n">inputs</span>
+</span><span data-line="155">
+</span><span data-line="156">    <span class="n">pm</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="n">prob_margin</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="157">
+</span><span data-line="158">    <span class="c1"># Compute the binary cross-entropy loss without reduction</span>
+</span><span data-line="159">    <span class="n">pos_term</span> <span class="o">=</span> <span class="o">-</span><span class="n">targets</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="n">eps</span><span class="p">))</span>
+</span><span data-line="160">    <span class="n">neg_term</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">pm</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="n">eps</span><span class="p">))</span>
+</span><span data-line="161">    <span class="n">loss</span> <span class="o">=</span> <span class="n">pos_term</span> <span class="o">+</span> <span class="n">neg_term</span>
+</span><span data-line="162">
+</span><span data-line="163">    <span class="c1"># Apply the valid mask to the loss</span>
+</span><span data-line="164">    <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">*</span> <span class="n">valid_mask</span>
+</span><span data-line="165">
+</span><span data-line="166">    <span class="c1"># Apply focal loss modulation if gamma is greater than 0</span>
+</span><span data-line="167">    <span class="k">if</span> <span class="n">gamma</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="168">        <span class="n">p_t</span> <span class="o">=</span> <span class="n">p</span> <span class="o">*</span> <span class="n">targets</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">pm</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span>
+</span><span data-line="169">        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">*</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p_t</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">valid_mask</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="o">**</span> <span class="n">gamma</span><span class="p">)</span>
+</span><span data-line="170">
+</span><span data-line="171">    <span class="c1"># Apply alpha weighting if alpha is specified</span>
+</span><span data-line="172">    <span class="k">if</span> <span class="n">alpha</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="173">        <span class="n">alpha_t</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">targets</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alpha</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">targets</span><span class="p">)</span>
+</span><span data-line="174">        <span class="n">loss</span> <span class="o">=</span> <span class="n">alpha_t</span> <span class="o">*</span> <span class="n">loss</span>
+</span><span data-line="175">
+</span><span data-line="176">    <span class="c1"># Apply reduction method</span>
+</span><span data-line="177">    <span class="k">if</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"none"</span><span class="p">:</span>
+</span><span data-line="178">        <span class="k">return</span> <span class="n">loss</span>
+</span><span data-line="179">    <span class="k">elif</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"mean"</span><span class="p">:</span>
+</span><span data-line="180">        <span class="c1"># Normalize by the number of valid (non-ignored) elements</span>
+</span><span data-line="181">        <span class="k">return</span> <span class="n">loss</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">valid_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="182">    <span class="k">elif</span> <span class="n">reduction</span> <span class="o">==</span> <span class="s2">"sum"</span><span class="p">:</span>
+</span><span data-line="183">        <span class="k">return</span> <span class="n">loss</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="184">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="185">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="186">            <span class="sa">f</span><span class="s2">"Invalid value for argument 'reduction': '</span><span class="si">{</span><span class="n">reduction</span><span class="si">}</span><span class="s2">'. Supported reduction modes: 'none', 'mean', 'sum'"</span>
+</span><span data-line="187">        <span class="p">)</span></div>
 
-</span><span data-line="187">
 </span><span data-line="188">
+</span><span data-line="189">
 <div class="viewcode-block" id="cross_entropy_loss">
 <a class="viewcode-back" href="../../../api/gliner.modeling.loss_functions.html#gliner.modeling.loss_functions.cross_entropy_loss">[docs]</a>
-</span><span data-line="189"><span class="k">def</span><span class="w"> </span><span class="nf">cross_entropy_loss</span><span class="p">(</span>
-</span><span data-line="190">    <span class="n">inputs</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-</span><span data-line="191">    <span class="n">targets</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-</span><span data-line="192">    <span class="n">reduction</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"sum"</span><span class="p">,</span>
-</span><span data-line="193">    <span class="n">label_smoothing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="194">    <span class="n">ignore_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span><span class="p">,</span>
-</span><span data-line="195"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
-</span><span data-line="196"><span class="w">    </span><span class="sd">"""Compute cross-entropy loss for multi-class classification.</span>
-</span><span data-line="197">
-</span><span data-line="198"><span class="sd">    A wrapper around PyTorch's F.cross_entropy that reshapes inputs and</span>
-</span><span data-line="199"><span class="sd">    targets for convenient use in GLiNER models. This function flattens</span>
-</span><span data-line="200"><span class="sd">    batch and sequence dimensions before computing the loss.</span>
-</span><span data-line="201">
-</span><span data-line="202"><span class="sd">    Args:</span>
-</span><span data-line="203"><span class="sd">        inputs (torch.Tensor): Predicted logits of shape [..., num_classes].</span>
-</span><span data-line="204"><span class="sd">            Typically shape [batch_size, seq_len, num_classes] or similar.</span>
-</span><span data-line="205"><span class="sd">            Will be reshaped to [-1, num_classes] internally.</span>
-</span><span data-line="206"><span class="sd">        targets (torch.Tensor): Ground truth class indices with shape [...].</span>
-</span><span data-line="207"><span class="sd">            Should have one fewer dimension than inputs (no class dimension).</span>
-</span><span data-line="208"><span class="sd">            Values should be in range [0, num_classes - 1] or equal to</span>
-</span><span data-line="209"><span class="sd">            ignore_index. Will be reshaped to [-1] internally.</span>
-</span><span data-line="210"><span class="sd">        reduction (str, optional): Specifies the reduction to apply to the</span>
-</span><span data-line="211"><span class="sd">            output. Options are:</span>
-</span><span data-line="212"><span class="sd">            - 'none': No reduction, return loss for each element</span>
-</span><span data-line="213"><span class="sd">            - 'mean': Return the mean loss</span>
-</span><span data-line="214"><span class="sd">            - 'sum': Return the sum of all losses</span>
-</span><span data-line="215"><span class="sd">            Defaults to 'sum'.</span>
-</span><span data-line="216"><span class="sd">        label_smoothing (float, optional): Amount of label smoothing to apply.</span>
-</span><span data-line="217"><span class="sd">            Value should be in range [0, 1]. Defaults to 0.0 (no smoothing).</span>
-</span><span data-line="218"><span class="sd">        ignore_index (int, optional): Specifies a target value that is ignored</span>
-</span><span data-line="219"><span class="sd">            and does not contribute to the loss gradient. Defaults to -100.</span>
-</span><span data-line="220">
-</span><span data-line="221"><span class="sd">    Returns:</span>
-</span><span data-line="222"><span class="sd">        torch.Tensor: Loss tensor. Shape depends on reduction parameter:</span>
-</span><span data-line="223"><span class="sd">            - If reduction='none': shape [batch_size * seq_len] (flattened)</span>
-</span><span data-line="224"><span class="sd">            - If reduction='mean' or 'sum': scalar tensor</span>
-</span><span data-line="225">
-</span><span data-line="226"><span class="sd">    Example:</span>
-</span><span data-line="227"><span class="sd">        &gt;&gt;&gt; inputs = torch.randn(8, 50, 10)  # batch=8, seq_len=50, classes=10</span>
-</span><span data-line="228"><span class="sd">        &gt;&gt;&gt; targets = torch.randint(0, 10, (8, 50))  # class indices</span>
-</span><span data-line="229"><span class="sd">        &gt;&gt;&gt; loss = cross_entropy_loss(inputs, targets, reduction="mean")</span>
-</span><span data-line="230"><span class="sd">    """</span>
-</span><span data-line="231">    <span class="n">cls_size</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-</span><span data-line="232">    <span class="n">inputs</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">cls_size</span><span class="p">)</span>
-</span><span data-line="233">    <span class="n">targets</span> <span class="o">=</span> <span class="n">targets</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="234">
-</span><span data-line="235">    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span>
-</span><span data-line="236">        <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="n">ignore_index</span><span class="p">,</span> <span class="n">label_smoothing</span><span class="o">=</span><span class="n">label_smoothing</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="n">reduction</span>
-</span><span data-line="237">    <span class="p">)</span>
-</span><span data-line="238">
-</span><span data-line="239">    <span class="k">return</span> <span class="n">loss</span></div>
+</span><span data-line="190"><span class="k">def</span><span class="w"> </span><span class="nf">cross_entropy_loss</span><span class="p">(</span>
+</span><span data-line="191">    <span class="n">inputs</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="192">    <span class="n">targets</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="193">    <span class="n">reduction</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"sum"</span><span class="p">,</span>
+</span><span data-line="194">    <span class="n">label_smoothing</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="195">    <span class="n">ignore_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span><span class="p">,</span>
+</span><span data-line="196"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="197"><span class="w">    </span><span class="sd">"""Compute cross-entropy loss for multi-class classification.</span>
+</span><span data-line="198">
+</span><span data-line="199"><span class="sd">    A wrapper around PyTorch's F.cross_entropy that reshapes inputs and</span>
+</span><span data-line="200"><span class="sd">    targets for convenient use in GLiNER models. This function flattens</span>
+</span><span data-line="201"><span class="sd">    batch and sequence dimensions before computing the loss.</span>
+</span><span data-line="202">
+</span><span data-line="203"><span class="sd">    Args:</span>
+</span><span data-line="204"><span class="sd">        inputs (torch.Tensor): Predicted logits of shape [..., num_classes].</span>
+</span><span data-line="205"><span class="sd">            Typically shape [batch_size, seq_len, num_classes] or similar.</span>
+</span><span data-line="206"><span class="sd">            Will be reshaped to [-1, num_classes] internally.</span>
+</span><span data-line="207"><span class="sd">        targets (torch.Tensor): Ground truth class indices with shape [...].</span>
+</span><span data-line="208"><span class="sd">            Should have one fewer dimension than inputs (no class dimension).</span>
+</span><span data-line="209"><span class="sd">            Values should be in range [0, num_classes - 1] or equal to</span>
+</span><span data-line="210"><span class="sd">            ignore_index. Will be reshaped to [-1] internally.</span>
+</span><span data-line="211"><span class="sd">        reduction (str, optional): Specifies the reduction to apply to the</span>
+</span><span data-line="212"><span class="sd">            output. Options are:</span>
+</span><span data-line="213"><span class="sd">            - 'none': No reduction, return loss for each element</span>
+</span><span data-line="214"><span class="sd">            - 'mean': Return the mean loss</span>
+</span><span data-line="215"><span class="sd">            - 'sum': Return the sum of all losses</span>
+</span><span data-line="216"><span class="sd">            Defaults to 'sum'.</span>
+</span><span data-line="217"><span class="sd">        label_smoothing (float, optional): Amount of label smoothing to apply.</span>
+</span><span data-line="218"><span class="sd">            Value should be in range [0, 1]. Defaults to 0.0 (no smoothing).</span>
+</span><span data-line="219"><span class="sd">        ignore_index (int, optional): Specifies a target value that is ignored</span>
+</span><span data-line="220"><span class="sd">            and does not contribute to the loss gradient. Defaults to -100.</span>
+</span><span data-line="221">
+</span><span data-line="222"><span class="sd">    Returns:</span>
+</span><span data-line="223"><span class="sd">        torch.Tensor: Loss tensor. Shape depends on reduction parameter:</span>
+</span><span data-line="224"><span class="sd">            - If reduction='none': shape [batch_size * seq_len] (flattened)</span>
+</span><span data-line="225"><span class="sd">            - If reduction='mean' or 'sum': scalar tensor</span>
+</span><span data-line="226">
+</span><span data-line="227"><span class="sd">    Example:</span>
+</span><span data-line="228"><span class="sd">        &gt;&gt;&gt; inputs = torch.randn(8, 50, 10)  # batch=8, seq_len=50, classes=10</span>
+</span><span data-line="229"><span class="sd">        &gt;&gt;&gt; targets = torch.randint(0, 10, (8, 50))  # class indices</span>
+</span><span data-line="230"><span class="sd">        &gt;&gt;&gt; loss = cross_entropy_loss(inputs, targets, reduction="mean")</span>
+</span><span data-line="231"><span class="sd">    """</span>
+</span><span data-line="232">    <span class="n">cls_size</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="233">    <span class="n">inputs</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">cls_size</span><span class="p">)</span>
+</span><span data-line="234">    <span class="n">targets</span> <span class="o">=</span> <span class="n">targets</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="235">
+</span><span data-line="236">    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span>
+</span><span data-line="237">        <span class="n">inputs</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="n">ignore_index</span><span class="p">,</span> <span class="n">label_smoothing</span><span class="o">=</span><span class="n">label_smoothing</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="n">reduction</span>
+</span><span data-line="238">    <span class="p">)</span>
+</span><span data-line="239">
+</span><span data-line="240">    <span class="k">return</span> <span class="n">loss</span></div>
 
-</span><span data-line="240">
 </span><span data-line="241">
+</span><span data-line="242">
 <div class="viewcode-block" id="calibrated_ce_with_logits">
 <a class="viewcode-back" href="../../../api/gliner.modeling.loss_functions.html#gliner.modeling.loss_functions.calibrated_ce_with_logits">[docs]</a>
-</span><span data-line="242"><span class="k">def</span><span class="w"> </span><span class="nf">calibrated_ce_with_logits</span><span class="p">(</span>
-</span><span data-line="243">    <span class="n">inputs</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-</span><span data-line="244">    <span class="n">targets</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
-</span><span data-line="245">    <span class="n">valid_mask</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="246">    <span class="n">anchor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="247">    <span class="n">calib_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="248">    <span class="n">pos_weight</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="249">    <span class="n">ignore_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span><span class="p">,</span>
-</span><span data-line="250"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
-</span><span data-line="251"><span class="w">    </span><span class="sd">"""Multi-label cross-entropy against a fixed "no entity" anchor, plus a BCE calibration term.</span>
-</span><span data-line="252">
-</span><span data-line="253"><span class="sd">    Each row (e.g. one span) holds C class logits. A virtual "no entity" logit</span>
-</span><span data-line="254"><span class="sd">    fixed at ``anchor`` is added to the row, and the loss enforces</span>
-</span><span data-line="255"><span class="sd">    positives &gt; anchor &gt; negatives (the adaptive-threshold loss from ATLOP,</span>
-</span><span data-line="256"><span class="sd">    Zhou et al. 2021, with the threshold held constant):</span>
-</span><span data-line="257">
-</span><span data-line="258"><span class="sd">        L_pos   = sum_{p in P} -log(e^{s_p} / (e^{s_p} + e^{a}))   = sum_p softplus(a - s_p)</span>
-</span><span data-line="259"><span class="sd">        L_neg   = logsumexp([a, s_N]) - a</span>
-</span><span data-line="260"><span class="sd">        L_calib = mean_c BCE(s_c, y_c)</span>
-</span><span data-line="261"><span class="sd">        L       = L_pos + L_neg + calib_weight * L_calib</span>
-</span><span data-line="262">
-</span><span data-line="263"><span class="sd">    With ``anchor=0`` the decision rule ``sigmoid(s) &gt; 0.5`` used by GLiNER</span>
-</span><span data-line="264"><span class="sd">    decoders stays valid. ``L_neg`` only pushes down the strongest negatives,</span>
-</span><span data-line="265"><span class="sd">    so the BCE term keeps every per-class sigmoid probability calibrated.</span>
-</span><span data-line="266">
-</span><span data-line="267"><span class="sd">    Args:</span>
-</span><span data-line="268"><span class="sd">        inputs: Logits of shape (..., C).</span>
-</span><span data-line="269"><span class="sd">        targets: Labels of shape (..., C) with values in {0, 1} or ``ignore_index``.</span>
-</span><span data-line="270"><span class="sd">        valid_mask: Optional mask broadcastable to ``inputs``. Entries that are 0</span>
-</span><span data-line="271"><span class="sd">            (padded classes, sampled-out negatives) are excluded from every term.</span>
-</span><span data-line="272"><span class="sd">        anchor: Logit of the virtual "no entity" class. Defaults to 0.0.</span>
-</span><span data-line="273"><span class="sd">        calib_weight: Weight of the per-class BCE term. 0 gives plain CE.</span>
-</span><span data-line="274"><span class="sd">        pos_weight: Optional weights broadcastable to ``inputs``, applied to</span>
-</span><span data-line="275"><span class="sd">            positive terms of ``L_pos``.</span>
-</span><span data-line="276"><span class="sd">        ignore_index: Target value excluded from the loss. Defaults to -100.</span>
-</span><span data-line="277">
-</span><span data-line="278"><span class="sd">    Returns:</span>
-</span><span data-line="279"><span class="sd">        Per-row loss of shape ``inputs.shape[:-1]`` (float32).</span>
-</span><span data-line="280"><span class="sd">    """</span>
-</span><span data-line="281">    <span class="n">logits</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
-</span><span data-line="282">    <span class="n">valid</span> <span class="o">=</span> <span class="n">targets</span> <span class="o">!=</span> <span class="n">ignore_index</span>
-</span><span data-line="283">    <span class="k">if</span> <span class="n">valid_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="284">        <span class="n">valid</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="n">valid_mask</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
-</span><span data-line="285">    <span class="n">y</span> <span class="o">=</span> <span class="n">targets</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="286">
-</span><span data-line="287">    <span class="n">pos</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">y</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span>
-</span><span data-line="288">    <span class="n">neg</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">pos</span>
-</span><span data-line="289">
-</span><span data-line="290">    <span class="c1"># L_pos: each positive must beat the anchor.</span>
-</span><span data-line="291">    <span class="n">pos_terms</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softplus</span><span class="p">(</span><span class="n">anchor</span> <span class="o">-</span> <span class="n">logits</span><span class="p">)</span> <span class="o">*</span> <span class="n">y</span>
-</span><span data-line="292">    <span class="k">if</span> <span class="n">pos_weight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="293">        <span class="n">pos_terms</span> <span class="o">=</span> <span class="n">pos_terms</span> <span class="o">*</span> <span class="n">pos_weight</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
-</span><span data-line="294">    <span class="n">l_pos</span> <span class="o">=</span> <span class="p">(</span><span class="n">pos_terms</span> <span class="o">*</span> <span class="n">pos</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="295">
-</span><span data-line="296">    <span class="c1"># L_neg: the anchor must beat all negatives (one softmax per row).</span>
-</span><span data-line="297">    <span class="n">min_val</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">min</span>
-</span><span data-line="298">    <span class="n">neg_logits</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">neg</span><span class="p">,</span> <span class="n">min_val</span><span class="p">)</span>
-</span><span data-line="299">    <span class="n">anchor_col</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">neg_logits</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">1</span><span class="p">],</span> <span class="n">anchor</span><span class="p">)</span>
-</span><span data-line="300">    <span class="n">l_neg</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">anchor_col</span><span class="p">,</span> <span class="n">neg_logits</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">anchor</span>
-</span><span data-line="301">
-</span><span data-line="302">    <span class="n">loss</span> <span class="o">=</span> <span class="n">l_pos</span> <span class="o">+</span> <span class="n">l_neg</span>
-</span><span data-line="303">
-</span><span data-line="304">    <span class="k">if</span> <span class="n">calib_weight</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="305">        <span class="n">bce</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="o">*</span> <span class="n">valid</span>
-</span><span data-line="306">        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">+</span> <span class="n">calib_weight</span> <span class="o">*</span> <span class="n">bce</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">valid</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="307">
-</span><span data-line="308">    <span class="k">return</span> <span class="n">loss</span></div>
+</span><span data-line="243"><span class="k">def</span><span class="w"> </span><span class="nf">calibrated_ce_with_logits</span><span class="p">(</span>
+</span><span data-line="244">    <span class="n">inputs</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="245">    <span class="n">targets</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="246">    <span class="n">valid_mask</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="247">    <span class="n">anchor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="248">    <span class="n">calib_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="249">    <span class="n">pos_weight</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="250">    <span class="n">ignore_index</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span><span class="p">,</span>
+</span><span data-line="251"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="252"><span class="w">    </span><span class="sd">"""Multi-label cross-entropy against a fixed "no entity" anchor, plus a BCE calibration term.</span>
+</span><span data-line="253">
+</span><span data-line="254"><span class="sd">    Each row (e.g. one span) holds C class logits. A virtual "no entity" logit</span>
+</span><span data-line="255"><span class="sd">    fixed at ``anchor`` is added to the row, and the loss enforces</span>
+</span><span data-line="256"><span class="sd">    positives &gt; anchor &gt; negatives (the adaptive-threshold loss from ATLOP,</span>
+</span><span data-line="257"><span class="sd">    Zhou et al. 2021, with the threshold held constant):</span>
+</span><span data-line="258">
+</span><span data-line="259"><span class="sd">        L_pos   = sum_{p in P} -log(e^{s_p} / (e^{s_p} + e^{a}))   = sum_p softplus(a - s_p)</span>
+</span><span data-line="260"><span class="sd">        L_neg   = logsumexp([a, s_N]) - a</span>
+</span><span data-line="261"><span class="sd">        L_calib = mean_c BCE(s_c, y_c)</span>
+</span><span data-line="262"><span class="sd">        L       = L_pos + L_neg + calib_weight * L_calib</span>
+</span><span data-line="263">
+</span><span data-line="264"><span class="sd">    With ``anchor=0`` the decision rule ``sigmoid(s) &gt; 0.5`` used by GLiNER</span>
+</span><span data-line="265"><span class="sd">    decoders stays valid. ``L_neg`` only pushes down the strongest negatives,</span>
+</span><span data-line="266"><span class="sd">    so the BCE term keeps every per-class sigmoid probability calibrated.</span>
+</span><span data-line="267">
+</span><span data-line="268"><span class="sd">    Args:</span>
+</span><span data-line="269"><span class="sd">        inputs: Logits of shape (..., C).</span>
+</span><span data-line="270"><span class="sd">        targets: Labels of shape (..., C) with values in {0, 1} or ``ignore_index``.</span>
+</span><span data-line="271"><span class="sd">        valid_mask: Optional mask broadcastable to ``inputs``. Entries that are 0</span>
+</span><span data-line="272"><span class="sd">            (padded classes, sampled-out negatives) are excluded from every term.</span>
+</span><span data-line="273"><span class="sd">        anchor: Logit of the virtual "no entity" class. Defaults to 0.0.</span>
+</span><span data-line="274"><span class="sd">        calib_weight: Weight of the per-class BCE term. 0 gives plain CE.</span>
+</span><span data-line="275"><span class="sd">        pos_weight: Optional weights broadcastable to ``inputs``, applied to</span>
+</span><span data-line="276"><span class="sd">            positive terms of ``L_pos``.</span>
+</span><span data-line="277"><span class="sd">        ignore_index: Target value excluded from the loss. Defaults to -100.</span>
+</span><span data-line="278">
+</span><span data-line="279"><span class="sd">    Returns:</span>
+</span><span data-line="280"><span class="sd">        Per-row loss of shape ``inputs.shape[:-1]`` (float32).</span>
+</span><span data-line="281"><span class="sd">    """</span>
+</span><span data-line="282">    <span class="n">logits</span> <span class="o">=</span> <span class="n">inputs</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+</span><span data-line="283">    <span class="n">valid</span> <span class="o">=</span> <span class="n">targets</span> <span class="o">!=</span> <span class="n">ignore_index</span>
+</span><span data-line="284">    <span class="k">if</span> <span class="n">valid_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="285">        <span class="n">valid</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="n">valid_mask</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+</span><span data-line="286">    <span class="n">y</span> <span class="o">=</span> <span class="n">targets</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="287">
+</span><span data-line="288">    <span class="n">pos</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">y</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span>
+</span><span data-line="289">    <span class="n">neg</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">pos</span>
+</span><span data-line="290">
+</span><span data-line="291">    <span class="c1"># L_pos: each positive must beat the anchor.</span>
+</span><span data-line="292">    <span class="n">pos_terms</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softplus</span><span class="p">(</span><span class="n">anchor</span> <span class="o">-</span> <span class="n">logits</span><span class="p">)</span> <span class="o">*</span> <span class="n">y</span>
+</span><span data-line="293">    <span class="k">if</span> <span class="n">pos_weight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="294">        <span class="n">pos_terms</span> <span class="o">=</span> <span class="n">pos_terms</span> <span class="o">*</span> <span class="n">pos_weight</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+</span><span data-line="295">    <span class="n">l_pos</span> <span class="o">=</span> <span class="p">(</span><span class="n">pos_terms</span> <span class="o">*</span> <span class="n">pos</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="296">
+</span><span data-line="297">    <span class="c1"># L_neg: the anchor must beat all negatives (one softmax per row).</span>
+</span><span data-line="298">    <span class="n">min_val</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">min</span>
+</span><span data-line="299">    <span class="n">neg_logits</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">masked_fill</span><span class="p">(</span><span class="o">~</span><span class="n">neg</span><span class="p">,</span> <span class="n">min_val</span><span class="p">)</span>
+</span><span data-line="300">    <span class="n">anchor_col</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">neg_logits</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">1</span><span class="p">],</span> <span class="n">anchor</span><span class="p">)</span>
+</span><span data-line="301">    <span class="n">l_neg</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">anchor_col</span><span class="p">,</span> <span class="n">neg_logits</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">anchor</span>
+</span><span data-line="302">
+</span><span data-line="303">    <span class="n">loss</span> <span class="o">=</span> <span class="n">l_pos</span> <span class="o">+</span> <span class="n">l_neg</span>
+</span><span data-line="304">
+</span><span data-line="305">    <span class="k">if</span> <span class="n">calib_weight</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="306">        <span class="n">bce</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="o">*</span> <span class="n">valid</span>
+</span><span data-line="307">        <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">+</span> <span class="n">calib_weight</span> <span class="o">*</span> <span class="n">bce</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">valid</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="308">
+</span><span data-line="309">    <span class="k">return</span> <span class="n">loss</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
