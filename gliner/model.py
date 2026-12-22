@@ -49,7 +49,7 @@ from .decoding import (
     TokenGenerativeDecoder,
 )
 from .streaming import StreamingBatch, AsyncStreamingEngine, _PersistentBatchState
-from .evaluation import BaseNEREvaluator, BaseRelexEvaluator
+from .evaluation import BaseNEREvaluator, BaseRelexEvaluator, resolve_label_candidates
 from .infer_packing import InferencePackingConfig
 from .modeling.base import (
     BaseModel,
@@ -198,6 +198,13 @@ def _remap_id_to_classes(batch, entity_types, label_names):
         remapped.append({class_id: prompt_to_name.get(prompt, prompt) for class_id, prompt in mapping.items()})
 
     batch["id_to_classes"] = remapped if isinstance(id_to_classes, list) else remapped[0]
+
+
+def _labels_for_batch(labels, indices):
+    """Select the labels of a batch from one shared label list or one list per example."""
+    if labels and isinstance(labels[0], list):
+        return [labels[index] for index in indices]
+    return labels
 
 
 def _model_output_tensor(model_output, name: str) -> torch.Tensor | None:
@@ -3490,6 +3497,36 @@ class BaseEncoderGLiNER(BaseGLiNER):
             **kwargs,
         )
 
+    def _evaluation_labels(
+        self,
+        test_data: List[Dict[str, Any]],
+        annotation_key: str = "ner",
+        label_prefix: str = "ner",
+    ) -> List[str] | List[List[str]]:
+        """Return the labels to evaluate ``test_data`` against when none are given."""
+        is_ner = annotation_key == "ner"
+        if getattr(self.config, "precomputed_prompts_mode", False):
+            stored = getattr(self.config, "id_to_classes" if is_ner else "rel_id_to_classes", None)
+            if stored:
+                return list(stored.values())
+
+        labels = resolve_label_candidates(test_data, annotation_key, label_prefix)
+        per_example = bool(labels) and isinstance(labels[0], list)
+
+        largest = max(map(len, labels)) if per_example else len(labels)
+        if largest > self.config.max_types:
+            warnings.warn(
+                f"Evaluating with {largest} {annotation_key} candidate types per example, more than the "
+                f"{self.config.max_types} (max_types) the model is trained with. Pass the label types "
+                "explicitly to evaluate a smaller set.",
+                stacklevel=4,  # evaluate() is wrapped by torch.no_grad
+            )
+
+        if is_ner:
+            # Same fallback as in training when there are no candidate entity types.
+            return [example_labels or [""] for example_labels in labels] if per_example else labels or [""]
+        return labels
+
     @torch.no_grad()
     def evaluate(
         self,
@@ -3508,20 +3545,27 @@ class BaseEncoderGLiNER(BaseGLiNER):
             multi_label: Whether to use multi-label classification. Defaults to False.
             threshold: The threshold for predictions. Defaults to 0.5.
             batch_size: The batch size for evaluation. Defaults to 12.
-            entity_types: Optional list of entity types to evaluate. If None, extracts from test data. Defaults to None.
+            entity_types: Optional list of entity types to evaluate. If None, every example is evaluated
+                against all types annotated in the test data, or against its own `ner_labels` if it has
+                them. Defaults to None.
 
         Returns:
             Tuple containing the evaluation output and the F1 score.
         """
         self.eval()
-        # Create the dataset and data loader
-        dataset = test_data
+        if entity_types is None:
+            entity_types = self._evaluation_labels(test_data)
+
+        # Create the data loader
         collator = self.create_collator()
 
-        def collate_fn(batch):
-            return self.collate_batch(batch, entity_types, collator)
+        def collate_fn(indices):
+            batch = [test_data[index] for index in indices]
+            return self.collate_batch(batch, _labels_for_batch(entity_types, indices), collator)
 
-        data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=False, collate_fn=collate_fn)
+        data_loader = torch.utils.data.DataLoader(
+            range(len(test_data)), batch_size=batch_size, shuffle=False, collate_fn=collate_fn
+        )
 
         all_preds = self._process_batches(data_loader, threshold, flat_ner, multi_label)
         all_trues = []
@@ -6802,9 +6846,12 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             adjacency_threshold: Threshold for adjacency matrix reconstruction. Defaults to threshold.
             relation_threshold: The threshold for relation predictions. Defaults to threshold.
             batch_size: The batch size for evaluation. Defaults to 12.
-            entity_types: Optional list of entity types to evaluate. If None, extracts from test data. Defaults to None.
-            relation_types: Optional list of relation types to evaluate. If None, extracts from test
-                data. Defaults to None.
+            entity_types: Optional list of entity types to evaluate. If None, every example is evaluated
+                against all types annotated in the test data, or against its own `ner_labels` if it has
+                them. Defaults to None.
+            relation_types: Optional list of relation types to evaluate. If None, every example is
+                evaluated against all relation types annotated in the test data, or against its own
+                `rel_labels` if it has them. Defaults to None.
 
         Returns:
             Tuple of ((ner_output, ner_f1), (rel_output, rel_f1)) containing:
@@ -6821,8 +6868,12 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
         if adjacency_threshold is None:
             adjacency_threshold = threshold
 
-        # Create the dataset and data loader
-        dataset = test_data
+        if entity_types is None:
+            entity_types = self._evaluation_labels(test_data)
+        if relation_types is None:
+            relation_types = self._evaluation_labels(test_data, "relations", "rel")
+
+        # Create the data loader
         collator = self.data_collator_class(
             self.config,
             data_processor=self.data_processor,
@@ -6834,10 +6885,16 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             prepare_labels=False,
         )
 
-        def collate_fn(batch):
-            return collator(batch, entity_types=entity_types, relation_types=relation_types)
+        def collate_fn(indices):
+            return collator(
+                [test_data[index] for index in indices],
+                entity_types=_labels_for_batch(entity_types, indices),
+                relation_types=_labels_for_batch(relation_types, indices),
+            )
 
-        data_loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=False, collate_fn=collate_fn)
+        data_loader = torch.utils.data.DataLoader(
+            range(len(test_data)), batch_size=batch_size, shuffle=False, collate_fn=collate_fn
+        )
 
         all_entity_preds = []
         all_relation_preds = []

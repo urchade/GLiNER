@@ -1,5 +1,5 @@
 import warnings
-from typing import List, Literal
+from typing import Any, Dict, List, Literal, Sequence
 from collections import defaultdict
 
 import numpy as np
@@ -81,3 +81,37 @@ def flatten_for_eval(y_true, y_pred):
         all_pred.extend([[*p, i] for p in pred])
 
     return all_true, all_pred
+
+
+def resolve_label_candidates(
+    examples: Sequence[Dict[str, Any]],
+    annotation_key: str = "ner",
+    label_prefix: str = "ner",
+) -> List[str] | List[List[str]]:
+    """Pick the labels each example is scored against when the caller does not pass any.
+
+    Every example gets all types annotated anywhere in ``examples``, so predictions of a type
+    that a sentence does not contain count as false positives. An example that defines
+    ``{label_prefix}_labels`` keeps its own label set, and ``{label_prefix}_negatives`` are
+    added to the example that lists them.
+
+    Args:
+        examples: Evaluation examples in the training data format.
+        annotation_key: Key of the gold annotations, whose last element is the type.
+        label_prefix: Prefix of the optional per-example label keys.
+
+    Returns:
+        One label list shared by all examples, or one list per example when they differ.
+    """
+    annotated = sorted({annotation[-1] for example in examples for annotation in example.get(annotation_key) or []})
+
+    candidates = []
+    for example in examples:
+        # "ner_label" is accepted for older bi-encoder configs.
+        labels = example.get(f"{label_prefix}_labels", example.get(f"{label_prefix}_label"))
+        labels = annotated if labels is None else labels
+        candidates.append(list(dict.fromkeys([*labels, *(example.get(f"{label_prefix}_negatives") or [])])))
+
+    if all(labels == candidates[0] for labels in candidates):
+        return candidates[0] if candidates else []
+    return candidates
