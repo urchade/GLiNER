@@ -6,11 +6,37 @@ universal multi-language splitters.
 """
 
 import re
+import sys
+import unicodedata
 
 from ..utils import is_module_available
 
 if is_module_available("langdetect"):
     from langdetect.lang_detect_exception import LangDetectException
+
+
+def _compile_whitespace_pattern():
+    """Keep common characters on re's bitmap path, away from supplementary mark ranges."""
+    bmp_marks = []
+    ranges = []
+    for code in range(sys.maxunicode + 1):
+        char = chr(code)
+        if not unicodedata.category(char).startswith("M"):
+            continue
+        if code < 0x10000:
+            bmp_marks.append(char)
+        elif ranges and code == ranges[-1][1] + 1:
+            ranges[-1][1] = code
+        else:
+            ranges.append([code, code])
+
+    supplementary = "".join(f"{chr(start)}-{chr(end)}" for start, end in ranges)
+    word_run = rf"(?:[\w{''.join(bmp_marks)}\u200c\u200d]+|(?=[\U00010000-\U0010ffff])[{supplementary}]+)+"
+    return re.compile(rf"{word_run}(?:[-_]{word_run})*|\S")
+
+
+_ASCII_PATTERN = re.compile(r"\w+(?:[-_]\w+)*|\S")
+_WHITESPACE_PATTERN = _compile_whitespace_pattern()
 
 
 class TokenSplitterBase:
@@ -46,7 +72,7 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
 
     def __init__(self):
         """Initialize the whitespace token splitter with regex pattern."""
-        self.whitespace_pattern = re.compile(r"\w+(?:[-_]\w+)*|\S")
+        self.whitespace_pattern = _WHITESPACE_PATTERN
 
     def __call__(self, text):
         """Split text into tokens based on whitespace.
@@ -57,7 +83,8 @@ class WhitespaceTokenSplitter(TokenSplitterBase):
         Yields:
             tuple: A tuple of (token, start_index, end_index).
         """
-        for match in self.whitespace_pattern.finditer(text):
+        pattern = _ASCII_PATTERN if text.isascii() else self.whitespace_pattern
+        for match in pattern.finditer(text):
             yield match.group(), match.start(), match.end()
 
 
@@ -181,10 +208,10 @@ class JiebaTokenSplitter(TokenSplitterBase):
         """Initialize the Jieba Chinese token splitter.
 
         Raises:
-            ModuleNotFoundError: If jieba is not installed.
+            ModuleNotFoundError: If jieba3 is not installed.
         """
-        if not is_module_available("jieba"):
-            raise ModuleNotFoundError("Please install jieba with: `pip install jieba`")
+        if not is_module_available("jieba3"):
+            raise ModuleNotFoundError("Please install jieba3 with: `pip install jieba3`")
         import jieba3  # noqa: PLC0415
 
         self.tagger = jieba3.jieba3()
@@ -239,6 +266,8 @@ class CamelArabicSplitter:
         last_idx = 0
         for token in tokens:
             start_idx = text.find(token, last_idx)
+            if start_idx == -1:
+                continue
             end_idx = start_idx + len(token)
             last_idx = end_idx
             yield token, start_idx, end_idx

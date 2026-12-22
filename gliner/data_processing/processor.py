@@ -4,12 +4,28 @@ from abc import ABC, abstractmethod
 from typing import Dict, List, Tuple, Sequence
 from collections import defaultdict
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader
 from torch.nn.utils.rnn import pad_sequence
 
 from .utils import make_mapping, get_negatives, pad_2d_tensor, prepare_span_idx, prepare_word_mask
 from .tokenizer import WordsSplitter
+
+
+def _np_to_long(array: np.ndarray) -> torch.Tensor:
+    """Wrap a tokenizer NumPy output as an int64 tensor.
+
+    ``return_tensors="np"`` uses the platform's default int, which is int32 on
+    Windows with NumPy 1.x; ``return_tensors="pt"`` always gives int64, and
+    downstream consumers (e.g. ONNX graphs) expect that.
+    """
+    return torch.from_numpy(np.asarray(array, dtype=np.int64))
+
+
+def _types_with_explicit_negatives(predefined, negatives):
+    """Keep a predefined label set, then append explicit negatives once each."""
+    return list(dict.fromkeys([*predefined, *negatives]))
 
 
 class BaseProcessor(ABC):
@@ -305,15 +321,27 @@ class BaseProcessor(ABC):
         """
         input_texts, prompt_lengths = self.prepare_inputs(texts, entities, blank=blank, **kwargs)
 
-        tokenized_inputs = self.transformer_tokenizer(
-            input_texts,
-            is_split_into_words=True,
-            return_tensors="pt",
-            truncation=True,
-            padding="longest",
-        )
+        if getattr(self.transformer_tokenizer, "is_fast", False) is True:
+            tokenized_inputs = self.transformer_tokenizer(
+                input_texts,
+                is_split_into_words=True,
+                return_tensors="np",
+                truncation=True,
+                padding="longest",
+                return_token_type_ids=False,
+            )
+            tokenized_inputs["input_ids"] = _np_to_long(tokenized_inputs["input_ids"])
+            tokenized_inputs["attention_mask"] = _np_to_long(tokenized_inputs["attention_mask"])
+        else:
+            tokenized_inputs = self.transformer_tokenizer(
+                input_texts,
+                is_split_into_words=True,
+                return_tensors="pt",
+                truncation=True,
+                padding="longest",
+            )
         words_masks = self.prepare_word_mask(texts, tokenized_inputs, prompt_lengths)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = torch.from_numpy(np.asarray(words_masks, dtype=np.int64))
 
         return tokenized_inputs
 
@@ -351,7 +379,10 @@ class BaseProcessor(ABC):
                 negs_i = negatives[: len(b[key]) * neg_type_ratio] if neg_type_ratio else []
 
             if f"{key}_labels" in b:  # labels are predefined
-                types = b[f"{key}_labels"]
+                # ner_labels replaces sampled negatives, but explicit ner_negatives
+                # are additional candidates (see the training data format).
+                explicit_negatives = b.get(f"{key}_negatives", [])
+                types = _types_with_explicit_negatives(b[f"{key}_labels"], explicit_negatives)
             else:
                 types = list(set([el[-1] for el in b[key]] + negs_i))
                 random.shuffle(types)
@@ -485,9 +516,35 @@ class UniEncoderSpanProcessor(BaseProcessor):
     """
 
     def prepare_span_labels(self, ner, classes_to_id, num_tokens, spans_idx):
-        dict_lab = self.get_dict(ner, classes_to_id) if ner else defaultdict(int)
         if not isinstance(spans_idx, torch.Tensor):
             spans_idx = torch.LongTensor(spans_idx)
+        if not ner:
+            span_label = torch.where(spans_idx[:, 1] >= num_tokens, -1, 0)
+            return span_label, spans_idx
+
+        max_width = self.config.max_width
+        if (
+            num_tokens > 0
+            and max_width > 0
+            and spans_idx.ndim == 2
+            and spans_idx.shape == (num_tokens * max_width, 2)
+            and spans_idx.dtype == torch.long
+            and spans_idx.device.type == "cpu"
+            and torch.equal(spans_idx, prepare_span_idx(num_tokens, max_width))
+        ):
+            span_label = torch.zeros(spans_idx.shape[0], dtype=torch.long)
+            for span in ner:
+                cls_id = classes_to_id.get(span[2])
+                if cls_id is not None:
+                    s, e = span[0], span[1]
+                    if 0 <= s < num_tokens:
+                        width = e - s
+                        if 0 <= width < max_width:
+                            span_label[s * max_width + width] = cls_id
+            span_label.masked_fill_(spans_idx[:, 1] >= num_tokens, -1)
+            return span_label, spans_idx
+
+        dict_lab = self.get_dict(ner, classes_to_id)
         span_label = torch.LongTensor([dict_lab[(s, e)] for s, e in spans_idx.tolist()])
         valid_span_mask = spans_idx[:, 1] > num_tokens - 1
         span_label = span_label.masked_fill(valid_span_mask, -1)
@@ -587,23 +644,23 @@ class UniEncoderSpanProcessor(BaseProcessor):
             one-hot encoded labels.
         """
         labels_batch = []
+        max_width = self.config.max_width
         for i in range(len(batch["tokens"])):
             tokens = batch["tokens"][i]
             classes_to_id = batch["classes_to_id"][i]
             ner = batch["entities"][i]
             num_classes = len(classes_to_id)
-            spans_idx = prepare_span_idx(len(tokens), self.config.max_width)
-            span_to_index = {(s, e): idx for idx, (s, e) in enumerate(spans_idx.tolist())}
+            num_tokens = len(tokens)
+            spans_idx = prepare_span_idx(num_tokens, max_width)
             labels_one_hot = torch.zeros(len(spans_idx), num_classes + 1, dtype=torch.float)
-            end_token_idx = len(tokens) - 1
-            span_labels_dict = {}
-            for start, end, label in ner:
-                span = (start, end)
-                if label in classes_to_id and span in span_to_index:
-                    idx = span_to_index[span]
-                    class_id = classes_to_id[label]
-                    labels_one_hot[idx, class_id] = 1.0
-                    span_labels_dict[idx] = label
+            end_token_idx = num_tokens - 1
+            for span in ner:
+                start, end, label = span[0], span[1], span[2]
+                if label in classes_to_id and 0 <= start <= end <= end_token_idx:
+                    width = end - start
+                    if width < max_width:
+                        idx = start * max_width + width
+                        labels_one_hot[idx, classes_to_id[label]] = 1.0
             valid_span_mask = spans_idx[:, 1] > end_token_idx
             labels_one_hot[valid_span_mask, :] = 0.0
             labels_one_hot = labels_one_hot[:, 1:]
@@ -1060,18 +1117,38 @@ class BaseBiEncoderProcessor(BaseProcessor):
                 - labels_input_ids: Entity type token IDs (if entities provided)
                 - labels_attention_mask: Entity type attention mask (if entities provided)
         """
-        tokenized_inputs = self.transformer_tokenizer(
-            texts, is_split_into_words=True, return_tensors="pt", truncation=True, padding="longest"
-        )
+        if getattr(self.transformer_tokenizer, "is_fast", False) is True:
+            tokenized_inputs = self.transformer_tokenizer(
+                texts,
+                is_split_into_words=True,
+                return_tensors="np",
+                truncation=True,
+                padding="longest",
+                return_token_type_ids=False,
+            )
+            tokenized_inputs["input_ids"] = _np_to_long(tokenized_inputs["input_ids"])
+            tokenized_inputs["attention_mask"] = _np_to_long(tokenized_inputs["attention_mask"])
+        else:
+            tokenized_inputs = self.transformer_tokenizer(
+                texts, is_split_into_words=True, return_tensors="pt", truncation=True, padding="longest"
+            )
 
         if entities is not None:
-            tokenized_labels = self.labels_tokenizer(entities, return_tensors="pt", truncation=True, padding="longest")
-
-            tokenized_inputs["labels_input_ids"] = tokenized_labels["input_ids"]
-            tokenized_inputs["labels_attention_mask"] = tokenized_labels["attention_mask"]
+            if getattr(self.labels_tokenizer, "is_fast", False) is True:
+                tokenized_labels = self.labels_tokenizer(
+                    entities, return_tensors="np", truncation=True, padding="longest", return_token_type_ids=False
+                )
+                tokenized_inputs["labels_input_ids"] = _np_to_long(tokenized_labels["input_ids"])
+                tokenized_inputs["labels_attention_mask"] = _np_to_long(tokenized_labels["attention_mask"])
+            else:
+                tokenized_labels = self.labels_tokenizer(
+                    entities, return_tensors="pt", truncation=True, padding="longest"
+                )
+                tokenized_inputs["labels_input_ids"] = tokenized_labels["input_ids"]
+                tokenized_inputs["labels_attention_mask"] = tokenized_labels["attention_mask"]
 
         words_masks = self.prepare_word_mask(texts, tokenized_inputs, skip_first_words=None)
-        tokenized_inputs["words_mask"] = torch.tensor(words_masks)
+        tokenized_inputs["words_mask"] = torch.from_numpy(np.asarray(words_masks, dtype=np.int64))
         return tokenized_inputs
 
     @staticmethod
@@ -1142,10 +1219,18 @@ class BaseBiEncoderProcessor(BaseProcessor):
             else:  # in-batch negative types
                 negs_i = []
 
-            types = list(set([el[-1] for el in b["ner"]] + negs_i))
+            # Documented key is ner_labels. ner_label is accepted for older configs.
+            if "ner_labels" in b:
+                predefined = b["ner_labels"]
+            elif "ner_label" in b:
+                predefined = b["ner_label"]
+            else:
+                predefined = None
 
-            if "ner_label" in b:  # labels are predefined
-                types = b["ner_label"]
+            if predefined is not None:
+                types = _types_with_explicit_negatives(predefined, negs_i)
+            else:
+                types = list(set([el[-1] for el in b["ner"]] + negs_i))
 
             classes.extend(types)
         random.shuffle(classes)
@@ -1734,7 +1819,8 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
                 negs_i = ner_negatives[: len(b["ner"]) * neg_type_ratio] if neg_type_ratio else []
 
             if "ner_labels" in b:
-                types = b["ner_labels"]
+                explicit_negatives = b.get("ner_negatives", [])
+                types = _types_with_explicit_negatives(b["ner_labels"], explicit_negatives)
             else:
                 # Exclude dropped entity types ("other" replacements are already in ner)
                 ent_types = [el[-1] for el in b["ner"] if el[-1] not in dropped_ent_types]
@@ -1758,7 +1844,8 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
                 rel_negs_i = rel_negatives[: len(b.get("relations", [])) * neg_type_ratio] if neg_type_ratio else []
 
             if "rel_labels" in b:
-                rel_types = b["rel_labels"]
+                explicit_rel_negatives = b.get("rel_negatives", [])
+                rel_types = _types_with_explicit_negatives(b["rel_labels"], explicit_rel_negatives)
             else:
                 # Exclude dropped relation types
                 active_rel_types = [el[-1] for el in b.get("relations", []) if el[-1] not in dropped_rel_types]
@@ -1894,18 +1981,16 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
         # Process entity labels
         span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
 
-        # Create entity span to index mapping
-        span_to_idx = {(s, e): i for i, (s, e) in enumerate(spans_idx.tolist())}
-
         # Create entity index mapping (from original entity list to span indices)
         # and compact indices (0, 1, 2, ...) matching target_span_rep ordering
         entity_to_span_idx = {}
         entity_to_compact_idx = {}
         compact_idx = 0
         if ner is not None:
-            for ent_idx, (start, end, _) in enumerate(ner):  # (start, end, label)
-                if (start, end) in span_to_idx and end < num_tokens:
-                    entity_to_span_idx[ent_idx] = span_to_idx[(start, end)]
+            for ent_idx, span in enumerate(ner):  # (start, end, label, ...)
+                start, end = span[0], span[1]
+                if 0 <= start <= end < num_tokens and (end - start) < max_width:
+                    entity_to_span_idx[ent_idx] = start * max_width + (end - start)
                     entity_to_compact_idx[ent_idx] = compact_idx
                     compact_idx += 1
 

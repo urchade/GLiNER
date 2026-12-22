@@ -1,61 +1,29 @@
 from typing import Tuple
 
 import torch
+import torch.nn.functional as F
 
 from ..config import SUBTOKEN_POOLING_MODES
 
 
-def _extract_marked_word_embeddings(
-    token_embeds: torch.Tensor,
-    words_mask: torch.Tensor,
-    batch_size: int,
-    max_text_length: int | torch.Tensor,
-    embed_dim: int,
-) -> torch.Tensor:
-    """Zero-sync gather for single-marked subtokens (``first`` / ``last`` pooling)."""
-    if torch.onnx.is_in_onnx_export():
-        words_embedding = token_embeds.new_zeros((batch_size, max_text_length, embed_dim))
-        batch_indices, token_indices = torch.where(words_mask > 0)
-        target_word_indices = words_mask[batch_indices, token_indices] - 1
-        words_embedding[batch_indices, target_word_indices] = token_embeds[batch_indices, token_indices]
-        return words_embedding
-
-    if isinstance(max_text_length, int) and max_text_length == 0:
-        return token_embeds.new_zeros((batch_size, 0, embed_dim))
-
-    seq_len = token_embeds.size(1)
-    word_idx = words_mask.to(torch.long)
-    word_idx = torch.where((word_idx > 0) & (word_idx <= max_text_length), word_idx, 0)
-    pos = torch.arange(1, seq_len + 1, dtype=torch.long, device=token_embeds.device).expand(batch_size, -1)
-    tok_pos = word_idx.new_zeros((batch_size, max_text_length + 1))
-    tok_pos.scatter_(1, word_idx, pos)
-    tok_pos = tok_pos[:, 1:]
-    valid = tok_pos > 0
-    safe_idx = (tok_pos - 1).clamp_min_(0)
-    words_embedding = token_embeds.gather(1, safe_idx.unsqueeze(-1).expand(-1, -1, embed_dim))
-    return torch.where(valid.unsqueeze(-1), words_embedding, 0)
-
-
-def extract_first_word_embeddings(
+def extract_marked_word_embeddings(
     token_embeds: torch.Tensor,
     words_mask: torch.Tensor,
     batch_size: int,
     max_text_length: int,
     embed_dim: int,
 ) -> torch.Tensor:
-    """Select the first marked subtoken representation for each word."""
-    return _extract_marked_word_embeddings(token_embeds, words_mask, batch_size, max_text_length, embed_dim)
+    """Select the one marked subtoken representation for each word, as ``first`` and ``last`` pooling mark it."""
+    # Unmarked subtokens scatter into an extra trailing slot that is dropped, keeping shapes static for export.
+    valid = (words_mask > 0) & (words_mask <= max_text_length)
+    target_word_indices = torch.where(valid, words_mask - 1, max_text_length)
+    words_embedding = token_embeds.new_zeros((batch_size, max_text_length + 1, embed_dim))
+    words_embedding.scatter_(1, target_word_indices.unsqueeze(-1).expand(-1, -1, embed_dim), token_embeds)
+    return words_embedding[:, :-1]
 
 
-def extract_last_word_embeddings(
-    token_embeds: torch.Tensor,
-    words_mask: torch.Tensor,
-    batch_size: int,
-    max_text_length: int,
-    embed_dim: int,
-) -> torch.Tensor:
-    """Select the last marked subtoken representation for each word."""
-    return _extract_marked_word_embeddings(token_embeds, words_mask, batch_size, max_text_length, embed_dim)
+extract_first_word_embeddings = extract_marked_word_embeddings
+extract_last_word_embeddings = extract_marked_word_embeddings
 
 
 def extract_mean_word_embeddings(
@@ -68,11 +36,12 @@ def extract_mean_word_embeddings(
 ) -> torch.Tensor:
     """Mean-pool all attended subtoken representations for each word."""
     valid_subtokens = (words_mask > 0) & attention_mask.bool() & (words_mask <= max_text_length)
-    batch_indices, token_indices = torch.where(valid_subtokens)
-    flat_word_indices = batch_indices * max_text_length + words_mask[batch_indices, token_indices] - 1
-    selected_embeddings = token_embeds[batch_indices, token_indices]
-    expanded_indices = flat_word_indices.unsqueeze(-1).expand(-1, embed_dim)
+    batch_offsets = torch.arange(batch_size, device=words_mask.device).unsqueeze(-1) * max_text_length
     flat_output_size = batch_size * max_text_length
+    flat_word_indices = torch.where(valid_subtokens, batch_offsets + words_mask - 1, flat_output_size).reshape(-1)
+    selected_embeddings = token_embeds.reshape(-1, embed_dim)
+    expanded_indices = flat_word_indices.unsqueeze(-1).expand(-1, embed_dim)
+    flat_output_size = flat_output_size + 1
 
     words_embedding = token_embeds.new_zeros((flat_output_size, embed_dim))
     if torch.onnx.is_in_onnx_export():
@@ -103,7 +72,7 @@ def extract_mean_word_embeddings(
             include_self=False,
         )
 
-    return words_embedding.reshape(batch_size, max_text_length, embed_dim)
+    return words_embedding[:-1].reshape(batch_size, max_text_length, embed_dim)
 
 
 def extract_max_word_embeddings(
@@ -116,11 +85,12 @@ def extract_max_word_embeddings(
 ) -> torch.Tensor:
     """Element-wise max-pool all attended subtoken representations for each word."""
     valid_subtokens = (words_mask > 0) & attention_mask.bool() & (words_mask <= max_text_length)
-    batch_indices, token_indices = torch.where(valid_subtokens)
-    flat_word_indices = batch_indices * max_text_length + words_mask[batch_indices, token_indices] - 1
-    selected_embeddings = token_embeds[batch_indices, token_indices]
-    expanded_indices = flat_word_indices.unsqueeze(-1).expand(-1, embed_dim)
+    batch_offsets = torch.arange(batch_size, device=words_mask.device).unsqueeze(-1) * max_text_length
     flat_output_size = batch_size * max_text_length
+    flat_word_indices = torch.where(valid_subtokens, batch_offsets + words_mask - 1, flat_output_size).reshape(-1)
+    selected_embeddings = token_embeds.reshape(-1, embed_dim)
+    expanded_indices = flat_word_indices.unsqueeze(-1).expand(-1, embed_dim)
+    flat_output_size = flat_output_size + 1
 
     if torch.onnx.is_in_onnx_export():
         # include_self=False is unsupported by the legacy ONNX exporter. Start
@@ -152,7 +122,7 @@ def extract_max_word_embeddings(
             include_self=False,
         )
 
-    return words_embedding.reshape(batch_size, max_text_length, embed_dim)
+    return words_embedding[:-1].reshape(batch_size, max_text_length, embed_dim)
 
 
 def extract_word_embeddings(
@@ -170,12 +140,10 @@ def extract_word_embeddings(
     ``first`` and ``last`` expect one marked subtoken per word. ``mean`` and
     ``max`` expect every subtoken to carry its 1-based word index.
     """
-    if subtoken_pooling == "first":
-        words_embedding = extract_first_word_embeddings(
+    if subtoken_pooling in ("first", "last"):
+        words_embedding = extract_marked_word_embeddings(
             token_embeds, words_mask, batch_size, max_text_length, embed_dim
         )
-    elif subtoken_pooling == "last":
-        words_embedding = extract_last_word_embeddings(token_embeds, words_mask, batch_size, max_text_length, embed_dim)
     elif subtoken_pooling == "mean":
         words_embedding = extract_mean_word_embeddings(
             token_embeds, words_mask, attention_mask, batch_size, max_text_length, embed_dim
@@ -203,6 +171,7 @@ def extract_prompt_features(
     batch_size: int,
     embed_dim: int,
     embed_ent_token: bool = True,
+    prompts_mask: torch.Tensor | None = None,
     max_num_classes: int | None = None,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Extract prompt/entity type embeddings from special class tokens.
@@ -231,8 +200,11 @@ def extract_prompt_features(
         embed_ent_token: If True, use the [ENT] token embedding itself.
             If False, use the embedding of the token immediately after [ENT]
             (i.e., the entity type name token). Default: True.
-        max_num_classes: Optional precomputed maximum number of class tokens
-            across the batch (CPU int) to avoid a GPU→CPU sync.
+        prompts_mask: Optional output of ``extract_prompts_mask``. Only its width is read: it sets the
+            number of prompts, so exported graphs take it from an input shape instead of input values.
+            Class tokens beyond that width are dropped.
+        max_num_classes: Optional number of prompts, precomputed on CPU to avoid a GPU→CPU sync.
+            Ignored when ``prompts_mask`` is given.
 
     Returns:
         Tuple containing:
@@ -246,51 +218,41 @@ def extract_prompt_features(
     """
     # Find all positions with the class token
     class_token_mask = input_ids.eq(class_token_index) & attention_mask.gt(0)
+    num_class_tokens = torch.sum(class_token_mask, dim=-1, keepdim=True)
 
-    if torch.onnx.is_in_onnx_export():
-        num_class_tokens = torch.sum(class_token_mask, dim=-1, keepdim=True)
-        max_embed_dim = num_class_tokens.max()
-        aranged_class_idx = torch.arange(max_embed_dim, dtype=attention_mask.dtype, device=token_embeds.device).expand(
-            batch_size, -1
-        )
-        batch_indices, target_class_idx = torch.where(aranged_class_idx < num_class_tokens)
-        _, class_indices = torch.where(class_token_mask)
-        if not embed_ent_token:
-            class_indices += 1
-        prompts_embedding = torch.zeros(
-            batch_size, max_embed_dim, embed_dim, dtype=token_embeds.dtype, device=token_embeds.device
-        )
-        prompts_embedding_mask = (aranged_class_idx < num_class_tokens).to(attention_mask.dtype)
-        prompts_embedding[batch_indices, target_class_idx] = token_embeds[batch_indices, class_indices]
-        return prompts_embedding, prompts_embedding_mask
-
-    if max_num_classes is not None:
+    # Maximum number of class tokens across batch
+    if prompts_mask is not None:
+        max_embed_dim = prompts_mask.size(1)
+    elif max_num_classes is not None:
         max_embed_dim = max_num_classes
     else:
-        num_class_tokens = torch.sum(class_token_mask, dim=-1)
-        max_embed_dim = int(num_class_tokens.max().item()) if num_class_tokens.numel() > 0 else 0
+        max_embed_dim = num_class_tokens.max()
+    aranged_class_idx = torch.arange(max_embed_dim, dtype=attention_mask.dtype, device=token_embeds.device).expand(
+        batch_size, -1
+    )
 
-    if max_embed_dim == 0:
-        prompts_embedding = token_embeds.new_zeros((batch_size, 0, embed_dim))
-        prompts_embedding_mask = attention_mask.new_zeros((batch_size, 0))
-        return prompts_embedding, prompts_embedding_mask
+    # Optionally shift to token after [ENT] (the entity type name)
+    if not embed_ent_token:
+        token_embeds = token_embeds.roll(-1, dims=1)
 
-    seq_len = token_embeds.size(1)
-    class_rank = class_token_mask.to(torch.long).cumsum(dim=1) * class_token_mask
-    if max_num_classes is not None:
-        class_rank = torch.where(class_rank <= max_embed_dim, class_rank, 0)
+    # Class tokens scatter to their rank in the row; other tokens go to a dropped trailing slot
+    class_rank = class_token_mask.long().cumsum(-1) - 1
+    target_class_idx = torch.where(class_token_mask & (class_rank < max_embed_dim), class_rank, max_embed_dim)
+    prompts_embedding = F.pad(token_embeds.new_zeros((batch_size, max_embed_dim, embed_dim)), (0, 0, 0, 1))
+    prompts_embedding.scatter_(1, target_class_idx.unsqueeze(-1).expand(-1, -1, embed_dim), token_embeds)
+    prompts_embedding = prompts_embedding[:, :-1]
 
-    pos = torch.arange(1, seq_len + 1, dtype=torch.long, device=token_embeds.device).expand(batch_size, -1)
-    tok_pos = class_rank.new_zeros((batch_size, max_embed_dim + 1))
-    tok_pos.scatter_(1, class_rank, pos)
-    tok_pos = tok_pos[:, 1:]  # (B, max_embed_dim), 1-based token positions or 0 if absent
-    valid = tok_pos > 0
-    offset = 0 if embed_ent_token else 1
-    safe_idx = (tok_pos - 1 + offset).clamp_(0, max(seq_len - 1, 0))
-    prompts_embedding = token_embeds.gather(1, safe_idx.unsqueeze(-1).expand(-1, -1, embed_dim))
-    prompts_embedding = torch.where(valid.unsqueeze(-1), prompts_embedding, 0)
-    prompts_embedding_mask = valid.to(attention_mask.dtype)
+    # Create mask for valid (non-padded) positions
+    prompts_embedding_mask = (aranged_class_idx < num_class_tokens).to(attention_mask.dtype)
+
     return prompts_embedding, prompts_embedding_mask
+
+
+def extract_prompts_mask(input_ids: torch.Tensor, attention_mask: torch.Tensor, class_token_index: int) -> torch.Tensor:
+    """Mask of shape (batch_size, max_num_types) marking the prompts each row holds."""
+    num_class_tokens = (input_ids.eq(class_token_index) & attention_mask.gt(0)).sum(-1, keepdim=True)
+    aranged_class_idx = torch.arange(num_class_tokens.max(), device=input_ids.device)
+    return (aranged_class_idx < num_class_tokens).to(attention_mask.dtype)
 
 
 def extract_prompt_features_and_word_embeddings(
@@ -302,8 +264,7 @@ def extract_prompt_features_and_word_embeddings(
     words_mask: torch.Tensor,
     embed_ent_token: bool = True,
     subtoken_pooling: str = "first",
-    max_text_length: int | None = None,
-    max_num_classes: int | None = None,
+    max_text_length: int | torch.Tensor | None = None,
     **kwargs,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Extract both prompt embeddings and word embeddings in one call.
@@ -332,10 +293,7 @@ def extract_prompt_features_and_word_embeddings(
             use the token after [ENT] (the entity type name). Default: True.
         subtoken_pooling: Reduction applied to subtokens belonging to the same
             word. One of ``first``, ``last``, ``mean``, or ``max``.
-        max_text_length: Optional precomputed maximum word count across the
-            batch (CPU int) to avoid a GPU→CPU sync.
-        max_num_classes: Optional precomputed maximum number of class tokens
-            across the batch (CPU int) to avoid a GPU→CPU sync.
+        max_text_length: Number of word slots. Defaults to ``text_lengths.max()``.
         **kwargs: Additional keyword arguments passed to extract_prompt_features.
 
     Returns:
@@ -355,15 +313,7 @@ def extract_prompt_features_and_word_embeddings(
 
     # Extract prompt/entity type embeddings
     prompts_embedding, prompts_embedding_mask = extract_prompt_features(
-        class_token_index,
-        token_embeds,
-        input_ids,
-        attention_mask,
-        batch_size,
-        embed_dim,
-        embed_ent_token,
-        max_num_classes=max_num_classes,
-        **kwargs,
+        class_token_index, token_embeds, input_ids, attention_mask, batch_size, embed_dim, embed_ent_token, **kwargs
     )
 
     # Extract word-level embeddings
