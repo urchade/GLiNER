@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Installation"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Installation"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -142,6 +144,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#install-via-conda">Install via Conda</a></li>
 <li><a class="reference internal" href="#install-from-source">Install from Source</a></li>
 <li><a class="reference internal" href="#install-flashdeberta">Install FlashDeBERTa</a></li>
+<li><a class="reference internal" href="#install-triton-for-token-level-models">Install Triton for token-level models</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -170,13 +173,13 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="installation">
-<h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h1>
+<h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
 <p>To begin using the GLiNER model, you can install the GLiNER Python library through pip, conda, or directly from the source.</p>
 <section id="install-via-pip">
-<h2>Install via Pip<a class="headerlink" href="#install-via-pip" title="Link to this heading">¶</a></h2>
+<h2>Install via Pip<a class="headerlink" href="#install-via-pip" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>gliner
 </span></pre></div>
 </div>
@@ -199,13 +202,13 @@ data-aria-dark="Switch to auto color mode">
 <p>See <a class="reference internal" href="convert_to_onnx.html"><span class="std std-doc">ONNX Runtime and OpenVINO</span></a> for model conversion and runtime configuration.</p>
 </section>
 <section id="install-via-conda">
-<h2>Install via Conda<a class="headerlink" href="#install-via-conda" title="Link to this heading">¶</a></h2>
+<h2>Install via Conda<a class="headerlink" href="#install-via-conda" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>gliner
 </span></pre></div>
 </div>
 </section>
 <section id="install-from-source">
-<h2>Install from Source<a class="headerlink" href="#install-from-source" title="Link to this heading">¶</a></h2>
+<h2>Install from Source<a class="headerlink" href="#install-from-source" title="Link to this heading">#</a></h2>
 <p>To install the GLiNER library from source, follow these steps:</p>
 <ol class="arabic">
 <li><p><strong>Clone the Repository:</strong></p>
@@ -250,7 +253,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <hr class="docutils" />
 <section id="install-flashdeberta">
-<h2>Install FlashDeBERTa<a class="headerlink" href="#install-flashdeberta" title="Link to this heading">¶</a></h2>
+<h2>Install FlashDeBERTa<a class="headerlink" href="#install-flashdeberta" title="Link to this heading">#</a></h2>
 <p>Most GLiNER models use the DeBERTa encoder as their backbone. This architecture offers strong token classification performance and typically requires less data to achieve good results. However, a major drawback has been its slower inference speed, and until recently, there was no flash attention implementation compatible with DeBERTa’s disentangled attention mechanism.</p>
 <p>To address this, <a class="reference external" href="https://github.com/Knowledgator/FlashDeBERTa">FlashDeBERTa</a> was introduced.</p>
 <p>To use <code class="docutils literal notranslate"><span class="pre">FlashDeBERTa</span></code> with GLiNER, install it:</p>
@@ -278,6 +281,18 @@ data-aria-dark="Switch to auto color mode">
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">FlashDeBERTa</span></code> provides up to a 3× speed boost for typical sequence lengths—and even greater improvements for longer sequences.
 <img alt="alt text" src="image.png" /></p>
+</section>
+<section id="install-triton-for-token-level-models">
+<h2>Install Triton for token-level models<a class="headerlink" href="#install-triton-for-token-level-models" title="Link to this heading">#</a></h2>
+<p>Token-level models (for example <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-pii-small-v1.0</span></code>) can score word-label pairs with a fused GPU kernel that removes the largest intermediate tensor of the scorer. It needs the <code class="docutils literal notranslate"><span class="pre">triton</span></code> package and an NVIDIA GPU:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>triton
+</span></pre></div>
+</div>
+<p>Check that it is importable in the environment that runs GLiNER:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import triton; print(triton.__version__)"</span>
+</span></pre></div>
+</div>
+<p>Nothing else has to be enabled: once <code class="docutils literal notranslate"><span class="pre">triton</span></code> is present, the kernel is used automatically for GPU inference. Without it, GLiNER falls back to a PyTorch implementation. See <a class="reference internal" href="usage.html#token-level-models"><span class="std std-ref">Token-Level Models</span></a> for behaviour, tuning and controls.</p>
 </section>
 </section>
 
@@ -322,7 +337,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

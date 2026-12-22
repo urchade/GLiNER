@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../../../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>gliner.serve.api.render - Home 0.2.24 documentation</title><link rel="index" title="Index" href="../../../../genindex.html" /><link rel="search" title="Search" href="../../../../search.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/shibuya.css?v=2ceb65ce" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../../../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.serve.api.render"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../../../index.html">
+      
+      
+      <strong>Home</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials"></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../intro.html">Introduction to 👑 GLiNER</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../instalation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../usage.html">Advanced Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../configs.html">Components &amp; Configs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../training.html">Training</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../architectures.html">Architectures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../add_custom_architecture.html">Creating Custom GLiNER Architectures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../convert_to_onnx.html">Runtime export and inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../serving.html">Serving</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.model.html">gliner.model module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.streaming.html">gliner.streaming module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.config.html">gliner.config module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.training.html">gliner.training package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.training.trainer.html">gliner.training.trainer module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.modeling.html">gliner.modeling package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.multitask.html">gliner.modeling.multitask package</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../../api/gliner.modeling.multitask.relations_layers.html">gliner.modeling.multitask.relations_layers module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../api/gliner.modeling.multitask.triples_layers.html">gliner.modeling.multitask.triples_layers module</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.base.html">gliner.modeling.base module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.cache.html">gliner.modeling.cache module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.calibrator.html">gliner.modeling.calibrator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.context_encoders.html">gliner.modeling.context_encoders module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.decoder.html">gliner.modeling.decoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.encoder.html">gliner.modeling.encoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.data_processing.html">gliner.data_processing package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.data_processing.collator.html">gliner.data_processing.collator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.data_processing.processor.html">gliner.data_processing.processor module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.data_processing.tokenizer.html">gliner.data_processing.tokenizer module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.data_processing.utils.html">gliner.data_processing.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.evaluation.html">gliner.evaluation package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.evaluation.evaluate_ner.html">gliner.evaluation.evaluate_ner module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.evaluation.evaluator.html">gliner.evaluation.evaluator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.evaluation.utils.html">gliner.evaluation.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.runtime.html">gliner.runtime package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.runtime.base.html">gliner.runtime.base module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.runtime.onnx.html">gliner.runtime.onnx module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.runtime.openvino.html">gliner.runtime.openvino module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.decoding.html">gliner.decoding package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.decoding.trie.html">gliner.decoding.trie package</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../../api/gliner.decoding.trie.labels_trie.html">gliner.decoding.trie.labels_trie module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../api/gliner.decoding.trie.python_labels_trie.html">gliner.decoding.trie.python_labels_trie module</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.decoding.decoder.html">gliner.decoding.decoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../api/gliner.decoding.utils.html">gliner.decoding.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../api/gliner.utils.html">gliner.utils module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../../../index.html"><span itemprop="name">Home</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">gliner.serve.api.render</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <h1>Source code for gliner.serve.api.render</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="sd">"""Render a process request's ``input`` into one Markdown text (NEW_API.md §3).</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="sd">The renderer records the character range of every leaf, so a span found in the</span>
+</span><span data-line="4"><span class="sd">rendered text can be reported as a JSON Pointer to its leaf (``source``) with</span>
+</span><span data-line="5"><span class="sd">offsets relative to that leaf's value.</span>
+</span><span data-line="6"><span class="sd">"""</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+</span><span data-line="11"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span data-line="12"><span class="kn">import</span><span class="w"> </span><span class="nn">bisect</span>
+</span><span data-line="13"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+</span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">field</span><span class="p">,</span> <span class="n">dataclass</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="kn">from</span><span class="w"> </span><span class="nn">.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIError</span><span class="p">,</span> <span class="n">invalid</span><span class="p">,</span> <span class="n">pointer</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="n">MEDIA_TYPES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"image"</span><span class="p">,</span> <span class="s2">"audio"</span><span class="p">,</span> <span class="s2">"layout"</span><span class="p">)</span>
+</span><span data-line="19"><span class="n">MAX_HEADING_DEPTH</span> <span class="o">=</span> <span class="mi">6</span>
+</span><span data-line="20">
+</span><span data-line="21">
+<div class="viewcode-block" id="Leaf">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.Leaf">[docs]</a>
+</span><span data-line="22"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="23"><span class="k">class</span><span class="w"> </span><span class="nc">Leaf</span><span class="p">:</span>
+</span><span data-line="24"><span class="w">    </span><span class="sd">"""One input value rendered verbatim at ``[start, end)`` of the text."""</span>
+</span><span data-line="25">
+</span><span data-line="26">    <span class="n">pointer</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="27">    <span class="n">start</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="28">    <span class="n">end</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="29">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span></div>
+
+</span><span data-line="30">
+</span><span data-line="31">
+<div class="viewcode-block" id="Location">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.Location">[docs]</a>
+</span><span data-line="32"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="33"><span class="k">class</span><span class="w"> </span><span class="nc">Location</span><span class="p">:</span>
+</span><span data-line="34"><span class="w">    </span><span class="sd">"""A span mapped back to one input leaf."""</span>
+</span><span data-line="35">
+</span><span data-line="36">    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="37">    <span class="n">start</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="38">    <span class="n">end</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="39">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="40">
+<div class="viewcode-block" id="Location.to_dict">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.Location.to_dict">[docs]</a>
+</span><span data-line="41">    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="42">        <span class="k">return</span> <span class="p">{</span><span class="s2">"text"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="s2">"start"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="s2">"source"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">}</span></div>
+</div>
+
+</span><span data-line="43">
+</span><span data-line="44">
+<div class="viewcode-block" id="RenderedInput">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.RenderedInput">[docs]</a>
+</span><span data-line="45"><span class="nd">@dataclass</span>
+</span><span data-line="46"><span class="k">class</span><span class="w"> </span><span class="nc">RenderedInput</span><span class="p">:</span>
+</span><span data-line="47">    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="48">    <span class="n">leaves</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Leaf</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+</span><span data-line="49">
+</span><span data-line="50">    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="51">        <span class="bp">self</span><span class="o">.</span><span class="n">_starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">leaf</span><span class="o">.</span><span class="n">start</span> <span class="k">for</span> <span class="n">leaf</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">leaves</span><span class="p">]</span>
+</span><span data-line="52">
+<div class="viewcode-block" id="RenderedInput.locate">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.RenderedInput.locate">[docs]</a>
+</span><span data-line="53">    <span class="k">def</span><span class="w"> </span><span class="nf">locate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Location</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="54"><span class="w">        </span><span class="sd">"""Map a rendered ``[start, end)`` span to its leaf.</span>
+</span><span data-line="55">
+</span><span data-line="56"><span class="sd">        Spans that are empty, touch headings or list markers, or cross two</span>
+</span><span data-line="57"><span class="sd">        leaves have no location and return ``None``.</span>
+</span><span data-line="58"><span class="sd">        """</span>
+</span><span data-line="59">        <span class="k">if</span> <span class="n">start</span> <span class="o">&gt;=</span> <span class="n">end</span><span class="p">:</span>
+</span><span data-line="60">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="61">        <span class="n">index</span> <span class="o">=</span> <span class="n">bisect</span><span class="o">.</span><span class="n">bisect_right</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_starts</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span data-line="62">        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="63">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="64">        <span class="n">leaf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">leaves</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+</span><span data-line="65">        <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">leaf</span><span class="o">.</span><span class="n">start</span> <span class="ow">or</span> <span class="n">end</span> <span class="o">&gt;</span> <span class="n">leaf</span><span class="o">.</span><span class="n">end</span><span class="p">:</span>
+</span><span data-line="66">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="67">        <span class="n">local_start</span> <span class="o">=</span> <span class="n">start</span> <span class="o">-</span> <span class="n">leaf</span><span class="o">.</span><span class="n">start</span>
+</span><span data-line="68">        <span class="n">local_end</span> <span class="o">=</span> <span class="n">end</span> <span class="o">-</span> <span class="n">leaf</span><span class="o">.</span><span class="n">start</span>
+</span><span data-line="69">        <span class="k">return</span> <span class="n">Location</span><span class="p">(</span>
+</span><span data-line="70">            <span class="n">source</span><span class="o">=</span><span class="n">leaf</span><span class="o">.</span><span class="n">pointer</span><span class="p">,</span>
+</span><span data-line="71">            <span class="n">start</span><span class="o">=</span><span class="n">local_start</span><span class="p">,</span>
+</span><span data-line="72">            <span class="n">end</span><span class="o">=</span><span class="n">local_end</span><span class="p">,</span>
+</span><span data-line="73">            <span class="n">text</span><span class="o">=</span><span class="n">leaf</span><span class="o">.</span><span class="n">text</span><span class="p">[</span><span class="n">local_start</span><span class="p">:</span><span class="n">local_end</span><span class="p">],</span>
+</span><span data-line="74">        <span class="p">)</span></div>
+</div>
+
+</span><span data-line="75">
+</span><span data-line="76">
+</span><span data-line="77"><span class="k">def</span><span class="w"> </span><span class="nf">_scalar_text</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="78">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="79">        <span class="k">return</span> <span class="n">value</span>
+</span><span data-line="80">    <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="81">
+</span><span data-line="82">
+</span><span data-line="83"><span class="k">def</span><span class="w"> </span><span class="nf">_is_scalar</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="84">    <span class="k">return</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">bool</span><span class="p">))</span>
+</span><span data-line="85">
+</span><span data-line="86">
+</span><span data-line="87"><span class="k">def</span><span class="w"> </span><span class="nf">_heading_text</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="88">    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+</span><span data-line="89">
+</span><span data-line="90">
+</span><span data-line="91"><span class="k">class</span><span class="w"> </span><span class="nc">_Renderer</span><span class="p">:</span>
+</span><span data-line="92">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="93">        <span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="94">        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="95">        <span class="bp">self</span><span class="o">.</span><span class="n">leaves</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Leaf</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="96">
+</span><span data-line="97">    <span class="k">def</span><span class="w"> </span><span class="nf">emit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="98">        <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="99">            <span class="bp">self</span><span class="o">.</span><span class="n">leaves</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="100">                <span class="n">Leaf</span><span class="p">(</span><span class="n">pointer</span><span class="o">=</span><span class="n">pointer</span><span class="p">(</span><span class="o">*</span><span class="n">path</span><span class="p">),</span> <span class="n">start</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">),</span> <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="101">            <span class="p">)</span>
+</span><span data-line="102">        <span class="bp">self</span><span class="o">.</span><span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="103">        <span class="bp">self</span><span class="o">.</span><span class="n">position</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="104">
+</span><span data-line="105">    <span class="k">def</span><span class="w"> </span><span class="nf">heading</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="106">        <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"#"</span> <span class="o">*</span> <span class="nb">min</span><span class="p">(</span><span class="n">depth</span><span class="p">,</span> <span class="n">MAX_HEADING_DEPTH</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">title</span><span class="p">)</span>
+</span><span data-line="107">
+</span><span data-line="108">    <span class="c1"># -- validation ----------------------------------------------------</span>
+</span><span data-line="109">
+</span><span data-line="110">    <span class="k">def</span><span class="w"> </span><span class="nf">check_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="111">        <span class="k">if</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="112">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="113">                <span class="k">raise</span> <span class="n">invalid</span><span class="p">(</span><span class="s2">"NaN is not valid JSON"</span><span class="p">,</span> <span class="n">pointer</span><span class="p">(</span><span class="s2">"input"</span><span class="p">,</span> <span class="o">*</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="114">            <span class="k">return</span>
+</span><span data-line="115">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="116">            <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="117">                <span class="bp">self</span><span class="o">.</span><span class="n">check_value</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="p">])</span>
+</span><span data-line="118">            <span class="k">return</span>
+</span><span data-line="119">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="120">            <span class="k">if</span> <span class="s2">"$type"</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+</span><span data-line="121">                <span class="bp">self</span><span class="o">.</span><span class="n">check_media</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+</span><span data-line="122">            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="123">                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="124">                    <span class="k">raise</span> <span class="n">invalid</span><span class="p">(</span><span class="s2">"Object keys must be strings"</span><span class="p">,</span> <span class="n">pointer</span><span class="p">(</span><span class="s2">"input"</span><span class="p">,</span> <span class="o">*</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="125">                <span class="bp">self</span><span class="o">.</span><span class="n">check_value</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">path</span><span class="p">,</span> <span class="n">key</span><span class="p">])</span>
+</span><span data-line="126">            <span class="k">return</span>
+</span><span data-line="127">        <span class="k">raise</span> <span class="n">invalid</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported input value of type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">pointer</span><span class="p">(</span><span class="s2">"input"</span><span class="p">,</span> <span class="o">*</span><span class="n">path</span><span class="p">))</span>
+</span><span data-line="128">
+</span><span data-line="129">    <span class="nd">@staticmethod</span>
+</span><span data-line="130">    <span class="k">def</span><span class="w"> </span><span class="nf">check_media</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="131">        <span class="n">media_type</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"$type"</span><span class="p">)</span>
+</span><span data-line="132">        <span class="n">where</span> <span class="o">=</span> <span class="n">pointer</span><span class="p">(</span><span class="s2">"input"</span><span class="p">,</span> <span class="o">*</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="133">        <span class="k">if</span> <span class="n">media_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">MEDIA_TYPES</span><span class="p">:</span>
+</span><span data-line="134">            <span class="k">raise</span> <span class="n">invalid</span><span class="p">(</span>
+</span><span data-line="135">                <span class="sa">f</span><span class="s2">"Unknown $type </span><span class="si">{</span><span class="n">media_type</span><span class="si">!r}</span><span class="s2">; '$type' is reserved for media nodes (</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">MEDIA_TYPES</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+</span><span data-line="136">                <span class="n">where</span> <span class="o">+</span> <span class="s2">"/$type"</span><span class="p">,</span>
+</span><span data-line="137">            <span class="p">)</span>
+</span><span data-line="138">        <span class="k">raise</span> <span class="n">APIError</span><span class="p">(</span>
+</span><span data-line="139">            <span class="s2">"UNSUPPORTED_MODALITY"</span><span class="p">,</span>
+</span><span data-line="140">            <span class="sa">f</span><span class="s2">"Input modality '</span><span class="si">{</span><span class="n">media_type</span><span class="si">}</span><span class="s2">' is not supported by GLiNER"</span><span class="p">,</span>
+</span><span data-line="141">            <span class="n">where</span><span class="p">,</span>
+</span><span data-line="142">            <span class="p">{</span><span class="s2">"modality"</span><span class="p">:</span> <span class="n">media_type</span><span class="p">,</span> <span class="s2">"supported"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"text"</span><span class="p">]},</span>
+</span><span data-line="143">        <span class="p">)</span>
+</span><span data-line="144">
+</span><span data-line="145">    <span class="c1"># -- rendering -----------------------------------------------------</span>
+</span><span data-line="146">
+</span><span data-line="147">    <span class="k">def</span><span class="w"> </span><span class="nf">render_root</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="148">        <span class="k">if</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="149">            <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">_scalar_text</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="p">[])</span>
+</span><span data-line="150">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="151">            <span class="bp">self</span><span class="o">.</span><span class="n">render_object</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">[],</span> <span class="n">top</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="152">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="153">            <span class="bp">self</span><span class="o">.</span><span class="n">render_list</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">[],</span> <span class="n">leading_newline</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="154">
+</span><span data-line="155">    <span class="k">def</span><span class="w"> </span><span class="nf">render_object</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">top</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="156">        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+</span><span data-line="157">            <span class="k">if</span> <span class="n">index</span><span class="p">:</span>
+</span><span data-line="158">                <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span> <span class="k">if</span> <span class="n">top</span> <span class="k">else</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="159">            <span class="bp">self</span><span class="o">.</span><span class="n">heading</span><span class="p">(</span><span class="n">depth</span><span class="p">,</span> <span class="n">_heading_text</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+</span><span data-line="160">            <span class="bp">self</span><span class="o">.</span><span class="n">render_body</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">depth</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">path</span><span class="p">,</span> <span class="n">key</span><span class="p">])</span>
+</span><span data-line="161">
+</span><span data-line="162">    <span class="k">def</span><span class="w"> </span><span class="nf">render_body</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="163"><span class="w">        </span><span class="sd">"""Content that follows a heading at ``depth``."""</span>
+</span><span data-line="164">        <span class="k">if</span> <span class="n">_is_scalar</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+</span><span data-line="165">            <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="166">            <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">_scalar_text</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
+</span><span data-line="167">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="168">            <span class="k">if</span> <span class="n">value</span><span class="p">:</span>
+</span><span data-line="169">                <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="170">                <span class="bp">self</span><span class="o">.</span><span class="n">render_object</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">top</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="171">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="172">            <span class="bp">self</span><span class="o">.</span><span class="n">render_list</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">depth</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">leading_newline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="173">
+</span><span data-line="174">    <span class="k">def</span><span class="w"> </span><span class="nf">render_list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">depth</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">leading_newline</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="175">        <span class="k">if</span> <span class="ow">not</span> <span class="n">items</span><span class="p">:</span>
+</span><span data-line="176">            <span class="k">return</span>
+</span><span data-line="177">        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">_is_scalar</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">):</span>
+</span><span data-line="178">            <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>
+</span><span data-line="179">                <span class="k">if</span> <span class="n">index</span> <span class="ow">or</span> <span class="n">leading_newline</span><span class="p">:</span>
+</span><span data-line="180">                    <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="181">                <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"- "</span><span class="p">)</span>
+</span><span data-line="182">                <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">_scalar_text</span><span class="p">(</span><span class="n">item</span><span class="p">),</span> <span class="p">[</span><span class="o">*</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="p">])</span>
+</span><span data-line="183">            <span class="k">return</span>
+</span><span data-line="184">        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>
+</span><span data-line="185">            <span class="k">if</span> <span class="n">index</span> <span class="ow">or</span> <span class="n">leading_newline</span><span class="p">:</span>
+</span><span data-line="186">                <span class="bp">self</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="187">            <span class="bp">self</span><span class="o">.</span><span class="n">heading</span><span class="p">(</span><span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+</span><span data-line="188">            <span class="bp">self</span><span class="o">.</span><span class="n">render_body</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">path</span><span class="p">,</span> <span class="n">index</span><span class="p">])</span>
+</span><span data-line="189">
+</span><span data-line="190">
+<div class="viewcode-block" id="render_input">
+<a class="viewcode-back" href="../../../../api/gliner.serve.api.render.html#gliner.serve.api.render_input">[docs]</a>
+</span><span data-line="191"><span class="k">def</span><span class="w"> </span><span class="nf">render_input</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RenderedInput</span><span class="p">:</span>
+</span><span data-line="192"><span class="w">    </span><span class="sd">"""Validate ``value`` against the input grammar and render it."""</span>
+</span><span data-line="193">    <span class="n">renderer</span> <span class="o">=</span> <span class="n">_Renderer</span><span class="p">()</span>
+</span><span data-line="194">    <span class="n">renderer</span><span class="o">.</span><span class="n">check_value</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">[])</span>
+</span><span data-line="195">    <span class="n">renderer</span><span class="o">.</span><span class="n">render_root</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span data-line="196">    <span class="k">return</span> <span class="n">RenderedInput</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">renderer</span><span class="o">.</span><span class="n">parts</span><span class="p">),</span> <span class="n">leaves</span><span class="o">=</span><span class="n">renderer</span><span class="o">.</span><span class="n">leaves</span><span class="p">)</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, GLiNER community</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials"></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../../../_static/documentation_options.js?v=dc91f075"></script>
+      <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../../_static/shibuya.js?v=50760d75"></script></body>
+</html>

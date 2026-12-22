@@ -3,8 +3,8 @@ gliner.serve.api package
 
 .. automodule:: gliner.serve.api
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

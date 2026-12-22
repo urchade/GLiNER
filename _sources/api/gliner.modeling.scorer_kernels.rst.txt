@@ -1,0 +1,7 @@
+gliner.modeling.scorer\_kernels module
+======================================
+
+.. automodule:: gliner.modeling.scorer_kernels
+   :members:
+   :show-inheritance:
+   :undoc-members:

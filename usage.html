@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Advanced Usage"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Advanced Usage"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -148,7 +150,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#input-limits-and-truncation">Input limits and truncation</a><ul>
-<li><a class="reference internal" href="#what-config-max-len-counts">What <code class="docutils literal notranslate">max_len</span></code> counts</a></li>
+<li><a class="reference internal" href="#what-config-max-len-counts">What <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> counts</a></li>
 <li><a class="reference internal" href="#do-labels-reduce-the-text-budget">Do labels reduce the text budget?</a></li>
 <li><a class="reference internal" href="#behavior-when-text-exceeds-max-len">Behavior when text exceeds <code class="docutils literal notranslate"><span class="pre">max_len</span></code></a></li>
 <li><a class="reference internal" href="#production-preflight-without-processor-internals">Production preflight without processor internals</a></li>
@@ -160,7 +162,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#using-different-model-architectures">Using Different Model Architectures</a><ul>
 <li><a class="reference internal" href="#uniencoder-models-standard">UniEncoder Models (Standard)</a></li>
 <li><a class="reference internal" href="#biencoder-models-scalable">BiEncoder Models (Scalable)</a></li>
-<li><a class="reference internal" href="#token-level-models">Token-Level Models</a></li>
+<li><a class="reference internal" href="#token-level-models">Token-Level Models</a><ul>
+<li><a class="reference internal" href="#fused-scorer-kernel-for-long-inputs">Fused scorer kernel for long inputs</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#relation-extraction-models">Relation Extraction Models</a></li>
 <li><a class="reference internal" href="#returning-relation-vectors">Returning relation vectors</a></li>
 </ul>
@@ -277,12 +282,12 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="advanced-usage">
-<h1>Advanced Usage<a class="headerlink" href="#advanced-usage" title="Link to this heading">¶</a></h1>
+<h1>Advanced Usage<a class="headerlink" href="#advanced-usage" title="Link to this heading">#</a></h1>
 <section id="basic-use-case">
-<h2>🚀 Basic Use Case<a class="headerlink" href="#basic-use-case" title="Link to this heading">¶</a></h2>
+<h2>🚀 Basic Use Case<a class="headerlink" href="#basic-use-case" title="Link to this heading">#</a></h2>
 <p>After installing the GLiNER library, import the <code class="docutils literal notranslate"><span class="pre">GLiNER</span></code> class. You can load your chosen model with <code class="docutils literal notranslate"><span class="pre">GLiNER.from_pretrained</span></code> and use <code class="docutils literal notranslate"><span class="pre">inference</span></code> to identify entities within your text.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -323,7 +328,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </details>
 <section id="understanding-the-output">
-<h3>Understanding the Output<a class="headerlink" href="#understanding-the-output" title="Link to this heading">¶</a></h3>
+<h3>Understanding the Output<a class="headerlink" href="#understanding-the-output" title="Link to this heading">#</a></h3>
 <p>Each predicted entity is a dictionary with the following structure:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
 </span><span data-line="2">    <span class="s1">'start'</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>      <span class="c1"># Start character position in text</span>
@@ -345,7 +350,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="returning-contextual-vectors">
-<h3>Returning contextual vectors<a class="headerlink" href="#returning-contextual-vectors" title="Link to this heading">¶</a></h3>
+<h3>Returning contextual vectors<a class="headerlink" href="#returning-contextual-vectors" title="Link to this heading">#</a></h3>
 <p>Native PyTorch models can return the contextual representation of every
 accepted entity together with the representation of its matched label. The two
 options are independent and are disabled by default:</p>
@@ -414,7 +419,7 @@ example, prompt-budget details, and architecture-specific behavior.</p>
 </section>
 </section>
 <section id="batch-processing">
-<h2>Batch Processing<a class="headerlink" href="#batch-processing" title="Link to this heading">¶</a></h2>
+<h2>Batch Processing<a class="headerlink" href="#batch-processing" title="Link to this heading">#</a></h2>
 <p>For processing multiple texts efficiently, use the <code class="docutils literal notranslate"><span class="pre">inference</span></code> method:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -447,7 +452,7 @@ example, prompt-budget details, and architecture-specific behavior.</p>
 <li><p><strong>Scalable</strong>: Handle large document collections</p></li>
 </ul>
 <section id="label-descriptions">
-<h3>Label descriptions<a class="headerlink" href="#label-descriptions" title="Link to this heading">¶</a></h3>
+<h3>Label descriptions<a class="headerlink" href="#label-descriptions" title="Link to this heading">#</a></h3>
 <p>Models trained to use descriptive labels can receive a dictionary mapping label names
 to descriptions. Dictionary keys are returned in predictions, while values are encoded
 as the label prompts. For a single text, put all labels in <strong>one dictionary</strong>:</p>
@@ -499,7 +504,7 @@ prompt embeddings.</p>
 </section>
 </section>
 <section id="input-limits-and-truncation">
-<span id="id1"></span><h2>Input limits and truncation<a class="headerlink" href="#input-limits-and-truncation" title="Link to this heading">¶</a></h2>
+<span id="id1"></span><h2>Input limits and truncation<a class="headerlink" href="#input-limits-and-truncation" title="Link to this heading">#</a></h2>
 <p>GLiNER does not automatically split a long document into windows. For ordinary
 stateless inference, each input that exceeds the checkpoint’s <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code>
 is reduced to a prefix. In GLiNER 0.2.27 this produces a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>, but the
@@ -509,7 +514,7 @@ the input was skipped.</p>
 extraction models. Cached StreamingSpan sessions are the exception described
 under <strong>Architecture-specific limits</strong> below.</p>
 <section id="what-config-max-len-counts">
-<h3>What <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> counts<a class="headerlink" href="#what-config-max-len-counts" title="Link to this heading">¶</a></h3>
+<h3>What <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> counts<a class="headerlink" href="#what-config-max-len-counts" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> is the maximum number of <strong>text tokens produced by GLiNER’s
 word splitter</strong>. It is not a character count, a whitespace-word count, a
 transformer subword count, or the total prompt-plus-text sequence length.</p>
@@ -537,7 +542,7 @@ different value. For example,
 <code class="docutils literal notranslate"><span class="pre">EmergentMethods/gliner_medium_news-v2.1</span></code> saves <code class="docutils literal notranslate"><span class="pre">max_len=296</span></code>.</p>
 </section>
 <section id="do-labels-reduce-the-text-budget">
-<h3>Do labels reduce the text budget?<a class="headerlink" href="#do-labels-reduce-the-text-budget" title="Link to this heading">¶</a></h3>
+<h3>Do labels reduce the text budget?<a class="headerlink" href="#do-labels-reduce-the-text-budget" title="Link to this heading">#</a></h3>
 <p>At the <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> stage, <strong>no</strong>. GLiNER splits and truncates the text
 first, then prepends or separately encodes the entity-type prompt. Ten labels
 and one hundred labels therefore receive the same <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code> allowance
@@ -557,7 +562,7 @@ provided and perform no tokenizer-level truncation. That does not prove that
 the backbone supports an unlimited sequence.</p>
 </section>
 <section id="behavior-when-text-exceeds-max-len">
-<h3>Behavior when text exceeds <code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#behavior-when-text-exceeds-max-len" title="Link to this heading">¶</a></h3>
+<h3>Behavior when text exceeds <code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#behavior-when-text-exceeds-max-len" title="Link to this heading">#</a></h3>
 <p>For each input independently, when <code class="docutils literal notranslate"><span class="pre">num_tokens</span> <span class="pre">&gt;</span> <span class="pre">model.config.max_len</span></code>, GLiNER
 0.2.27:</p>
 <ol class="arabic simple">
@@ -581,7 +586,7 @@ the presence or absence of the warning as a per-request completeness signal.</p>
 fail-on-truncation behavior.</p>
 </section>
 <section id="production-preflight-without-processor-internals">
-<h3>Production preflight without processor internals<a class="headerlink" href="#production-preflight-without-processor-internals" title="Link to this heading">¶</a></h3>
+<h3>Production preflight without processor internals<a class="headerlink" href="#production-preflight-without-processor-internals" title="Link to this heading">#</a></h3>
 <p>Use the public <code class="docutils literal notranslate"><span class="pre">prepare_batch</span></code> stage to count exactly the splitter tokens that
 stateless inference will receive. This avoids depending on
 <code class="docutils literal notranslate"><span class="pre">model.data_processor.words_splitter</span></code>:</p>
@@ -615,7 +620,7 @@ uni-encoder subword sequence, an inference-packing limit, or a cached streaming
 session’s remaining context.</p>
 </section>
 <section id="processing-long-documents">
-<h3>Processing long documents<a class="headerlink" href="#processing-long-documents" title="Link to this heading">¶</a></h3>
+<h3>Processing long documents<a class="headerlink" href="#processing-long-documents" title="Link to this heading">#</a></h3>
 <p>For full-document coverage, split the text into overlapping windows no longer
 than <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code>, predict each window, shift its character offsets back to
 document coordinates, and reconcile duplicate predictions from overlaps. The
@@ -656,7 +661,7 @@ window beginning at <code class="docutils literal notranslate"><span class="pre"
 <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end,</span> <span class="pre">label)</span></code> and retain the highest score.</p>
 </section>
 <section id="changing-max-len">
-<h3>Changing <code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#changing-max-len" title="Link to this heading">¶</a></h3>
+<h3>Changing <code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#changing-max-len" title="Link to this heading">#</a></h3>
 <p>The loader’s <code class="docutils literal notranslate"><span class="pre">max_length</span></code> argument overrides the saved <code class="docutils literal notranslate"><span class="pre">config.max_len</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
 </span><span data-line="2">    <span class="s2">"urchade/gliner_small-v2.1"</span><span class="p">,</span>
@@ -675,7 +680,7 @@ longer inputs require more memory. Prefer windowing unless the checkpoint and
 backbone are known to support the larger value.</p>
 </section>
 <section id="architecture-specific-limits">
-<h3>Architecture-specific limits<a class="headerlink" href="#architecture-specific-limits" title="Link to this heading">¶</a></h3>
+<h3>Architecture-specific limits<a class="headerlink" href="#architecture-specific-limits" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -724,10 +729,10 @@ candidate entity span, in splitter tokens, for span-based architectures.</p>
 </section>
 </section>
 <section id="using-different-model-architectures">
-<h2>Using Different Model Architectures<a class="headerlink" href="#using-different-model-architectures" title="Link to this heading">¶</a></h2>
+<h2>Using Different Model Architectures<a class="headerlink" href="#using-different-model-architectures" title="Link to this heading">#</a></h2>
 <p>GLiNER supports multiple architecture variants, each optimized for different scenarios.</p>
 <section id="uniencoder-models-standard">
-<h3>UniEncoder Models (Standard)<a class="headerlink" href="#uniencoder-models-standard" title="Link to this heading">¶</a></h3>
+<h3>UniEncoder Models (Standard)<a class="headerlink" href="#uniencoder-models-standard" title="Link to this heading">#</a></h3>
 <p>Best for general-purpose NER with up to ~30 entity types:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -744,7 +749,7 @@ candidate entity span, in splitter tokens, for span-based architectures.</p>
 </div>
 </section>
 <section id="biencoder-models-scalable">
-<h3>BiEncoder Models (Scalable)<a class="headerlink" href="#biencoder-models-scalable" title="Link to this heading">¶</a></h3>
+<h3>BiEncoder Models (Scalable)<a class="headerlink" href="#biencoder-models-scalable" title="Link to this heading">#</a></h3>
 <p>Best for handling many entity types (50-200+) with pre-computed label embeddings:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -782,7 +787,7 @@ candidate entity span, in splitter tokens, for span-based architectures.</p>
 </ul>
 </section>
 <section id="token-level-models">
-<h3>Token-Level Models<a class="headerlink" href="#token-level-models" title="Link to this heading">¶</a></h3>
+<h3>Token-Level Models<a class="headerlink" href="#token-level-models" title="Link to this heading">#</a></h3>
 <p>Best for extracting long entity spans (multi-sentence entities, summaries):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -803,9 +808,168 @@ candidate entity span, in splitter tokens, for span-based architectures.</p>
 </span><span data-line="17">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'text'</span><span class="p">][:</span><span class="mi">50</span><span class="p">]</span><span class="si">}</span><span class="s2">... =&gt; </span><span class="si">{</span><span class="n">entity</span><span class="p">[</span><span class="s1">'label'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></pre></div>
 </div>
+<section id="fused-scorer-kernel-for-long-inputs">
+<h4>Fused scorer kernel for long inputs<a class="headerlink" href="#fused-scorer-kernel-for-long-inputs" title="Link to this heading">#</a></h4>
+<p>Token-level models score every (word, label) pair with a small MLP. The plain implementation builds a tensor of size <code class="docutils literal notranslate"><span class="pre">batch</span> <span class="pre">×</span> <span class="pre">words</span> <span class="pre">×</span> <span class="pre">labels</span> <span class="pre">×</span> <span class="pre">4·hidden</span></code> for it, which dominates GPU memory on long texts with many labels. On a supported GPU, GLiNER instead runs a fused <a class="reference external" href="https://github.com/triton-lang/triton">Triton</a> kernel that produces the same scores without that tensor.</p>
+<p>It needs no code changes. The kernel is used for both inference and training when:</p>
+<ul class="simple">
+<li><p>the model is on an NVIDIA GPU with compute capability 7.0 or newer, in <code class="docutils literal notranslate"><span class="pre">float32</span></code>, <code class="docutils literal notranslate"><span class="pre">float16</span></code> or <code class="docutils literal notranslate"><span class="pre">bfloat16</span></code>;</p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">triton</span></code> package is installed (see <a class="reference internal" href="instalation.html"><span class="std std-doc">Installation</span></a>).</p></li>
+</ul>
+<p>Otherwise GLiNER uses an equivalent PyTorch path for inference and the plain scorer for training. GPUs where the kernel fails to compile fall back to PyTorch as well (a warning is shown once).</p>
+<p>Scorer time and peak memory for <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-pii-small-v1.0</span></code> (hidden size 768) on an RTX 5060 Ti, <code class="docutils literal notranslate"><span class="pre">float32</span></code> model:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Batch × words × labels</p></th>
+<th class="head"><p>Plain scorer</p></th>
+<th class="head"><p>Kernel, exact</p></th>
+<th class="head"><p>Kernel, <code class="docutils literal notranslate"><span class="pre">fp16</span></code> operands</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1 × 256 × 10</p></td>
+<td><p>3.5 ms, 84 MB</p></td>
+<td><p>1.3 ms, 15 MB</p></td>
+<td><p>0.7 ms, 14 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>1 × 1024 × 50</p></td>
+<td><p>75 ms, 1,657 MB</p></td>
+<td><p>18 ms, 32 MB</p></td>
+<td><p>6.8 ms, 31 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>1 × 2048 × 50</p></td>
+<td><p>144 ms, 3,314 MB</p></td>
+<td><p>36 ms, 56 MB</p></td>
+<td><p>14 ms, 53 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>8 × 1024 × 50</p></td>
+<td><p>560 ms, 13,255 MB</p></td>
+<td><p>146 ms, 195 MB</p></td>
+<td><p>55 ms, 183 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>8 × 2048 × 50</p></td>
+<td><p>out of memory</p></td>
+<td><p>286 ms, 372 MB</p></td>
+<td><p>106 ms, 347 MB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Padded words and labels in a batch are skipped, so mixed-length batches cost only their real pairs.</p>
+<p><strong>First use.</strong> The first call on a machine times three launch configurations and keeps the fastest. This takes a few seconds once (mostly kernel compilation); the result is stored in <code class="docutils literal notranslate"><span class="pre">~/.cache/gliner/scorer_kernel_tuning.json</span></code> and reused by later processes. To pay that cost at startup, tune explicitly:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.modeling.scorer_kernels</span><span class="w"> </span><span class="kn">import</span> <span class="n">tune_token_scorer</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">tune_token_scorer</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">scorer</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><strong>Training.</strong> The kernel has a backward pass, so fine-tuning a token-level model on a supported GPU uses it automatically (PyTorch 2.4 or newer). One scorer training step (forward and backward) for the same model and GPU:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Batch × words × labels</p></th>
+<th class="head"><p>Plain scorer</p></th>
+<th class="head"><p>Kernel, exact</p></th>
+<th class="head"><p>Kernel, <code class="docutils literal notranslate"><span class="pre">fp16</span></code> operands</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>8 × 128 × 25</p></td>
+<td><p>100 ms, 1,177 MB</p></td>
+<td><p>46 ms, 378 MB</p></td>
+<td><p>18 ms, 209 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>8 × 384 × 25</p></td>
+<td><p>294 ms, 3,594 MB</p></td>
+<td><p>131 ms, 511 MB</p></td>
+<td><p>51 ms, 304 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>8 × 384 × 50</p></td>
+<td><p>544 ms, 7,195 MB</p></td>
+<td><p>258 ms, 559 MB</p></td>
+<td><p>89 ms, 335 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>2 × 1024 × 50</p></td>
+<td><p>383 ms, 4,782 MB</p></td>
+<td><p>172 ms, 551 MB</p></td>
+<td><p>60 ms, 322 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>8 × 1024 × 50</p></td>
+<td><p>out of memory</p></td>
+<td><p>703 ms, 805 MB</p></td>
+<td><p>244 ms, 566 MB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Things to know when training through the kernel:</p>
+<ul class="simple">
+<li><p>With dropout disabled, the loss and all parameter gradients match the plain scorer (to about <code class="docutils literal notranslate"><span class="pre">1e-5</span></code> relative in <code class="docutils literal notranslate"><span class="pre">float32</span></code>).</p></li>
+<li><p>The scorer’s dropout is drawn inside the kernel from a seed taken from PyTorch’s global generator. <code class="docutils literal notranslate"><span class="pre">torch.manual_seed</span></code> still makes runs reproducible, but the dropout mask is not the one <code class="docutils literal notranslate"><span class="pre">nn.Dropout</span></code> would draw, so a run is not bit-identical to one with <code class="docutils literal notranslate"><span class="pre">kernel</span> <span class="pre">=</span> <span class="pre">&quot;eager&quot;</span></code>.</p></li>
+<li><p>Mixed precision (<code class="docutils literal notranslate"><span class="pre">torch.autocast</span></code>) works; gradients are returned in the parameters’ dtype.</p></li>
+<li><p>Training a compiled model (<code class="docutils literal notranslate"><span class="pre">model.compile()</span></code>) works; the forward and backward kernels stay inside the compiled graph. A compiled graph draws a different dropout seed than an uncompiled one for the same <code class="docutils literal notranslate"><span class="pre">torch.manual_seed</span></code>.</p></li>
+<li><p>Double backward (for example gradient penalties) through the scorer is not supported; use <code class="docutils literal notranslate"><span class="pre">kernel</span> <span class="pre">=</span> <span class="pre">&quot;eager&quot;</span></code> for that.</p></li>
+</ul>
+<p><strong>Precision.</strong> By default a <code class="docutils literal notranslate"><span class="pre">float32</span></code> model uses exact <code class="docutils literal notranslate"><span class="pre">float32</span></code> arithmetic in the kernel, matching the plain scorer to about <code class="docutils literal notranslate"><span class="pre">1e-5</span></code> on the logits. Half-precision operands with <code class="docutils literal notranslate"><span class="pre">float32</span></code> accumulation are faster, with about <code class="docutils literal notranslate"><span class="pre">1e-3</span></code> (<code class="docutils literal notranslate"><span class="pre">fp16</span></code>) or <code class="docutils literal notranslate"><span class="pre">1e-2</span></code> (<code class="docutils literal notranslate"><span class="pre">bf16</span></code>) logit error. In training they change gradients about as much as mixed precision does:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">scorer</span><span class="o">.</span><span class="n">kernel_precision</span> <span class="o">=</span> <span class="s2">"fp16"</span>  <span class="c1"># "ieee" (default), "fp16" or "bf16"</span>
+</span></pre></div>
+</div>
+<p>Models loaded in <code class="docutils literal notranslate"><span class="pre">float16</span></code> or <code class="docutils literal notranslate"><span class="pre">bfloat16</span></code> always use operands of their own type.</p>
+<p><strong>Choosing the implementation.</strong></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">scorer</span><span class="o">.</span><span class="n">kernel</span> <span class="o">=</span> <span class="s2">"eager"</span>  <span class="c1"># "auto" (default), "eager", "factored" or "triton"</span>
+</span></pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Value</p></th>
+<th class="head"><p>Behaviour</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Kernel on a supported GPU for inference and training. Elsewhere: chunked PyTorch (<code class="docutils literal notranslate"><span class="pre">factored</span></code>) for inference on other CUDA devices, plain scorer on CPU and for training</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">eager</span></code></p></td>
+<td><p>Always the plain scorer</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">factored</span></code></p></td>
+<td><p>Chunked PyTorch path for inference: same scores, bounded memory, no Triton. Training uses the plain scorer</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">triton</span></code></p></td>
+<td><p>Require the kernel; raises if the device or dtype is unsupported</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Environment variable</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GLINER_SCORER_KERNEL</span></code></p></td>
+<td><p>Default for <code class="docutils literal notranslate"><span class="pre">kernel</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">eager</span></code> to switch the kernel off</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GLINER_SCORER_AUTOTUNE=0</span></code></p></td>
+<td><p>Skip tuning and use the built-in launch parameters</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GLINER_CACHE_DIR</span></code></p></td>
+<td><p>Directory for the stored tuning results</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="note docutils">
+<p>With <code class="docutils literal notranslate"><span class="pre">factored</span></code> and <code class="docutils literal notranslate"><span class="pre">triton</span></code>, logits at padded words and labels are set to <code class="docutils literal notranslate"><span class="pre">-1e4</span></code> (probability 0) instead of being computed. Decoding ignores those positions, so predictions are unchanged; only code that reads raw logits at padded positions sees the difference.</p>
+</div>
+<p>The kernel is registered as a <code class="docutils literal notranslate"><span class="pre">torch.library</span></code> custom op, so it works inside <code class="docutils literal notranslate"><span class="pre">model.compile()</span></code> without breaking the compiled graph.</p>
+</section>
 </section>
 <section id="relation-extraction-models">
-<h3>Relation Extraction Models<a class="headerlink" href="#relation-extraction-models" title="Link to this heading">¶</a></h3>
+<h3>Relation Extraction Models<a class="headerlink" href="#relation-extraction-models" title="Link to this heading">#</a></h3>
 <p>Extract both entities and relationships between them:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -857,7 +1021,7 @@ candidate entity span, in splitter tokens, for span-based architectures.</p>
 </details>
 </section>
 <section id="returning-relation-vectors">
-<h3>Returning relation vectors<a class="headerlink" href="#returning-relation-vectors" title="Link to this heading">¶</a></h3>
+<h3>Returning relation vectors<a class="headerlink" href="#returning-relation-vectors" title="Link to this heading">#</a></h3>
 <p>Relation extraction returns entity and relation representations through the
 same options. They are available from both batched <code class="docutils literal notranslate"><span class="pre">inference</span></code> and the
 single-text <code class="docutils literal notranslate"><span class="pre">predict_relations</span></code> convenience method:</p>
@@ -910,9 +1074,9 @@ vectors.</p>
 </section>
 </section>
 <section id="advanced-configuration">
-<h2>Advanced Configuration<a class="headerlink" href="#advanced-configuration" title="Link to this heading">¶</a></h2>
+<h2>Advanced Configuration<a class="headerlink" href="#advanced-configuration" title="Link to this heading">#</a></h2>
 <section id="adjusting-the-threshold">
-<h3>Adjusting the Threshold<a class="headerlink" href="#adjusting-the-threshold" title="Link to this heading">¶</a></h3>
+<h3>Adjusting the Threshold<a class="headerlink" href="#adjusting-the-threshold" title="Link to this heading">#</a></h3>
 <p>Control the precision-recall tradeoff:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -969,7 +1133,7 @@ vectors.</p>
 </div>
 </section>
 <section id="multi-label-classification">
-<h3>Multi-label Classification<a class="headerlink" href="#multi-label-classification" title="Link to this heading">¶</a></h3>
+<h3>Multi-label Classification<a class="headerlink" href="#multi-label-classification" title="Link to this heading">#</a></h3>
 <p>Allow entities to have multiple types:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -993,9 +1157,9 @@ vectors.</p>
 </section>
 </section>
 <section id="local-models-and-caching">
-<h2>Local Models and Caching<a class="headerlink" href="#local-models-and-caching" title="Link to this heading">¶</a></h2>
+<h2>Local Models and Caching<a class="headerlink" href="#local-models-and-caching" title="Link to this heading">#</a></h2>
 <section id="loading-from-local-directory">
-<h3>Loading from Local Directory<a class="headerlink" href="#loading-from-local-directory" title="Link to this heading">¶</a></h3>
+<h3>Loading from Local Directory<a class="headerlink" href="#loading-from-local-directory" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load from local directory</span>
@@ -1010,7 +1174,7 @@ vectors.</p>
 </div>
 </section>
 <section id="loading-models-offline">
-<span id="id2"></span><h3>Loading models offline<a class="headerlink" href="#loading-models-offline" title="Link to this heading">¶</a></h3>
+<span id="id2"></span><h3>Loading models offline<a class="headerlink" href="#loading-models-offline" title="Link to this heading">#</a></h3>
 <p>Prepare a complete model directory on a machine with internet access:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1040,7 +1204,7 @@ provided locally. If the backbone files are in a separate local directory,
 raise an error without attempting a network connection.</p>
 </section>
 <section id="device-selection">
-<h3>Device Selection<a class="headerlink" href="#device-selection" title="Link to this heading">¶</a></h3>
+<h3>Device Selection<a class="headerlink" href="#device-selection" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load on GPU</span>
@@ -1061,7 +1225,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="reduced-precision-loading-dtype">
-<h3>Reduced-precision loading (<code class="docutils literal notranslate"><span class="pre">dtype</span></code>)<a class="headerlink" href="#reduced-precision-loading-dtype" title="Link to this heading">¶</a></h3>
+<h3>Reduced-precision loading (<code class="docutils literal notranslate"><span class="pre">dtype</span></code>)<a class="headerlink" href="#reduced-precision-loading-dtype" title="Link to this heading">#</a></h3>
 <p>Pass <code class="docutils literal notranslate"><span class="pre">dtype</span></code> to <code class="docutils literal notranslate"><span class="pre">from_pretrained</span></code> to load the weights directly at the target floating-point precision — no intermediate fp32 copy, no post-load cast:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
@@ -1085,7 +1249,7 @@ raise an error without attempting a network connection.</p>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">dtype</span></code> covers plain precision changes (bf16/fp16/fp32). For int8 / torchao / CPU dynamic quantization, keep using <code class="docutils literal notranslate"><span class="pre">quantize</span></code> (see below). The two can be combined if desired.</p>
 <section id="skipping-the-random-init-shell-low-cpu-mem-usage">
-<h4>Skipping the random-init shell (<code class="docutils literal notranslate"><span class="pre">low_cpu_mem_usage</span></code>)<a class="headerlink" href="#skipping-the-random-init-shell-low-cpu-mem-usage" title="Link to this heading">¶</a></h4>
+<h4>Skipping the random-init shell (<code class="docutils literal notranslate"><span class="pre">low_cpu_mem_usage</span></code>)<a class="headerlink" href="#skipping-the-random-init-shell-low-cpu-mem-usage" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dtype=</span></code> lowers peak memory but doesn’t speed up the <em>load itself</em> — even with <code class="docutils literal notranslate"><span class="pre">dtype=&quot;bf16&quot;</span></code>, GLiNER still allocates a fp32 random-initialized model shell, runs Kaiming/Xavier init over every parameter, casts the whole thing to bf16, then overwrites every value with the loaded weights. All of that init work is thrown away.</p>
 <p>Pass <code class="docutils literal notranslate"><span class="pre">low_cpu_mem_usage=True</span></code> to skip it: the model graph is built under <code class="docutils literal notranslate"><span class="pre">torch.device(&quot;meta&quot;)</span></code> (shape descriptors only, no allocation, no random init), the state dict is read at the target precision, and <code class="docutils literal notranslate"><span class="pre">load_state_dict(assign=True)</span></code> swaps the loaded tensors directly into the meta-shell parameter slots in one pass.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
@@ -1144,7 +1308,7 @@ raise an error without attempting a network connection.</p>
 <p>Default is <code class="docutils literal notranslate"><span class="pre">False</span></code> while the path matures — enable it explicitly when cold-start latency or peak host memory matters. <code class="docutils literal notranslate"><span class="pre">low_cpu_mem_usage</span></code> stacks with <code class="docutils literal notranslate"><span class="pre">dtype=</span></code> (use them together) and is independent of <code class="docutils literal notranslate"><span class="pre">quantize=</span></code> and <code class="docutils literal notranslate"><span class="pre">compile_torch_model=</span></code>.</p>
 </section>
 <section id="selective-download-variant">
-<h4>Selective download (<code class="docutils literal notranslate"><span class="pre">variant</span></code>)<a class="headerlink" href="#selective-download-variant" title="Link to this heading">¶</a></h4>
+<h4>Selective download (<code class="docutils literal notranslate"><span class="pre">variant</span></code>)<a class="headerlink" href="#selective-download-variant" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dtype=</span></code> casts in memory but the on-disk file is still fp32, so the bytes pulled from the Hub don’t shrink. If a publisher uploads a half-precision variant of the file (<code class="docutils literal notranslate"><span class="pre">model.fp16.safetensors</span></code> or <code class="docutils literal notranslate"><span class="pre">model.bf16.safetensors</span></code>, following the transformers naming convention), pass <code class="docutils literal notranslate"><span class="pre">variant=</span></code> to download <em>only</em> that file:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"org/gliner_bf16-v1"</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"bf16"</span><span class="p">)</span>
 </span><span data-line="2"><span class="c1"># Halves bytes-on-the-wire vs. the default fp32 download (~745 MB -&gt; ~370 MB</span>
@@ -1161,7 +1325,7 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="quantization-compilation-flashdeberta">
-<h3>Quantization, Compilation &amp; FlashDeBERTa<a class="headerlink" href="#quantization-compilation-flashdeberta" title="Link to this heading">¶</a></h3>
+<h3>Quantization, Compilation &amp; FlashDeBERTa<a class="headerlink" href="#quantization-compilation-flashdeberta" title="Link to this heading">#</a></h3>
 <p>Combine <code class="docutils literal notranslate"><span class="pre">dtype=&quot;fp16&quot;</span></code> (or <code class="docutils literal notranslate"><span class="pre">&quot;bf16&quot;</span></code>) with <code class="docutils literal notranslate"><span class="pre">compile_torch_model=True</span></code> for up to ~1.9x faster GPU inference with zero quality loss:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1222,7 +1386,7 @@ raise an error without attempting a network connection.</p>
 </ul>
 </section>
 <section id="accelerating-inference-with-sequence-packing">
-<h3>⚡ Accelerating Inference with Sequence Packing<a class="headerlink" href="#accelerating-inference-with-sequence-packing" title="Link to this heading">¶</a></h3>
+<h3>⚡ Accelerating Inference with Sequence Packing<a class="headerlink" href="#accelerating-inference-with-sequence-packing" title="Link to this heading">#</a></h3>
 <p>Sequence packing allows GLiNER to combine multiple short requests into a single transformer pass while keeping a block-diagonal attention mask. This drastically reduces the number of padding tokens the encoder needs to process and yields higher throughput.</p>
 <ol class="arabic">
 <li><p><strong>Configure packing once for all predictions</strong></p>
@@ -1260,7 +1424,7 @@ raise an error without attempting a network connection.</p>
 </ol>
 </section>
 <section id="usage-with-spacy">
-<h3>🔌 Usage with spaCy<a class="headerlink" href="#usage-with-spacy" title="Link to this heading">¶</a></h3>
+<h3>🔌 Usage with spaCy<a class="headerlink" href="#usage-with-spacy" title="Link to this heading">#</a></h3>
 <p>GLiNER can be seamlessly integrated with spaCy. To begin, install the <code class="docutils literal notranslate"><span class="pre">gliner-spacy</span></code> library via pip:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>gliner-spacy
 </span></pre></div>
@@ -1295,7 +1459,7 @@ raise an error without attempting a network connection.</p>
 </span></pre></div>
 </div>
 <section id="expected-output">
-<h4>Expected Output<a class="headerlink" href="#expected-output" title="Link to this heading">¶</a></h4>
+<h4>Expected Output<a class="headerlink" href="#expected-output" title="Link to this heading">#</a></h4>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Bill</span> <span class="n">Gates</span> <span class="o">=&gt;</span> <span class="n">person</span>
 </span><span data-line="2"><span class="n">Microsoft</span> <span class="o">=&gt;</span> <span class="n">organization</span>
 </span></pre></div>
@@ -1304,11 +1468,11 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="using-flashdeberta">
-<h2>🏃‍♀️ Using FlashDeBERTa<a class="headerlink" href="#using-flashdeberta" title="Link to this heading">¶</a></h2>
+<h2>🏃‍♀️ Using FlashDeBERTa<a class="headerlink" href="#using-flashdeberta" title="Link to this heading">#</a></h2>
 <p>Most GLiNER models use the DeBERTa encoder as their backbone. This architecture offers strong token classification performance and typically requires less data to achieve good results. However, a major drawback has been its slower inference speed, and until recently, there was no flash attention implementation compatible with DeBERTa’s disentangled attention mechanism.</p>
 <p>To address this, <a class="reference external" href="https://github.com/Knowledgator/FlashDeBERTa">FlashDeBERTa</a> was introduced.</p>
 <section id="installation">
-<h3>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h3>
+<h3>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>flashdeberta<span class="w"> </span>-U
 </span></pre></div>
 </div>
@@ -1317,7 +1481,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="usage">
-<h3>Usage<a class="headerlink" href="#usage" title="Link to this heading">¶</a></h3>
+<h3>Usage<a class="headerlink" href="#usage" title="Link to this heading">#</a></h3>
 <p>To enable FlashDeBERTa, set the <code class="docutils literal notranslate"><span class="pre">USE_FLASHDEBERTA</span></code> environment variable before loading the model:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">export</span><span class="w"> </span><span class="nv">USE_FLASHDEBERTA</span><span class="o">=</span><span class="m">1</span>
 </span></pre></div>
@@ -1342,7 +1506,7 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="high-level-pipelines-pipelines">
-<h2>🛠️ High-Level Pipelines {#pipelines}<a class="headerlink" href="#high-level-pipelines-pipelines" title="Link to this heading">¶</a></h2>
+<h2>🛠️ High-Level Pipelines {#pipelines}<a class="headerlink" href="#high-level-pipelines-pipelines" title="Link to this heading">#</a></h2>
 <p>GLiNER-Multitask models are designed to extract relevant information from plain text based on user-provided custom prompts. These encoder-based multitask models enable efficient and controllable information extraction with a single model, reducing computational and storage costs.</p>
 <p><strong>Supported Tasks:</strong></p>
 <ul class="simple">
@@ -1356,7 +1520,7 @@ raise an error without attempting a network connection.</p>
 <li><p><strong>Text Classification</strong>: Classify text against predefined labels</p></li>
 </ul>
 <section id="classification">
-<h3>Classification<a class="headerlink" href="#classification" title="Link to this heading">¶</a></h3>
+<h3>Classification<a class="headerlink" href="#classification" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">GLiNERClassifier</span></code> pipeline performs text classification tasks:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.multitask</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERClassifier</span>
@@ -1388,7 +1552,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="question-answering">
-<h3>Question-Answering<a class="headerlink" href="#question-answering" title="Link to this heading">¶</a></h3>
+<h3>Question-Answering<a class="headerlink" href="#question-answering" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">GLiNERQuestionAnswerer</span></code> pipeline extracts answers from text:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.multitask</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERQuestionAnswerer</span>
@@ -1424,7 +1588,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="relation-extraction">
-<h3>Relation Extraction<a class="headerlink" href="#relation-extraction" title="Link to this heading">¶</a></h3>
+<h3>Relation Extraction<a class="headerlink" href="#relation-extraction" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">GLiNERRelationExtractor</span></code> pipeline extracts relationships between entities:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.multitask</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERRelationExtractor</span>
@@ -1461,7 +1625,7 @@ raise an error without attempting a network connection.</p>
 </details>
 </section>
 <section id="open-information-extraction">
-<h3>Open Information Extraction<a class="headerlink" href="#open-information-extraction" title="Link to this heading">¶</a></h3>
+<h3>Open Information Extraction<a class="headerlink" href="#open-information-extraction" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">GLiNEROpenExtractor</span></code> pipeline extracts information based on custom prompts:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.multitask</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNEROpenExtractor</span>
@@ -1516,7 +1680,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="summarization">
-<h3>Summarization<a class="headerlink" href="#summarization" title="Link to this heading">¶</a></h3>
+<h3>Summarization<a class="headerlink" href="#summarization" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">GLiNERSummarizer</span></code> pipeline extracts key sentences for summarization:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.multitask</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERSummarizer</span>
@@ -1555,16 +1719,16 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="advanced-relation-extraction-with-utca">
-<h2>Advanced Relation Extraction with UTCA<a class="headerlink" href="#advanced-relation-extraction-with-utca" title="Link to this heading">¶</a></h2>
+<h2>Advanced Relation Extraction with UTCA<a class="headerlink" href="#advanced-relation-extraction-with-utca" title="Link to this heading">#</a></h2>
 <p>For more nuanced control over relation extraction, use the <a class="reference external" href="https://github.com/Knowledgator/utca">utca</a> framework:</p>
 <section id="id3">
-<h3>Installation<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<h3>Installation<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>utca<span class="w"> </span>-U
 </span></pre></div>
 </div>
 </section>
 <section id="setting-up-the-pipeline">
-<h3>Setting Up the Pipeline<a class="headerlink" href="#setting-up-the-pipeline" title="Link to this heading">¶</a></h3>
+<h3>Setting Up the Pipeline<a class="headerlink" href="#setting-up-the-pipeline" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">utca.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">RenameAttribute</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">utca.implementation.predictors</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERPredictor</span><span class="p">,</span> <span class="n">GLiNERPredictorConfig</span>
 </span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">utca.implementation.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -1601,7 +1765,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="running-the-pipeline">
-<h3>Running the Pipeline<a class="headerlink" href="#running-the-pipeline" title="Link to this heading">¶</a></h3>
+<h3>Running the Pipeline<a class="headerlink" href="#running-the-pipeline" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">text</span> <span class="o">=</span> <span class="s2">"""</span>
 </span><span data-line="2"><span class="s2">Microsoft was founded by Bill Gates and Paul Allen on April 4, 1975 to develop </span>
 </span><span data-line="3"><span class="s2">and sell BASIC interpreters for the Altair 8800. During his career at Microsoft, </span>
@@ -1652,7 +1816,7 @@ raise an error without attempting a network connection.</p>
 </details>
 </section>
 <section id="advanced-utca-features">
-<h3>Advanced UTCA Features<a class="headerlink" href="#advanced-utca-features" title="Link to this heading">¶</a></h3>
+<h3>Advanced UTCA Features<a class="headerlink" href="#advanced-utca-features" title="Link to this heading">#</a></h3>
 <p><strong>Distance Filtering:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Only extract relations where entities are close together</span>
 </span><span data-line="2"><span class="n">relations</span> <span class="o">=</span> <span class="p">[</span>
@@ -1685,9 +1849,9 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="practical-examples">
-<h2>Practical Examples<a class="headerlink" href="#practical-examples" title="Link to this heading">¶</a></h2>
+<h2>Practical Examples<a class="headerlink" href="#practical-examples" title="Link to this heading">#</a></h2>
 <section id="compliance-pii-redaction">
-<h3>Compliance &amp; PII Redaction<a class="headerlink" href="#compliance-pii-redaction" title="Link to this heading">¶</a></h3>
+<h3>Compliance &amp; PII Redaction<a class="headerlink" href="#compliance-pii-redaction" title="Link to this heading">#</a></h3>
 <p>Detect and mask personal data across documents using GLiNER’s multilingual PII model, which covers 40+ entity types (SSN, credit cards, passports, emails, IBANs, etc.) in 100+ languages.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1726,7 +1890,7 @@ raise an error without attempting a network connection.</p>
 </details>
 </section>
 <section id="knowledge-graph-construction">
-<h3>Knowledge Graph Construction<a class="headerlink" href="#knowledge-graph-construction" title="Link to this heading">¶</a></h3>
+<h3>Knowledge Graph Construction<a class="headerlink" href="#knowledge-graph-construction" title="Link to this heading">#</a></h3>
 <p>Jointly extract entities and relations in a single pass to build knowledge graphs for Graph RAG, semantic search, and analytics.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1763,7 +1927,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="large-scale-entity-extraction">
-<h3>Large-Scale Entity Extraction<a class="headerlink" href="#large-scale-entity-extraction" title="Link to this heading">¶</a></h3>
+<h3>Large-Scale Entity Extraction<a class="headerlink" href="#large-scale-entity-extraction" title="Link to this heading">#</a></h3>
 <p>Use the bi-encoder to tag millions of documents against hundreds of entity types. Pre-compute label embeddings once and reuse them across all documents for maximum throughput.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1804,7 +1968,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="domain-specific-ner">
-<h3>Domain-Specific NER<a class="headerlink" href="#domain-specific-ner" title="Link to this heading">¶</a></h3>
+<h3>Domain-Specific NER<a class="headerlink" href="#domain-specific-ner" title="Link to this heading">#</a></h3>
 <p>Fine-tune GLiNER on your specialized corpus (biomedical, legal, financial, etc.) with minimal labeled data to get high-quality extraction for domain terms.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1851,7 +2015,7 @@ raise an error without attempting a network connection.</p>
 <p>For detailed training guides, see the <a class="reference external" href="https://urchade.github.io/GLiNER/training.html">training documentation</a>.</p>
 </section>
 <section id="multi-lingual-information-extraction">
-<h3>Multi-lingual Information Extraction<a class="headerlink" href="#multi-lingual-information-extraction" title="Link to this heading">¶</a></h3>
+<h3>Multi-lingual Information Extraction<a class="headerlink" href="#multi-lingual-information-extraction" title="Link to this heading">#</a></h3>
 <p>Extract structured data from 100+ languages with a single model — no per-language setup required.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1875,7 +2039,7 @@ raise an error without attempting a network connection.</p>
 </div>
 </section>
 <section id="search-retrieval-augmentation">
-<h3>Search &amp; Retrieval Augmentation<a class="headerlink" href="#search-retrieval-augmentation" title="Link to this heading">¶</a></h3>
+<h3>Search &amp; Retrieval Augmentation<a class="headerlink" href="#search-retrieval-augmentation" title="Link to this heading">#</a></h3>
 <p>Parse user queries into structured entities to improve search relevance and RAG pipelines — route queries, filter results, or enrich retrieval context.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -1908,7 +2072,7 @@ raise an error without attempting a network connection.</p>
 </section>
 </section>
 <section id="prompt-compression-precomputed-prompt-embeddings">
-<h2>⚡ Prompt Compression (Precomputed Prompt Embeddings)<a class="headerlink" href="#prompt-compression-precomputed-prompt-embeddings" title="Link to this heading">¶</a></h2>
+<h2>⚡ Prompt Compression (Precomputed Prompt Embeddings)<a class="headerlink" href="#prompt-compression-precomputed-prompt-embeddings" title="Link to this heading">#</a></h2>
 <p>For uni-encoder models (span, token, and relation-extraction variants) you can
 precompute the prompt embeddings for a <strong>fixed</strong> label set and reuse them at
 inference time. In precomputed mode the encoder receives only the text
@@ -1916,7 +2080,7 @@ inference time. In precomputed mode the encoder receives only the text
 reduces attention cost, and can noticeably speed up inference — at a small
 accuracy trade-off versus re-encoding the prompts on every call.</p>
 <section id="how-it-works">
-<h3>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
+<h3>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">BaseGLiNER.compress_prompt_embeddings(texts,</span> <span class="pre">labels,</span> <span class="pre">rel_labels=None,</span> <span class="pre">batch_size=8,</span> <span class="pre">distill=False,</span> <span class="pre">distill_threshold=0.3,</span> <span class="pre">distill_epochs=3,</span> <span class="pre">distill_lr=1e-5,</span> <span class="pre">distill_batch_size=None,</span> <span class="pre">distill_output_dir=&quot;./distill_ckpt&quot;,</span> <span class="pre">distill_train_kwargs=None)</span></code>:</p>
 <ol class="arabic simple">
 <li><p>Runs the normal forward pass over <code class="docutils literal notranslate"><span class="pre">(texts,</span> <span class="pre">labels)</span></code> pairs.</p></li>
@@ -1933,7 +2097,7 @@ skip prompt-prepending and look up the stored embeddings instead.</p></li>
 compression — the stored matrix is frozen but everything else keeps training.</p>
 </section>
 <section id="basic-usage-entity-extraction">
-<h3>Basic usage (entity extraction)<a class="headerlink" href="#basic-usage-entity-extraction" title="Link to this heading">¶</a></h3>
+<h3>Basic usage (entity extraction)<a class="headerlink" href="#basic-usage-entity-extraction" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"urchade/gliner_small-v2.1"</span><span class="p">)</span>
@@ -1964,7 +2128,7 @@ compression — the stored matrix is frozen but everything else keeps training.<
 </div>
 </section>
 <section id="id4">
-<h3>Relation extraction<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
+<h3>Relation extraction<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <p>For relex models (<code class="docutils literal notranslate"><span class="pre">UniEncoderSpanRelexModel</span></code> / <code class="docutils literal notranslate"><span class="pre">UniEncoderTokenRelexModel</span></code>),
 pass <code class="docutils literal notranslate"><span class="pre">rel_labels</span></code> so the <code class="docutils literal notranslate"><span class="pre">&lt;&lt;REL&gt;&gt;</span></code> prompt embeddings are compressed as well:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span><span class="o">.</span><span class="n">compress_prompt_embeddings</span><span class="p">(</span>
@@ -1977,7 +2141,7 @@ pass <code class="docutils literal notranslate"><span class="pre">rel_labels</sp
 </div>
 </section>
 <section id="end-to-end-distillation">
-<h3>End-to-end distillation<a class="headerlink" href="#end-to-end-distillation" title="Link to this heading">¶</a></h3>
+<h3>End-to-end distillation<a class="headerlink" href="#end-to-end-distillation" title="Link to this heading">#</a></h3>
 <p>Compression alone can dip quality because averaged prompt embeddings drop
 context-specific signal. Pass <code class="docutils literal notranslate"><span class="pre">distill=True</span></code> to recover it in a single call:
 the raw (pre-compression) model first generates pseudo-labels over <code class="docutils literal notranslate"><span class="pre">texts</span></code>,
@@ -2010,7 +2174,7 @@ diverse in-domain corpus serves both roles.</p>
 </section>
 </section>
 <section id="streamingspan-models">
-<span id="id5"></span><h2>StreamingSpan models<a class="headerlink" href="#streamingspan-models" title="Link to this heading">¶</a></h2>
+<span id="id5"></span><h2>StreamingSpan models<a class="headerlink" href="#streamingspan-models" title="Link to this heading">#</a></h2>
 <p>StreamingSpan is GLiNER’s architecture for named entity recognition over text
 that arrives incrementally. It uses a causal decoder as the text backbone,
 retains reusable state between chunks, and revises recent span predictions when
@@ -2027,7 +2191,7 @@ reads <code class="docutils literal notranslate"><span class="pre">model_type=&q
 </span></pre></div>
 </div>
 <section id="quick-start">
-<h3>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h3>
+<h3>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h3>
 <p>Pass one chunk at a time with a stable session ID. The chunks are concatenated
 exactly as supplied, so retain spaces and punctuation at chunk boundaries.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"person"</span><span class="p">,</span> <span class="s2">"email address"</span><span class="p">,</span> <span class="s2">"phone number"</span><span class="p">]</span>
@@ -2074,7 +2238,7 @@ context arrives. Consumers that need an event stream should diff consecutive
 snapshots by <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end,</span> <span class="pre">label)</span></code>.</p>
 </section>
 <section id="architecture">
-<h3>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">¶</a></h3>
+<h3>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h3>
 <p><img alt="GLiNER StreamingSpan architecture" src="_images/gliner-streaming-architecture.svg" /></p>
 <p>StreamingSpan uses the following cold and warm paths:</p>
 <ol class="arabic simple">
@@ -2104,7 +2268,7 @@ span candidates after each append. This still reuses causal decoder states;
 <a class="reference internal" href="architectures.html"><span class="std std-doc">GLiNER StreamingSpan</span></a> in the architecture guide.</p>
 </section>
 <section id="choosing-an-inference-mode">
-<h3>Choosing an inference mode<a class="headerlink" href="#choosing-an-inference-mode" title="Link to this heading">¶</a></h3>
+<h3>Choosing an inference mode<a class="headerlink" href="#choosing-an-inference-mode" title="Link to this heading">#</a></h3>
 <p>StreamingSpan provides four inference surfaces. They share prediction
 semantics but differ in who owns the cache and how work is batched.</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -2141,7 +2305,7 @@ semantics but differ in who owns the cache and how work is batched.</p>
 </table>
 </div>
 <section id="stateless-inference">
-<h4>Stateless inference<a class="headerlink" href="#stateless-inference" title="Link to this heading">¶</a></h4>
+<h4>Stateless inference<a class="headerlink" href="#stateless-inference" title="Link to this heading">#</a></h4>
 <p>The architecture can process complete texts without retaining state. Omitting
 <code class="docutils literal notranslate"><span class="pre">session_id</span></code> delegates to the ordinary GLiNER inference pipeline.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">entities</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_entities</span><span class="p">(</span>
@@ -2161,7 +2325,7 @@ semantics but differ in who owns the cache and how work is batched.</p>
 session lifecycle and cache-memory concerns.</p>
 </section>
 <section id="flexible-synchronous-sessions">
-<h4>Flexible synchronous sessions<a class="headerlink" href="#flexible-synchronous-sessions" title="Link to this heading">¶</a></h4>
+<h4>Flexible synchronous sessions<a class="headerlink" href="#flexible-synchronous-sessions" title="Link to this heading">#</a></h4>
 <p>Supplying <code class="docutils literal notranslate"><span class="pre">session_id</span></code> turns each input into an append operation. Use one
 stable, non-empty session ID per text; IDs must be unique within one call.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">session_ids</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"call-a"</span><span class="p">,</span> <span class="s2">"call-b"</span><span class="p">]</span>
@@ -2191,7 +2355,7 @@ in the same order for the lifetime of a session. To use a different label set,
 clear the session or append non-empty text with <code class="docutils literal notranslate"><span class="pre">recompute=True</span></code>.</p>
 </section>
 <section id="persistent-fixed-order-batches">
-<h4>Persistent fixed-order batches<a class="headerlink" href="#persistent-fixed-order-batches" title="Link to this heading">¶</a></h4>
+<h4>Persistent fixed-order batches<a class="headerlink" href="#persistent-fixed-order-batches" title="Link to this heading">#</a></h4>
 <p>When the same streams advance together, a persistent batch avoids repeatedly
 stacking and splitting their historical KV caches. The session-to-row mapping
 and labels are immutable for the handle’s lifetime.</p>
@@ -2219,7 +2383,7 @@ manager calls it automatically.</p></li>
 accumulated text. It is a batch-wide operation.</p>
 </section>
 <section id="asynchronous-dynamic-microbatching">
-<h4>Asynchronous dynamic microbatching<a class="headerlink" href="#asynchronous-dynamic-microbatching" title="Link to this heading">¶</a></h4>
+<h4>Asynchronous dynamic microbatching<a class="headerlink" href="#asynchronous-dynamic-microbatching" title="Link to this heading">#</a></h4>
 <p>The asynchronous engine collects independently arriving appends for a short
 window and sends compatible sessions through batched forwards. Calls for the
 same session remain FIFO ordered, while different session IDs can be submitted
@@ -2264,7 +2428,7 @@ earlier work on that session before removing the cache. Blank appends return
 </section>
 </section>
 <section id="session-and-cache-lifecycle">
-<h3>Session and cache lifecycle<a class="headerlink" href="#session-and-cache-lifecycle" title="Link to this heading">¶</a></h3>
+<h3>Session and cache lifecycle<a class="headerlink" href="#session-and-cache-lifecycle" title="Link to this heading">#</a></h3>
 <p>A session retains more than the decoder’s KV tensors:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -2307,7 +2471,7 @@ engine, use:</p>
 included in <code class="docutils literal notranslate"><span class="pre">model.session_count</span></code>; use the handle’s <code class="docutils literal notranslate"><span class="pre">reset()</span></code> or <code class="docutils literal notranslate"><span class="pre">close()</span></code>.
 Model-owned sessions have no automatic TTL or LRU eviction.</p>
 <section id="context-limits">
-<h4>Context limits<a class="headerlink" href="#context-limits" title="Link to this heading">¶</a></h4>
+<h4>Context limits<a class="headerlink" href="#context-limits" title="Link to this heading">#</a></h4>
 <p>The effective session limit is the smaller of <code class="docutils literal notranslate"><span class="pre">max_cache_length</span></code>, when set, and
 the decoder backbone’s native positional limit. The serialized label prompt
 also consumes decoder positions. Streaming sessions disable preprocessing
@@ -2323,7 +2487,7 @@ reaching the physical context limit earlier than necessary.</p>
 </section>
 </section>
 <section id="prediction-and-revision-controls">
-<h3>Prediction and revision controls<a class="headerlink" href="#prediction-and-revision-controls" title="Link to this heading">¶</a></h3>
+<h3>Prediction and revision controls<a class="headerlink" href="#prediction-and-revision-controls" title="Link to this heading">#</a></h3>
 <p>The streaming APIs accept the standard span-decoding controls:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -2366,7 +2530,7 @@ check or when changing labels, but it forfeits incremental decoder savings for
 that call.</p>
 </section>
 <section id="chunking-guidance">
-<h3>Chunking guidance<a class="headerlink" href="#chunking-guidance" title="Link to this heading">¶</a></h3>
+<h3>Chunking guidance<a class="headerlink" href="#chunking-guidance" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Prefer chunks that end at word, punctuation, or sentence boundaries. Splitting
 one logical word across calls makes the word splitter treat the pieces as
@@ -2383,7 +2547,7 @@ to a result list as though they were deltas.</p></li>
 </ul>
 </section>
 <section id="configuration-and-training">
-<h3>Configuration and training<a class="headerlink" href="#configuration-and-training" title="Link to this heading">¶</a></h3>
+<h3>Configuration and training<a class="headerlink" href="#configuration-and-training" title="Link to this heading">#</a></h3>
 <p>StreamingSpan checkpoints use <code class="docutils literal notranslate"><span class="pre">model_type:</span> <span class="pre">gliner_streaming_span</span></code>. The main
 architecture-specific fields are:</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -2447,7 +2611,7 @@ shows how to diff and render live snapshots.</p>
 </section>
 </section>
 <section id="tips-and-best-practices">
-<h2>Tips and Best Practices<a class="headerlink" href="#tips-and-best-practices" title="Link to this heading">¶</a></h2>
+<h2>Tips and Best Practices<a class="headerlink" href="#tips-and-best-practices" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p><strong>Choose the right model architecture</strong>:</p>
 <ul class="simple">
@@ -2493,9 +2657,9 @@ shows how to diff and render live snapshots.</p>
 </ol>
 </section>
 <section id="troubleshooting">
-<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
 <section id="low-accuracy">
-<h3>Low Accuracy<a class="headerlink" href="#low-accuracy" title="Link to this heading">¶</a></h3>
+<h3>Low Accuracy<a class="headerlink" href="#low-accuracy" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Try lowering the threshold</span>
 </span><span data-line="2"><span class="n">entities</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_entities</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 </span><span data-line="3">
@@ -2510,7 +2674,7 @@ shows how to diff and render live snapshots.</p>
 </div>
 </section>
 <section id="slow-inference">
-<h3>Slow Inference<a class="headerlink" href="#slow-inference" title="Link to this heading">¶</a></h3>
+<h3>Slow Inference<a class="headerlink" href="#slow-inference" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Enable FlashDeBERTa</span>
 </span><span data-line="2"><span class="c1"># pip install flashdeberta</span>
 </span><span data-line="3">
@@ -2530,7 +2694,7 @@ shows how to diff and render live snapshots.</p>
 </div>
 </section>
 <section id="out-of-memory">
-<h3>Out of Memory<a class="headerlink" href="#out-of-memory" title="Link to this heading">¶</a></h3>
+<h3>Out of Memory<a class="headerlink" href="#out-of-memory" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Reduce batch size</span>
 </span><span data-line="2"><span class="n">entities</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">inference</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
 </span><span data-line="3">
@@ -2589,7 +2753,7 @@ shows how to diff and render live snapshots.</p>
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

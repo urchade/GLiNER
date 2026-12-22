@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.calibrator module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.calibrator module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,23 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.calibrator_mode"><code class="docutils literal notranslate"><span class="pre">calibrator_mode()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.__init__"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.candidate_logit"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.candidate_logit</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.reset_to_global_scaling"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.reset_to_global_scaling()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.gather"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.gather()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.predict"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.predict()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.forward"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.forward()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.calibrated_candidate_logits"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.calibrated_candidate_logits()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.GLiNERCalibrator.calibrate"><code class="docutils literal notranslate"><span class="pre">GLiNERCalibrator.calibrate()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.build_calibrator"><code class="docutils literal notranslate"><span class="pre">build_calibrator()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.calibrator.apply_calibrator"><code class="docutils literal notranslate"><span class="pre">apply_calibrator()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -168,10 +186,120 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-modeling-calibrator-module">
-<h1>gliner.modeling.calibrator module<a class="headerlink" href="#gliner-modeling-calibrator-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.modeling.calibrator">
+<span id="gliner-modeling-calibrator-module"></span><h1>gliner.modeling.calibrator module<a class="headerlink" href="#module-gliner.modeling.calibrator" title="Link to this heading">#</a></h1>
+<p>Calibration head for GLiNER: per-(span, label) inverse temperature and bias.</p>
+<p>Adapted from the GLiClass calibrator. For every <em>candidate</em> pair, i.e. a (span, label)
+whose raw probability is at least <code class="docutils literal notranslate"><span class="pre">candidate_threshold</span></code>, an MLP predicts an inverse
+temperature <code class="docutils literal notranslate"><span class="pre">beta</span></code> in <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">beta_max)</span></code> and, optionally, a bias <code class="docutils literal notranslate"><span class="pre">b</span></code>. The calibrated
+logit is <code class="docutils literal notranslate"><span class="pre">beta</span> <span class="pre">*</span> <span class="pre">z</span> <span class="pre">+</span> <span class="pre">b</span></code>. Pairs below the threshold keep their raw logit: they are
+almost all trivial negatives, are never decoded at usual thresholds, and skipping them
+keeps the head cheap (the full L x K x C grid is huge).</p>
+<p>The head is fitted with the backbone frozen (see <code class="docutils literal notranslate"><span class="pre">gliner/calibration.py</span></code>) and is
+initialised to a global temperature / Platt fit, so it starts as global scaling.</p>
+<dl class="simple">
+<dt>Modes:</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;span&quot;</span></code>: logits (B, L, K, C) over the start x width grid, or (B, S, C)
+with explicit <code class="docutils literal notranslate"><span class="pre">span_idx</span></code> (B, S, 2). A pair is (span, label).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;token&quot;</span></code>: logits (B, W, C, 3) with start / end / inside channels. A pair
+is (word, label); one beta / bias scales all three channels.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.calibrator_mode">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.calibrator.</span></span><span class="sig-name descname"><span class="pre">calibrator_mode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#calibrator_mode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.calibrator_mode" title="Link to this definition">#</a></dt>
+<dd><p>‘token’ for token-level models decoded from token logits, else ‘span’.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.calibrator.</span></span><span class="sig-name descname"><span class="pre">GLiNERCalibrator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">word_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'span'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proj_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hidden_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dropout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidate_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
+<p>MLP over (span repr, label repr, score statistics) -&gt; (beta, bias) per candidate pair.</p>
+<p>Initialize internal Module state, shared by both nn.Module and ScriptModule.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">word_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'span'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proj_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">128</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hidden_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dropout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidate_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_width</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">12</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.__init__" title="Link to this definition">#</a></dt>
+<dd><p>Initialize internal Module state, shared by both nn.Module and ScriptModule.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.candidate_logit">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">candidate_logit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.candidate_logit" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.reset_to_global_scaling">
+<span class="sig-name descname"><span class="pre">reset_to_global_scaling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base_beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.reset_to_global_scaling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.reset_to_global_scaling" title="Link to this definition">#</a></dt>
+<dd><p>Zero the output layer so (beta, b) == (base_beta, base_bias) for every pair.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.gather">
+<span class="sig-name descname"><span class="pre">gather</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">word_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.gather"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.gather" title="Link to this definition">#</a></dt>
+<dd><p>Select candidate pairs and build their inputs.</p>
+<p>Returns a dict with <code class="docutils literal notranslate"><span class="pre">index</span></code> (tuple of index tensors into <code class="docutils literal notranslate"><span class="pre">logits</span></code>), <code class="docutils literal notranslate"><span class="pre">z</span></code>
+(n,) or (n, 3) raw logits, <code class="docutils literal notranslate"><span class="pre">word_feats</span></code> (n, 3 * Dw), <code class="docutils literal notranslate"><span class="pre">label_feats</span></code> (n, Dl)
+and <code class="docutils literal notranslate"><span class="pre">stats</span></code> (n, NUM_STAT_FEATURES).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.predict">
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">word_feats</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_feats</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stats</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.predict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.predict" title="Link to this definition">#</a></dt>
+<dd><p>(beta, bias) of shape (n,) for gathered candidates.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.forward">
+<span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">word_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.forward"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.forward" title="Link to this definition">#</a></dt>
+<dd><p>Gather candidates and predict their (beta, bias). Returns the gathered dict plus ‘beta’, ‘bias’.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.calibrated_candidate_logits">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">calibrated_candidate_logits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.calibrated_candidate_logits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.calibrated_candidate_logits" title="Link to this definition">#</a></dt>
+<dd><p>Calibrated logits <code class="docutils literal notranslate"><span class="pre">beta</span> <span class="pre">*</span> <span class="pre">z</span> <span class="pre">+</span> <span class="pre">b</span></code> of gathered candidates, (n,) or (n, 3).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.GLiNERCalibrator.calibrate">
+<span class="sig-name descname"><span class="pre">calibrate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_embedding</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">word_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">class_mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_idx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#GLiNERCalibrator.calibrate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.GLiNERCalibrator.calibrate" title="Link to this definition">#</a></dt>
+<dd><p>Return a copy of <code class="docutils literal notranslate"><span class="pre">logits</span></code> with candidate pairs replaced by calibrated logits.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.build_calibrator">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.calibrator.</span></span><span class="sig-name descname"><span class="pre">build_calibrator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#build_calibrator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.build_calibrator" title="Link to this definition">#</a></dt>
+<dd><p>Build a calibrator from <code class="docutils literal notranslate"><span class="pre">calibrator_*</span></code> config fields.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.calibrator.apply_calibrator">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.calibrator.</span></span><span class="sig-name descname"><span class="pre">apply_calibrator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">calibrator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/calibrator.html#apply_calibrator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.calibrator.apply_calibrator" title="Link to this definition">#</a></dt>
+<dd><p>Calibrate the logits that get decoded, keeping the raw ones in <code class="docutils literal notranslate"><span class="pre">uncalibrated_*</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -215,7 +343,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

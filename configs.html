@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Components &amp; Configs"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Components &amp; Configs"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -280,13 +282,13 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="components-configs">
-<h1>Components &amp; Configs<a class="headerlink" href="#components-configs" title="Link to this heading">¶</a></h1>
+<h1>Components &amp; Configs<a class="headerlink" href="#components-configs" title="Link to this heading">#</a></h1>
 <p>GLiNER supports multiple architecture variants, each with its own configuration class. This page documents the configuration parameters for each architecture and provides training examples.</p>
 <section id="architecture-overview">
-<h2>Architecture Overview<a class="headerlink" href="#architecture-overview" title="Link to this heading">¶</a></h2>
+<h2>Architecture Overview<a class="headerlink" href="#architecture-overview" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -325,48 +327,48 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="base-configuration-parameters">
-<h2>Base Configuration Parameters<a class="headerlink" href="#base-configuration-parameters" title="Link to this heading">¶</a></h2>
+<h2>Base Configuration Parameters<a class="headerlink" href="#base-configuration-parameters" title="Link to this heading">#</a></h2>
 <p>All GLiNER architectures share these base configuration parameters from <code class="docutils literal notranslate"><span class="pre">BaseGLiNERConfig</span></code>:</p>
 <section id="core-parameters">
-<h3>Core Parameters<a class="headerlink" href="#core-parameters" title="Link to this heading">¶</a></h3>
+<h3>Core Parameters<a class="headerlink" href="#core-parameters" title="Link to this heading">#</a></h3>
 <section id="model-name">
-<h4><code class="docutils literal notranslate"><span class="pre">model_name</span></code><a class="headerlink" href="#model-name" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">model_name</span></code><a class="headerlink" href="#model-name" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;microsoft/deberta-v3-small&quot;</span></code></p>
 <p>Base encoder model identifier from Hugging Face Hub or local path.</p>
 </section>
 <hr class="docutils" />
 <section id="name">
-<h4><code class="docutils literal notranslate"><span class="pre">name</span></code><a class="headerlink" href="#name" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">name</span></code><a class="headerlink" href="#name" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;gliner&quot;</span></code></p>
 <p>Optional display name for this model configuration.</p>
 </section>
 <hr class="docutils" />
 <section id="max-width">
-<h4><code class="docutils literal notranslate"><span class="pre">max_width</span></code><a class="headerlink" href="#max-width" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">max_width</span></code><a class="headerlink" href="#max-width" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">12</span></code></p>
 <p>Maximum span width (in number of tokens) allowed when generating candidate spans. Only applies to span-based architectures.</p>
 </section>
 <hr class="docutils" />
 <section id="hidden-size">
-<h4><code class="docutils literal notranslate"><span class="pre">hidden_size</span></code><a class="headerlink" href="#hidden-size" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">hidden_size</span></code><a class="headerlink" href="#hidden-size" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">512</span></code></p>
 <p>Dimensionality of hidden representations in internal layers.</p>
 </section>
 <hr class="docutils" />
 <section id="dropout">
-<h4><code class="docutils literal notranslate"><span class="pre">dropout</span></code><a class="headerlink" href="#dropout" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">dropout</span></code><a class="headerlink" href="#dropout" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.4</span></code></p>
 <p>Dropout rate applied to intermediate layers.</p>
 </section>
 <hr class="docutils" />
 <section id="fine-tune">
-<h4><code class="docutils literal notranslate"><span class="pre">fine_tune</span></code><a class="headerlink" href="#fine-tune" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">fine_tune</span></code><a class="headerlink" href="#fine-tune" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">bool</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
 <p>Whether to fine-tune the encoder during training.</p>
 </section>
 <hr class="docutils" />
 <section id="subtoken-pooling">
-<h4><code class="docutils literal notranslate"><span class="pre">subtoken_pooling</span></code><a class="headerlink" href="#subtoken-pooling" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">subtoken_pooling</span></code><a class="headerlink" href="#subtoken-pooling" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;first&quot;</span></code></p>
 <p>Controls how contextualized subtoken representations are combined into one word
 representation.</p>
@@ -384,7 +386,7 @@ for an already-trained checkpoint can reduce prediction quality.</p>
 </section>
 <hr class="docutils" />
 <section id="span-mode-source">
-<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code> <sup><a href="https://github.com/urchade/GLiNER/blob/main/gliner/modeling/span_rep.py" target="_blank" rel="noopener noreferrer">[source]</a></sup><a class="headerlink" href="#span-mode-source" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code> <sup><a href="https://github.com/urchade/GLiNER/blob/main/gliner/modeling/span_rep.py" target="_blank" rel="noopener noreferrer">[source]</a></sup><a class="headerlink" href="#span-mode-source" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;markerV0&quot;</span></code></p>
 <p>Defines the strategy for constructing span representations from encoder outputs. Only applies to span-based architectures.</p>
 <p><strong>Available options:</strong></p>
@@ -403,7 +405,7 @@ for an already-trained checkpoint can reduce prediction quality.</p>
 </section>
 <hr class="docutils" />
 <section id="post-fusion-schema-source">
-<h4><code class="docutils literal notranslate"><span class="pre">post_fusion_schema</span></code> <sup><a href="https://github.com/urchade/GLiNER/blob/main/gliner/modeling/layers.py#L298" target="_blank" rel="noopener noreferrer">[source]</a></sup><a class="headerlink" href="#post-fusion-schema-source" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">post_fusion_schema</span></code> <sup><a href="https://github.com/urchade/GLiNER/blob/main/gliner/modeling/layers.py#L298" target="_blank" rel="noopener noreferrer">[source]</a></sup><a class="headerlink" href="#post-fusion-schema-source" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p>
 <p>Defines the multi-step attention schema used to fuse span and label embeddings. The value is a string with hyphen-separated tokens that determine the sequence of attention operations applied in the <code class="docutils literal notranslate"><span class="pre">CrossFuser</span></code> module.</p>
 <p>Each token in the schema defines one of the following attention types:</p>
@@ -425,31 +427,31 @@ for an already-trained checkpoint can reduce prediction quality.</p>
 </section>
 <hr class="docutils" />
 <section id="num-post-fusion-layers">
-<h4><code class="docutils literal notranslate"><span class="pre">num_post_fusion_layers</span></code><a class="headerlink" href="#num-post-fusion-layers" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">num_post_fusion_layers</span></code><a class="headerlink" href="#num-post-fusion-layers" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
 <p>Number of layers applied after span-label fusion.</p>
 </section>
 <hr class="docutils" />
 <section id="vocab-size">
-<h4><code class="docutils literal notranslate"><span class="pre">vocab_size</span></code><a class="headerlink" href="#vocab-size" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">vocab_size</span></code><a class="headerlink" href="#vocab-size" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">-1</span></code></p>
 <p>Vocabulary size override if needed. Automatically set during model initialization.</p>
 </section>
 <hr class="docutils" />
 <section id="max-neg-type-ratio">
-<h4><code class="docutils literal notranslate"><span class="pre">max_neg_type_ratio</span></code><a class="headerlink" href="#max-neg-type-ratio" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">max_neg_type_ratio</span></code><a class="headerlink" href="#max-neg-type-ratio" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
 <p>Controls the ratio of negative (non-matching) types during training.</p>
 </section>
 <hr class="docutils" />
 <section id="max-types">
-<h4><code class="docutils literal notranslate"><span class="pre">max_types</span></code><a class="headerlink" href="#max-types" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">max_types</span></code><a class="headerlink" href="#max-types" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">25</span></code></p>
 <p>Maximum number of entity types supported per batch.</p>
 </section>
 <hr class="docutils" />
 <section id="max-len">
-<h4><code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#max-len" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">max_len</span></code><a class="headerlink" href="#max-len" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">384</span></code></p>
 <p>Maximum number of text tokens retained from GLiNER’s configured word splitter.
 This limit is applied before the entity/relation prompt is added and before
@@ -463,7 +465,7 @@ truncation</span></a> for all limits and the StreamingSpan exception.</p>
 </section>
 <hr class="docutils" />
 <section id="words-splitter-type">
-<h4><code class="docutils literal notranslate"><span class="pre">words_splitter_type</span></code><a class="headerlink" href="#words-splitter-type" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">words_splitter_type</span></code><a class="headerlink" href="#words-splitter-type" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;whitespace&quot;</span></code></p>
 <p>Heuristic used for word-level splitting during inference.<br />
 The resulting token count is what <code class="docutils literal notranslate"><span class="pre">max_len</span></code> limits. The default <code class="docutils literal notranslate"><span class="pre">whitespace</span></code>
@@ -474,37 +476,37 @@ an equivalent counter.</p>
 </section>
 <hr class="docutils" />
 <section id="num-rnn-layers">
-<h4><code class="docutils literal notranslate"><span class="pre">num_rnn_layers</span></code><a class="headerlink" href="#num-rnn-layers" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">num_rnn_layers</span></code><a class="headerlink" href="#num-rnn-layers" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1</span></code></p>
 <p>Number of LSTM layers to apply on top of encoder outputs. Set to 0 to disable LSTM.</p>
 </section>
 <hr class="docutils" />
 <section id="fuse-layers">
-<h4><code class="docutils literal notranslate"><span class="pre">fuse_layers</span></code><a class="headerlink" href="#fuse-layers" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">fuse_layers</span></code><a class="headerlink" href="#fuse-layers" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">bool</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
 <p>If <code class="docutils literal notranslate"><span class="pre">True</span></code>, combine representations from multiple encoders (labels and main encoder).</p>
 </section>
 <hr class="docutils" />
 <section id="embed-ent-token">
-<h4><code class="docutils literal notranslate"><span class="pre">embed_ent_token</span></code><a class="headerlink" href="#embed-ent-token" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">embed_ent_token</span></code><a class="headerlink" href="#embed-ent-token" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">bool</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
 <p>If <code class="docutils literal notranslate"><span class="pre">True</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;&lt;ENT&gt;&gt;</span></code> tokens will be pooled for each label. If <code class="docutils literal notranslate"><span class="pre">False</span></code>, the first token of each label will be pooled as label embedding.</p>
 </section>
 <hr class="docutils" />
 <section id="class-token-index">
-<h4><code class="docutils literal notranslate"><span class="pre">class_token_index</span></code><a class="headerlink" href="#class-token-index" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">class_token_index</span></code><a class="headerlink" href="#class-token-index" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">-1</span></code></p>
 <p>Index of the entity token in the vocabulary. Set automatically during initialization.</p>
 </section>
 <hr class="docutils" />
 <section id="encoder-config">
-<h4><code class="docutils literal notranslate"><span class="pre">encoder_config</span></code><a class="headerlink" href="#encoder-config" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">encoder_config</span></code><a class="headerlink" href="#encoder-config" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dict</span></code> or <code class="docutils literal notranslate"><span class="pre">PretrainedConfig</span></code>, <em>optional</em></p>
 <p>A nested config dictionary for the encoder model. If a dict is passed, its <code class="docutils literal notranslate"><span class="pre">model_type</span></code> must be set or inferred.</p>
 </section>
 <hr class="docutils" />
 <section id="span-encoder-config">
-<h4><code class="docutils literal notranslate"><span class="pre">span_encoder_config</span></code><a class="headerlink" href="#span-encoder-config" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_encoder_config</span></code><a class="headerlink" href="#span-encoder-config" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dict</span></code> or <code class="docutils literal notranslate"><span class="pre">PretrainedConfig</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
 <p>An optional context encoder applied to word representations immediately before
 the span representation layer. Supported <code class="docutils literal notranslate"><span class="pre">model_type</span></code> values are
@@ -521,19 +523,19 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="ent-token">
-<h4><code class="docutils literal notranslate"><span class="pre">ent_token</span></code><a class="headerlink" href="#ent-token" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">ent_token</span></code><a class="headerlink" href="#ent-token" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;&lt;&lt;ENT&gt;&gt;&quot;</span></code></p>
 <p>Special token used to mark entity type boundaries in the input.</p>
 </section>
 <hr class="docutils" />
 <section id="sep-token">
-<h4><code class="docutils literal notranslate"><span class="pre">sep_token</span></code><a class="headerlink" href="#sep-token" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">sep_token</span></code><a class="headerlink" href="#sep-token" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;&lt;&lt;SEP&gt;&gt;&quot;</span></code></p>
 <p>Token used to separate entity types from input text.</p>
 </section>
 <hr class="docutils" />
 <section id="attn-implementation">
-<h4><code class="docutils literal notranslate"><span class="pre">_attn_implementation</span></code><a class="headerlink" href="#attn-implementation" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">_attn_implementation</span></code><a class="headerlink" href="#attn-implementation" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em></p>
 <p>Optional override for attention logic. Can be used to disable Flash Attention if installed.</p>
 <p><strong>Example:</strong></p>
@@ -548,14 +550,14 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="uniencoder-span-configuration">
-<h2>UniEncoder Span Configuration<a class="headerlink" href="#uniencoder-span-configuration" title="Link to this heading">¶</a></h2>
+<h2>UniEncoder Span Configuration<a class="headerlink" href="#uniencoder-span-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">UniEncoderSpanConfig</span></code> is used for the original GLiNER architecture with span-based prediction.</p>
 <section id="architecture-specific-parameters">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#architecture-specific-parameters" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#architecture-specific-parameters" title="Link to this heading">#</a></h3>
 <p>This architecture uses all <a class="reference internal" href="#base-configuration-parameters"><span class="xref myst">base parameters</span></a> without additional architecture-specific parameters.</p>
 </section>
 <section id="usage-example">
-<h3>Usage Example<a class="headerlink" href="#usage-example" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#usage-example" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for UniEncoderSpan</span>
@@ -575,7 +577,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="training-config-example">
-<h3>Training Config Example<a class="headerlink" href="#training-config-example" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#training-config-example" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">labels_encoder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span><span class="w">  </span><span class="c1"># UniEncoder</span>
@@ -623,18 +625,18 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="uniencoder-token-configuration">
-<h2>UniEncoder Token Configuration<a class="headerlink" href="#uniencoder-token-configuration" title="Link to this heading">¶</a></h2>
+<h2>UniEncoder Token Configuration<a class="headerlink" href="#uniencoder-token-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">UniEncoderTokenConfig</span></code> is used for token-level classification, suitable for long-form entity extraction.</p>
 <section id="id1">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
 <section id="span-mode">
-<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code><a class="headerlink" href="#span-mode" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code><a class="headerlink" href="#span-mode" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em>, fixed to <code class="docutils literal notranslate"><span class="pre">&quot;token-level&quot;</span></code></p>
 <p>This parameter is automatically set to <code class="docutils literal notranslate"><span class="pre">&quot;token-level&quot;</span></code> and cannot be changed for this architecture.</p>
 </section>
 </section>
 <section id="id2">
-<h3>Usage Example<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for UniEncoderToken</span>
@@ -649,7 +651,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="id3">
-<h3>Training Config Example<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">labels_encoder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
@@ -695,12 +697,12 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="biencoder-span-configuration">
-<h2>BiEncoder Span Configuration<a class="headerlink" href="#biencoder-span-configuration" title="Link to this heading">¶</a></h2>
+<h2>BiEncoder Span Configuration<a class="headerlink" href="#biencoder-span-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">BiEncoderSpanConfig</span></code> uses separate encoders for text and entity labels, enabling pre-computation of label embeddings.</p>
 <section id="id4">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <section id="labels-encoder">
-<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder</span></code><a class="headerlink" href="#labels-encoder" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder</span></code><a class="headerlink" href="#labels-encoder" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em></p>
 <p>Model identifier or path for the label encoder. Typically a sentence transformer model.</p>
 <p><strong>Examples:</strong></p>
@@ -711,19 +713,19 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="labels-encoder-config">
-<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder_config</span></code><a class="headerlink" href="#labels-encoder-config" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder_config</span></code><a class="headerlink" href="#labels-encoder-config" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dict</span></code> or <code class="docutils literal notranslate"><span class="pre">PretrainedConfig</span></code>, <em>optional</em></p>
 <p>Nested configuration for the label encoder model.</p>
 </section>
 </section>
 <section id="important-notes">
-<h3>Important Notes<a class="headerlink" href="#important-notes" title="Link to this heading">¶</a></h3>
+<h3>Important Notes<a class="headerlink" href="#important-notes" title="Link to this heading">#</a></h3>
 <div class="warning docutils">
 <p>Unlike UniEncoder models, BiEncoder models do not support token embedding resizing. The vocabulary is fixed to the pretrained encoder’s vocabulary.</p>
 </div>
 </section>
 <section id="id5">
-<h3>Usage Example<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for BiEncoderSpan</span>
@@ -751,7 +753,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="id6">
-<h3>Training Config Example<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">labels_encoder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sentence-transformers/all-MiniLM-L6-v2</span><span class="w">  </span><span class="c1"># Bi-encoder</span>
@@ -798,23 +800,23 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="biencoder-token-configuration">
-<h2>BiEncoder Token Configuration<a class="headerlink" href="#biencoder-token-configuration" title="Link to this heading">¶</a></h2>
+<h2>BiEncoder Token Configuration<a class="headerlink" href="#biencoder-token-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">BiEncoderTokenConfig</span></code> combines bi-encoder architecture with token-level prediction.</p>
 <section id="id7">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
 <section id="id8">
-<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder</span></code><a class="headerlink" href="#id8" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">labels_encoder</span></code><a class="headerlink" href="#id8" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em></p>
 <p>Model identifier for the label encoder.</p>
 </section>
 <section id="id9">
-<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code><a class="headerlink" href="#id9" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_mode</span></code><a class="headerlink" href="#id9" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em>, fixed to <code class="docutils literal notranslate"><span class="pre">&quot;token-level&quot;</span></code></p>
 <p>Automatically set to <code class="docutils literal notranslate"><span class="pre">&quot;token-level&quot;</span></code> for this architecture.</p>
 </section>
 </section>
 <section id="id10">
-<h3>Usage Example<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for BiEncoderToken</span>
@@ -830,7 +832,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="id11">
-<h3>Training Config Example<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">labels_encoder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sentence-transformers/all-MiniLM-L6-v2</span>
@@ -876,12 +878,12 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="uniencoder-span-decoder-configuration">
-<h2>UniEncoder Span Decoder Configuration<a class="headerlink" href="#uniencoder-span-decoder-configuration" title="Link to this heading">¶</a></h2>
+<h2>UniEncoder Span Decoder Configuration<a class="headerlink" href="#uniencoder-span-decoder-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">UniEncoderSpanDecoderConfig</span></code> extends span-based NER with a generative decoder for label generation.</p>
 <section id="id12">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
 <section id="labels-decoder">
-<h4><code class="docutils literal notranslate"><span class="pre">labels_decoder</span></code><a class="headerlink" href="#labels-decoder" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">labels_decoder</span></code><a class="headerlink" href="#labels-decoder" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em></p>
 <p>Model identifier for the generative decoder (e.g., GPT-2).</p>
 <p><strong>Examples:</strong></p>
@@ -893,7 +895,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="decoder-mode">
-<h4><code class="docutils literal notranslate"><span class="pre">decoder_mode</span></code><a class="headerlink" href="#decoder-mode" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">decoder_mode</span></code><a class="headerlink" href="#decoder-mode" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em></p>
 <p>Defines how decoder inputs are constructed.</p>
 <p><strong>Choices:</strong></p>
@@ -904,37 +906,37 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="full-decoder-context">
-<h4><code class="docutils literal notranslate"><span class="pre">full_decoder_context</span></code><a class="headerlink" href="#full-decoder-context" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">full_decoder_context</span></code><a class="headerlink" href="#full-decoder-context" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">bool</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
 <p>Whether to provide full context to the decoder (all tokens in span) or just boundary markers.</p>
 </section>
 <hr class="docutils" />
 <section id="blank-entity-prob">
-<h4><code class="docutils literal notranslate"><span class="pre">blank_entity_prob</span></code><a class="headerlink" href="#blank-entity-prob" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">blank_entity_prob</span></code><a class="headerlink" href="#blank-entity-prob" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.1</span></code></p>
 <p>Probability of using a generic “entity” label during training for improved generalization.</p>
 </section>
 <hr class="docutils" />
 <section id="labels-decoder-config">
-<h4><code class="docutils literal notranslate"><span class="pre">labels_decoder_config</span></code><a class="headerlink" href="#labels-decoder-config" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">labels_decoder_config</span></code><a class="headerlink" href="#labels-decoder-config" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">dict</span></code> or <code class="docutils literal notranslate"><span class="pre">PretrainedConfig</span></code>, <em>optional</em></p>
 <p>Nested configuration for the decoder model.</p>
 </section>
 <hr class="docutils" />
 <section id="decoder-loss-coef">
-<h4><code class="docutils literal notranslate"><span class="pre">decoder_loss_coef</span></code><a class="headerlink" href="#decoder-loss-coef" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">decoder_loss_coef</span></code><a class="headerlink" href="#decoder-loss-coef" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.5</span></code></p>
 <p>Weight for the decoder generation loss in the total loss.</p>
 </section>
 <hr class="docutils" />
 <section id="span-loss-coef">
-<h4><code class="docutils literal notranslate"><span class="pre">span_loss_coef</span></code><a class="headerlink" href="#span-loss-coef" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_loss_coef</span></code><a class="headerlink" href="#span-loss-coef" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.5</span></code></p>
 <p>Weight for the span classification loss in the total loss.</p>
 </section>
 </section>
 <section id="id13">
-<h3>Usage Example<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for UniEncoderSpanDecoder</span>
@@ -953,7 +955,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="id14">
-<h3>Training Config Example<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">labels_decoder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpt2</span><span class="w">  </span><span class="c1"># Generative decoder</span>
@@ -1005,12 +1007,12 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="uniencoder-span-relex-configuration">
-<h2>UniEncoder Span Relex Configuration<a class="headerlink" href="#uniencoder-span-relex-configuration" title="Link to this heading">¶</a></h2>
+<h2>UniEncoder Span Relex Configuration<a class="headerlink" href="#uniencoder-span-relex-configuration" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">UniEncoderSpanRelexConfig</span></code> extends span-based NER with relation extraction capabilities.</p>
 <section id="id15">
-<h3>Architecture-Specific Parameters<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h3>
+<h3>Architecture-Specific Parameters<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
 <section id="relations-layer">
-<h4><code class="docutils literal notranslate"><span class="pre">relations_layer</span></code><a class="headerlink" href="#relations-layer" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">relations_layer</span></code><a class="headerlink" href="#relations-layer" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>required</em></p>
 <p>Type of relation representation layer to use.</p>
 <p><strong>Choices:</strong></p>
@@ -1022,7 +1024,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="triples-layer">
-<h4><code class="docutils literal notranslate"><span class="pre">triples_layer</span></code><a class="headerlink" href="#triples-layer" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">triples_layer</span></code><a class="headerlink" href="#triples-layer" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em></p>
 <p>Type of triple scoring layer for (head, relation, tail) scoring.</p>
 <p><strong>Choices:</strong></p>
@@ -1034,43 +1036,43 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="embed-rel-token">
-<h4><code class="docutils literal notranslate"><span class="pre">embed_rel_token</span></code><a class="headerlink" href="#embed-rel-token" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">embed_rel_token</span></code><a class="headerlink" href="#embed-rel-token" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">bool</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">True</span></code></p>
 <p>Whether to embed relation type tokens similar to entity tokens.</p>
 </section>
 <hr class="docutils" />
 <section id="rel-token-index">
-<h4><code class="docutils literal notranslate"><span class="pre">rel_token_index</span></code><a class="headerlink" href="#rel-token-index" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">rel_token_index</span></code><a class="headerlink" href="#rel-token-index" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">int</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">-1</span></code></p>
 <p>Index of the relation token in vocabulary. Set automatically during initialization.</p>
 </section>
 <hr class="docutils" />
 <section id="rel-token">
-<h4><code class="docutils literal notranslate"><span class="pre">rel_token</span></code><a class="headerlink" href="#rel-token" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">rel_token</span></code><a class="headerlink" href="#rel-token" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;&lt;&lt;REL&gt;&gt;&quot;</span></code></p>
 <p>Special token used to mark relation types in the input.</p>
 </section>
 <hr class="docutils" />
 <section id="id16">
-<h4><code class="docutils literal notranslate"><span class="pre">span_loss_coef</span></code><a class="headerlink" href="#id16" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">span_loss_coef</span></code><a class="headerlink" href="#id16" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1.0</span></code></p>
 <p>Weight for entity span classification loss.</p>
 </section>
 <hr class="docutils" />
 <section id="adjacency-loss-coef">
-<h4><code class="docutils literal notranslate"><span class="pre">adjacency_loss_coef</span></code><a class="headerlink" href="#adjacency-loss-coef" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">adjacency_loss_coef</span></code><a class="headerlink" href="#adjacency-loss-coef" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1.0</span></code></p>
 <p>Weight for entity pair adjacency prediction loss.</p>
 </section>
 <hr class="docutils" />
 <section id="relation-loss-coef">
-<h4><code class="docutils literal notranslate"><span class="pre">relation_loss_coef</span></code><a class="headerlink" href="#relation-loss-coef" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">relation_loss_coef</span></code><a class="headerlink" href="#relation-loss-coef" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1.0</span></code></p>
 <p>Weight for relation type classification loss.</p>
 </section>
 </section>
 <section id="id17">
-<h3>Usage Example<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h3>
+<h3>Usage Example<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span><span class="p">,</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Create config for UniEncoderSpanRelex</span>
@@ -1089,7 +1091,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="id18">
-<h3>Training Config Example<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h3>
+<h3>Training Config Example<a class="headerlink" href="#id18" title="Link to this heading">#</a></h3>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Model Configuration</span>
 </span><span data-line="2"><span class="nt">model_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">microsoft/deberta-v3-base</span>
 </span><span data-line="3"><span class="nt">relations_layer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">biaffine</span><span class="w">  </span><span class="c1"># Enable relation extraction</span>
@@ -1140,7 +1142,7 @@ differ from the model hidden size; projections are added automatically.</p>
 </div>
 </section>
 <section id="data-format-for-relation-extraction">
-<h3>Data Format for Relation Extraction<a class="headerlink" href="#data-format-for-relation-extraction" title="Link to this heading">¶</a></h3>
+<h3>Data Format for Relation Extraction<a class="headerlink" href="#data-format-for-relation-extraction" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="2">    <span class="p">{</span>
 </span><span data-line="3">        <span class="s2">"tokenized_text"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"John"</span><span class="p">,</span> <span class="s2">"works"</span><span class="p">,</span> <span class="s2">"at"</span><span class="p">,</span> <span class="s2">"Microsoft"</span><span class="p">],</span>
@@ -1154,24 +1156,24 @@ differ from the model hidden size; projections are added automatically.</p>
 </section>
 <hr class="docutils" />
 <section id="trainingarguments">
-<h2>TrainingArguments<a class="headerlink" href="#trainingarguments" title="Link to this heading">¶</a></h2>
+<h2>TrainingArguments<a class="headerlink" href="#trainingarguments" title="Link to this heading">#</a></h2>
 <p>Custom extension of <code class="docutils literal notranslate"><span class="pre">transformers.TrainingArguments</span></code> with additional parameters for GLiNER models.</p>
 <section id="gliner-specific-parameters">
-<h3>GLiNER-Specific Parameters<a class="headerlink" href="#gliner-specific-parameters" title="Link to this heading">¶</a></h3>
+<h3>GLiNER-Specific Parameters<a class="headerlink" href="#gliner-specific-parameters" title="Link to this heading">#</a></h3>
 <section id="others-lr">
-<h4><code class="docutils literal notranslate"><span class="pre">others_lr</span></code><a class="headerlink" href="#others-lr" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">others_lr</span></code><a class="headerlink" href="#others-lr" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em><br />
 Learning rate for non-encoder parameters (e.g., span layers, label encoder). If not specified, uses main <code class="docutils literal notranslate"><span class="pre">learning_rate</span></code>.</p>
 </section>
 <hr class="docutils" />
 <section id="others-weight-decay">
-<h4><code class="docutils literal notranslate"><span class="pre">others_weight_decay</span></code><a class="headerlink" href="#others-weight-decay" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">others_weight_decay</span></code><a class="headerlink" href="#others-weight-decay" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.0</span></code><br />
 Weight decay for non-encoder parameters.</p>
 </section>
 <hr class="docutils" />
 <section id="focal-loss-alpha">
-<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_alpha</span></code><a class="headerlink" href="#focal-loss-alpha" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_alpha</span></code><a class="headerlink" href="#focal-loss-alpha" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">-1</span></code><br />
 Alpha parameter for focal loss. If ≥ 0, focal loss is activated.</p>
 <p>Focal loss formula:<br />
@@ -1179,38 +1181,38 @@ Alpha parameter for focal loss. If ≥ 0, focal loss is activated.</p>
 </section>
 <hr class="docutils" />
 <section id="focal-loss-gamma">
-<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_gamma</span></code><a class="headerlink" href="#focal-loss-gamma" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_gamma</span></code><a class="headerlink" href="#focal-loss-gamma" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0</span></code><br />
 Gamma parameter for focal loss. Higher values increase focus on hard examples.</p>
 </section>
 <hr class="docutils" />
 <section id="focal-loss-prob-margin">
-<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_prob_margin</span></code><a class="headerlink" href="#focal-loss-prob-margin" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">focal_loss_prob_margin</span></code><a class="headerlink" href="#focal-loss-prob-margin" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.0</span></code><br />
 Probability margin for focal loss adjustment.</p>
 </section>
 <hr class="docutils" />
 <section id="label-smoothing">
-<h4><code class="docutils literal notranslate"><span class="pre">label_smoothing</span></code><a class="headerlink" href="#label-smoothing" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">label_smoothing</span></code><a class="headerlink" href="#label-smoothing" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">0.0</span></code><br />
 Label smoothing factor ε for regularization.</p>
 </section>
 <hr class="docutils" />
 <section id="loss-reduction">
-<h4><code class="docutils literal notranslate"><span class="pre">loss_reduction</span></code><a class="headerlink" href="#loss-reduction" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">loss_reduction</span></code><a class="headerlink" href="#loss-reduction" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;sum&quot;</span></code><br />
 How to aggregate loss across samples.<br />
 <strong>Choices:</strong> <code class="docutils literal notranslate"><span class="pre">&quot;sum&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code></p>
 </section>
 <hr class="docutils" />
 <section id="negatives">
-<h4><code class="docutils literal notranslate"><span class="pre">negatives</span></code><a class="headerlink" href="#negatives" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">negatives</span></code><a class="headerlink" href="#negatives" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">float</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">1.0</span></code><br />
 Ratio of negative to positive spans during training.</p>
 </section>
 <hr class="docutils" />
 <section id="masking">
-<h4><code class="docutils literal notranslate"><span class="pre">masking</span></code><a class="headerlink" href="#masking" title="Link to this heading">¶</a></h4>
+<h4><code class="docutils literal notranslate"><span class="pre">masking</span></code><a class="headerlink" href="#masking" title="Link to this heading">#</a></h4>
 <p><code class="docutils literal notranslate"><span class="pre">str</span></code>, <em>optional</em>, defaults to <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code><br />
 Masking strategy for negative sampling.<br />
 <strong>Choices:</strong> <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;label&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;span&quot;</span></code></p>
@@ -1260,7 +1262,7 @@ Masking strategy for negative sampling.<br />
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

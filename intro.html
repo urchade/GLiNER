@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Introduction to 👑 GLiNER"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Introduction to 👑 GLiNER"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -195,10 +197,10 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="introduction-to-gliner">
-<h1>Introduction to 👑 GLiNER<a class="headerlink" href="#introduction-to-gliner" title="Link to this heading">¶</a></h1>
+<h1>Introduction to 👑 GLiNER<a class="headerlink" href="#introduction-to-gliner" title="Link to this heading">#</a></h1>
 <p>GLiNER is a Named Entity Recognition (NER) model capable of identifying any entity type using a bidirectional transformer encoder (BERT-like). It provides a practical alternative to traditional NER models, which are limited to predefined entities, and Large Language Models (LLMs) that, despite their flexibility, are costly and large for resource-constrained scenarios.</p>
 <ul class="simple">
 <li><p><strong>Paper</strong>: 📄 <a class="reference external" href="https://arxiv.org/abs/2311.08526">GLiNER: Generalist Model for Named Entity Recognition using Bidirectional Transformer</a></p></li>
@@ -206,9 +208,9 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>Demo:</strong> 🤗 <a class="reference external" href="https://huggingface.co/spaces/urchade/gliner_mediumv2.1">Hugging Face</a></p></li>
 </ul>
 <section id="models-status">
-<h2>Models Status<a class="headerlink" href="#models-status" title="Link to this heading">¶</a></h2>
+<h2>Models Status<a class="headerlink" href="#models-status" title="Link to this heading">#</a></h2>
 <section id="updates">
-<h3>📢 Updates<a class="headerlink" href="#updates" title="Link to this heading">¶</a></h3>
+<h3>📢 Updates<a class="headerlink" href="#updates" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>🔍 Join the GLiNER <strong>discord</strong> server: <a class="reference external" href="https://discord.gg/Y2yVxpSQnG">https://discord.gg/Y2yVxpSQnG</a></p></li>
 <li><p>Synthetic data generation example is available (examples/synthetic_data_generation.ipynb).</p></li>
@@ -220,22 +222,22 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </section>
 <section id="finetuning-gliner">
-<h3>Finetuning GLiNER<a class="headerlink" href="#finetuning-gliner" title="Link to this heading">¶</a></h3>
+<h3>Finetuning GLiNER<a class="headerlink" href="#finetuning-gliner" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>📘 See this <a class="reference external" href="https://github.com/urchade/GLiNER/tree/main/examples/finetuning">directory</a></p></li>
 </ul>
 </section>
 <section id="demonstating-gliner">
-<h3>Demonstating GLiNER<a class="headerlink" href="#demonstating-gliner" title="Link to this heading">¶</a></h3>
+<h3>Demonstating GLiNER<a class="headerlink" href="#demonstating-gliner" title="Link to this heading">#</a></h3>
 <p><img alt="GLiNER Gradio demo" src="assets/demo.jpg" /></p>
 <ul class="simple">
 <li><p>🖥️ You can run an interactive Gradio demo to play with existing or your custom GLiNER models, see the <a class="reference external" href="https://github.com/urchade/GLiNER/tree/main/demo.py">script</a></p></li>
 </ul>
 </section>
 <section id="available-models-on-hugging-face">
-<h3>🌟 Available Models on Hugging Face<a class="headerlink" href="#available-models-on-hugging-face" title="Link to this heading">¶</a></h3>
+<h3>🌟 Available Models on Hugging Face<a class="headerlink" href="#available-models-on-hugging-face" title="Link to this heading">#</a></h3>
 <section id="for-english">
-<h4>🇬🇧 For English<a class="headerlink" href="#for-english" title="Link to this heading">¶</a></h4>
+<h4>🇬🇧 For English<a class="headerlink" href="#for-english" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><strong>GLiNER Base</strong>: <code class="docutils literal notranslate"><span class="pre">urchade/gliner_base</span></code> <em>(CC BY NC 4.0)</em></p></li>
 <li><p><strong>GLiNER Small</strong>: <code class="docutils literal notranslate"><span class="pre">urchade/gliner_small</span></code> <em>(CC BY NC 4.0)</em></p></li>
@@ -251,7 +253,7 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>GLiNER News</strong>: <code class="docutils literal notranslate"><span class="pre">EmergentMethods/gliner_medium_news-v2.1</span></code> <em>(Apache 2.0)</em> 9.5% improvement over GLiNER Large v2.1 on 18 benchmark datasets</p></li>
 </ul>
 <section id="english-word-level-entity-recognition">
-<h5>🇬🇧 English word-level Entity Recognition<a class="headerlink" href="#english-word-level-entity-recognition" title="Link to this heading">¶</a></h5>
+<h5>🇬🇧 English word-level Entity Recognition<a class="headerlink" href="#english-word-level-entity-recognition" title="Link to this heading">#</a></h5>
 <p>Word-level models work <strong>better for finding multi-word entities, highlighting sentences or paragraphs</strong>. They require additional output postprocessing that can be found in the corresponding model card.</p>
 <ul class="simple">
 <li><p><strong>GLiNER NuNerZero</strong>: <code class="docutils literal notranslate"><span class="pre">numind/NuNER_Zero</span></code>  <em>(MIT)</em> - +3% more powerful GLiNER Large v2.1, better suitable to detect multi-word entities</p></li>
@@ -260,7 +262,7 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 <section id="for-other-languages">
-<h4>🌍 For Other Languages<a class="headerlink" href="#for-other-languages" title="Link to this heading">¶</a></h4>
+<h4>🌍 For Other Languages<a class="headerlink" href="#for-other-languages" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><strong>Korean</strong>: 🇰🇷 <code class="docutils literal notranslate"><span class="pre">taeminlee/gliner_ko</span></code></p></li>
 <li><p><strong>Italian</strong>: 🇮🇹 <code class="docutils literal notranslate"><span class="pre">DeepMount00/universal_ner_ita</span></code></p></li>
@@ -274,7 +276,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </section>
 <section id="domain-specific-models">
-<h4>🔬 Domain Specific Models<a class="headerlink" href="#domain-specific-models" title="Link to this heading">¶</a></h4>
+<h4>🔬 Domain Specific Models<a class="headerlink" href="#domain-specific-models" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><strong>Personally Identifiable Information</strong>: 🔍 <code class="docutils literal notranslate"><span class="pre">urchade/gliner_multi_pii-v1</span></code> <em>(Apache 2.0)</em></p>
 <ul>
@@ -291,7 +293,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </section>
 <section id="multi-task-models">
-<h4>📚 Multi-task Models<a class="headerlink" href="#multi-task-models" title="Link to this heading">¶</a></h4>
+<h4>📚 Multi-task Models<a class="headerlink" href="#multi-task-models" title="Link to this heading">#</a></h4>
 <ul class="simple">
 <li><p><strong>GLiNER multi-task large v0.5</strong> <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-multitask-large-v0.5</span></code> <em>(Apache 2.0)</em> - +4.5% on NER benchmarks over GLiNER Large v2.1, supports prompting, relation extraction, summarization and question-answering tasks.</p></li>
 <li><p><strong>GLiNER multi-task v1.0</strong> <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-multitask-v1.0</span></code> <em>(Apache 2.0)</em> - +5.0% on NER benchmarks over GLiNER Large v2.1, supports prompting, relation extraction, summarization, classification and question-answering tasks.</p></li>
@@ -301,15 +303,15 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 <section id="installation-usage">
-<h2>🛠 Installation &amp; Usage<a class="headerlink" href="#installation-usage" title="Link to this heading">¶</a></h2>
+<h2>🛠 Installation &amp; Usage<a class="headerlink" href="#installation-usage" title="Link to this heading">#</a></h2>
 <p>To provide instructions on how to install the GLiNER model from source, you can add steps for cloning the repository and installing it manually. Here’s how you can incorporate those instructions:</p>
 </section>
 <hr class="docutils" />
 <section id="id1">
-<h2>🛠 Installation &amp; Usage<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2>🛠 Installation &amp; Usage<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
 <p>To begin using the GLiNER model, you can install the GLiNER Python library through pip, conda, or directly from the source.</p>
 <section id="install-via-pip">
-<h3>Install via Pip<a class="headerlink" href="#install-via-pip" title="Link to this heading">¶</a></h3>
+<h3>Install via Pip<a class="headerlink" href="#install-via-pip" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">!pip<span class="w"> </span>install<span class="w"> </span>gliner
 </span></pre></div>
 </div>
@@ -339,13 +341,13 @@ with the OpenVINO runtime:</p>
 </div>
 </section>
 <section id="install-via-conda">
-<h3>Install via Conda<a class="headerlink" href="#install-via-conda" title="Link to this heading">¶</a></h3>
+<h3>Install via Conda<a class="headerlink" href="#install-via-conda" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>gliner
 </span></pre></div>
 </div>
 </section>
 <section id="install-from-source">
-<h3>Install from Source<a class="headerlink" href="#install-from-source" title="Link to this heading">¶</a></h3>
+<h3>Install from Source<a class="headerlink" href="#install-from-source" title="Link to this heading">#</a></h3>
 <p>To install the GLiNER library from source, follow these steps:</p>
 <ol class="arabic">
 <li><p><strong>Clone the Repository:</strong></p>
@@ -388,7 +390,7 @@ with the OpenVINO runtime:</p>
 </section>
 <hr class="docutils" />
 <section id="basic-use-case">
-<h3>🚀 Basic Use Case<a class="headerlink" href="#basic-use-case" title="Link to this heading">¶</a></h3>
+<h3>🚀 Basic Use Case<a class="headerlink" href="#basic-use-case" title="Link to this heading">#</a></h3>
 <p>After the installation of the GLiNER library, import the <code class="docutils literal notranslate"><span class="pre">GLiNER</span></code> class. Following this, you can load your chosen model with <code class="docutils literal notranslate"><span class="pre">GLiNER.from_pretrained</span></code> and utilize <code class="docutils literal notranslate"><span class="pre">predict_entities</span></code> to discern entities within your text.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -412,7 +414,7 @@ with the OpenVINO runtime:</p>
 </span></pre></div>
 </div>
 <section id="expected-output">
-<h4>Expected Output<a class="headerlink" href="#expected-output" title="Link to this heading">¶</a></h4>
+<h4>Expected Output<a class="headerlink" href="#expected-output" title="Link to this heading">#</a></h4>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">Cristiano</span> <span class="n">Ronaldo</span> <span class="n">dos</span> <span class="n">Santos</span> <span class="n">Aveiro</span> <span class="o">=&gt;</span> <span class="n">person</span>
 </span><span data-line="2"><span class="mi">5</span> <span class="n">February</span> <span class="mi">1985</span> <span class="o">=&gt;</span> <span class="n">date</span>
 </span><span data-line="3"><span class="n">Al</span> <span class="n">Nassr</span> <span class="o">=&gt;</span> <span class="n">teams</span>
@@ -430,7 +432,7 @@ with the OpenVINO runtime:</p>
 </section>
 </section>
 <section id="areas-of-improvements-research">
-<h2>🛠 Areas of Improvements / research<a class="headerlink" href="#areas-of-improvements-research" title="Link to this heading">¶</a></h2>
+<h2>🛠 Areas of Improvements / research<a class="headerlink" href="#areas-of-improvements-research" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>[ ] Decoding: allow a span to have multiple labels, eg: “Cristiano Ronaldo” is both a “person” and “football player”</p></li>
 <li><p>[ ] Dynamic thresholding (in <code class="docutils literal notranslate"><span class="pre">model.predict_entities(text,</span> <span class="pre">labels,</span> <span class="pre">threshold=0.5)</span></code>): allow the model to predict more entities, or less entities, depending on the context. Actually, the model tend to predict less entities where the entity type or the domain are not well represented in the training data.</p></li>
@@ -438,7 +440,7 @@ with the OpenVINO runtime:</p>
 </ul>
 </section>
 <section id="citation">
-<h2>📚 Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h2>
+<h2>📚 Citation<a class="headerlink" href="#citation" title="Link to this heading">#</a></h2>
 <p>If you find GLiNER useful in your research, please consider citing our paper:</p>
 <div class="highlight-bibtex notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nc">@misc</span><span class="p">{</span><span class="nl">zaratiana2023gliner</span><span class="p">,</span>
 </span><span data-line="2"><span class="w">      </span><span class="na">title</span><span class="p">=</span><span class="s">{GLiNER: Generalist Model for Named Entity Recognition using Bidirectional Transformer}</span><span class="p">,</span><span class="w"> </span>
@@ -505,7 +507,7 @@ with the OpenVINO runtime:</p>
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

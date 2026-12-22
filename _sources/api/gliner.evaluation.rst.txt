@@ -3,8 +3,8 @@ gliner.evaluation package
 
 .. automodule:: gliner.evaluation
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

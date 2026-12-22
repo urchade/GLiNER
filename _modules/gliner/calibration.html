@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>gliner.calibration - Home 0.2.24 documentation</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.calibration"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>Home</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials"></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">User Guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../intro.html">Introduction to 👑 GLiNER</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../instalation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../usage.html">Advanced Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../configs.html">Components &amp; Configs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../training.html">Training</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architectures.html">Architectures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../add_custom_architecture.html">Creating Custom GLiNER Architectures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../convert_to_onnx.html">Runtime export and inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../serving.html">Serving</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.model.html">gliner.model module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.streaming.html">gliner.streaming module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.config.html">gliner.config module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.training.html">gliner.training package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.training.trainer.html">gliner.training.trainer module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.modeling.html">gliner.modeling package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.multitask.html">gliner.modeling.multitask package</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/gliner.modeling.multitask.relations_layers.html">gliner.modeling.multitask.relations_layers module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/gliner.modeling.multitask.triples_layers.html">gliner.modeling.multitask.triples_layers module</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.base.html">gliner.modeling.base module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.cache.html">gliner.modeling.cache module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.calibrator.html">gliner.modeling.calibrator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.context_encoders.html">gliner.modeling.context_encoders module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.decoder.html">gliner.modeling.decoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.encoder.html">gliner.modeling.encoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.data_processing.html">gliner.data_processing package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.data_processing.collator.html">gliner.data_processing.collator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.data_processing.processor.html">gliner.data_processing.processor module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.data_processing.tokenizer.html">gliner.data_processing.tokenizer module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.data_processing.utils.html">gliner.data_processing.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.evaluation.html">gliner.evaluation package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.evaluation.evaluate_ner.html">gliner.evaluation.evaluate_ner module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.evaluation.evaluator.html">gliner.evaluation.evaluator module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.evaluation.utils.html">gliner.evaluation.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.runtime.html">gliner.runtime package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.runtime.base.html">gliner.runtime.base module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.runtime.onnx.html">gliner.runtime.onnx module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.runtime.openvino.html">gliner.runtime.openvino module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.decoding.html">gliner.decoding package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.decoding.trie.html">gliner.decoding.trie package</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/gliner.decoding.trie.labels_trie.html">gliner.decoding.trie.labels_trie module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/gliner.decoding.trie.python_labels_trie.html">gliner.decoding.trie.python_labels_trie module</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.decoding.decoder.html">gliner.decoding.decoder module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/gliner.decoding.utils.html">gliner.decoding.utils module</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/gliner.utils.html">gliner.utils module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">Home</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">gliner.calibration</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <h1>Source code for gliner.calibration</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="sd">"""Post-hoc probability calibration for GLiNER.</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="sd">A trained model's logits ``s`` are mapped to probabilities with</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="sd">    p = sigmoid(s / T + b)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="sd">where the temperature ``T`` and bias ``b`` live on the model config</span>
+</span><span data-line="8"><span class="sd">(``logit_temperature`` / ``logit_bias`` for entities and</span>
+</span><span data-line="9"><span class="sd">``rel_logit_temperature`` / ``rel_logit_bias`` for relations). The defaults</span>
+</span><span data-line="10"><span class="sd">``T=1, b=0`` leave predictions unchanged. Every decoder goes through</span>
+</span><span data-line="11"><span class="sd">:func:`calibrated_sigmoid`, so a calibrated config changes the scores (and,</span>
+</span><span data-line="12"><span class="sd">with ``b != 0``, which spans pass the threshold) without touching the weights.</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="sd">:func:`fit_logit_calibration` fits ``T`` (and optionally ``b``) on held-out</span>
+</span><span data-line="15"><span class="sd">logits while the model stays frozen; ``scripts/calibrate.py`` runs it end to end.</span>
+</span><span data-line="16"><span class="sd">"""</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span data-line="21"><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+</span><span data-line="22"><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+</span><span data-line="23"><span class="kn">import</span><span class="w"> </span><span class="nn">numbers</span>
+</span><span data-line="24"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Sequence</span>
+</span><span data-line="25"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span data-line="26">
+</span><span data-line="27"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+</span><span data-line="28"><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+</span><span data-line="29">
+</span><span data-line="30"><span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+</span><span data-line="31">
+</span><span data-line="32"><span class="n">_CALIBRATION_ATTRS</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="33">    <span class="s2">"entity"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"logit_temperature"</span><span class="p">,</span> <span class="s2">"logit_bias"</span><span class="p">),</span>
+</span><span data-line="34">    <span class="s2">"relation"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"rel_logit_temperature"</span><span class="p">,</span> <span class="s2">"rel_logit_bias"</span><span class="p">),</span>
+</span><span data-line="35"><span class="p">}</span>
+</span><span data-line="36">
+</span><span data-line="37">
+<div class="viewcode-block" id="get_logit_calibration">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.get_logit_calibration">[docs]</a>
+</span><span data-line="38"><span class="k">def</span><span class="w"> </span><span class="nf">get_logit_calibration</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"entity"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="39"><span class="w">    </span><span class="sd">"""Return ``(temperature, bias)`` stored on ``config`` for ``kind`` ('entity' or 'relation')."""</span>
+</span><span data-line="40">    <span class="n">temp_attr</span><span class="p">,</span> <span class="n">bias_attr</span> <span class="o">=</span> <span class="n">_CALIBRATION_ATTRS</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span>
+</span><span data-line="41">    <span class="n">temperature</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">temp_attr</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="42">    <span class="n">bias</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">bias_attr</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="43">    <span class="c1"># Missing or non-numeric values (old configs, mocks) mean "uncalibrated".</span>
+</span><span data-line="44">    <span class="n">temperature</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">temperature</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">temperature</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">)</span> <span class="k">else</span> <span class="mf">1.0</span>
+</span><span data-line="45">    <span class="n">bias</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">bias</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bias</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">Real</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span data-line="46">    <span class="k">if</span> <span class="n">temperature</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="47">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">temp_attr</span><span class="si">}</span><span class="s2"> must be positive, got </span><span class="si">{</span><span class="n">temperature</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="48">    <span class="k">return</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">bias</span></div>
+
+</span><span data-line="49">
+</span><span data-line="50">
+<div class="viewcode-block" id="apply_logit_calibration">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.apply_logit_calibration">[docs]</a>
+</span><span data-line="51"><span class="k">def</span><span class="w"> </span><span class="nf">apply_logit_calibration</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"entity"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="52"><span class="w">    </span><span class="sd">"""Return ``logits / T + b``; returns ``logits`` itself when uncalibrated."""</span>
+</span><span data-line="53">    <span class="n">temperature</span><span class="p">,</span> <span class="n">bias</span> <span class="o">=</span> <span class="n">get_logit_calibration</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">kind</span><span class="p">)</span>
+</span><span data-line="54">    <span class="k">if</span> <span class="n">temperature</span> <span class="o">==</span> <span class="mf">1.0</span> <span class="ow">and</span> <span class="n">bias</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+</span><span data-line="55">        <span class="k">return</span> <span class="n">logits</span>
+</span><span data-line="56">    <span class="k">return</span> <span class="n">logits</span> <span class="o">/</span> <span class="n">temperature</span> <span class="o">+</span> <span class="n">bias</span></div>
+
+</span><span data-line="57">
+</span><span data-line="58">
+<div class="viewcode-block" id="calibrated_sigmoid">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.calibrated_sigmoid">[docs]</a>
+</span><span data-line="59"><span class="k">def</span><span class="w"> </span><span class="nf">calibrated_sigmoid</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"entity"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="60"><span class="w">    </span><span class="sd">"""Sigmoid of calibrated logits. Drop-in replacement for ``torch.sigmoid`` in decoders."""</span>
+</span><span data-line="61">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">apply_logit_calibration</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">kind</span><span class="p">))</span></div>
+
+</span><span data-line="62">
+</span><span data-line="63">
+<div class="viewcode-block" id="set_logit_calibration">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.set_logit_calibration">[docs]</a>
+</span><span data-line="64"><span class="k">def</span><span class="w"> </span><span class="nf">set_logit_calibration</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">bias</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"entity"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="65"><span class="w">    </span><span class="sd">"""Store ``(temperature, bias)`` on ``config`` for ``kind``."""</span>
+</span><span data-line="66">    <span class="k">if</span> <span class="n">temperature</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="67">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"temperature must be positive, got </span><span class="si">{</span><span class="n">temperature</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="68">    <span class="n">temp_attr</span><span class="p">,</span> <span class="n">bias_attr</span> <span class="o">=</span> <span class="n">_CALIBRATION_ATTRS</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span>
+</span><span data-line="69">    <span class="nb">setattr</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">temp_attr</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">temperature</span><span class="p">))</span>
+</span><span data-line="70">    <span class="nb">setattr</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">bias_attr</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">bias</span><span class="p">))</span></div>
+
+</span><span data-line="71">
+</span><span data-line="72">
+</span><span data-line="73"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="74"><span class="c1"># Fitting and metrics</span>
+</span><span data-line="75"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="76">
+</span><span data-line="77">
+<div class="viewcode-block" id="fit_logit_calibration">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.fit_logit_calibration">[docs]</a>
+</span><span data-line="78"><span class="k">def</span><span class="w"> </span><span class="nf">fit_logit_calibration</span><span class="p">(</span>
+</span><span data-line="79">    <span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="80">    <span class="n">labels</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="81">    <span class="n">weights</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="82">    <span class="n">fit_bias</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="83">    <span class="n">max_iter</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+</span><span data-line="84">    <span class="n">device</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="85"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="86"><span class="w">    </span><span class="sd">"""Fit temperature (and optionally bias) by minimising weighted BCE on frozen logits.</span>
+</span><span data-line="87">
+</span><span data-line="88"><span class="sd">    Args:</span>
+</span><span data-line="89"><span class="sd">        logits: 1-D tensor of raw logits for (row, class) entries.</span>
+</span><span data-line="90"><span class="sd">        labels: 1-D tensor of {0, 1} targets, same length.</span>
+</span><span data-line="91"><span class="sd">        weights: Optional 1-D importance weights (e.g. ``1 / keep_prob`` for</span>
+</span><span data-line="92"><span class="sd">            subsampled negatives).</span>
+</span><span data-line="93"><span class="sd">        fit_bias: Also fit an additive bias ``b``. Changes which entries</span>
+</span><span data-line="94"><span class="sd">            pass a fixed threshold; with ``False`` only confidence changes.</span>
+</span><span data-line="95"><span class="sd">        max_iter: L-BFGS iterations.</span>
+</span><span data-line="96"><span class="sd">        device: Device for the optimisation. Defaults to ``logits.device``.</span>
+</span><span data-line="97">
+</span><span data-line="98"><span class="sd">    Returns:</span>
+</span><span data-line="99"><span class="sd">        ``(temperature, bias)``.</span>
+</span><span data-line="100"><span class="sd">    """</span>
+</span><span data-line="101">    <span class="n">device</span> <span class="o">=</span> <span class="n">device</span> <span class="ow">or</span> <span class="n">logits</span><span class="o">.</span><span class="n">device</span>
+</span><span data-line="102">    <span class="n">x</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="103">    <span class="n">y</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="104">    <span class="n">w</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">weights</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="105">
+</span><span data-line="106">    <span class="c1"># Parametrise log T so the temperature stays positive.</span>
+</span><span data-line="107">    <span class="n">log_t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="108">    <span class="n">bias</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="n">fit_bias</span><span class="p">)</span>
+</span><span data-line="109">    <span class="n">params</span> <span class="o">=</span> <span class="p">[</span><span class="n">log_t</span><span class="p">,</span> <span class="n">bias</span><span class="p">]</span> <span class="k">if</span> <span class="n">fit_bias</span> <span class="k">else</span> <span class="p">[</span><span class="n">log_t</span><span class="p">]</span>
+</span><span data-line="110">    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">LBFGS</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="n">max_iter</span><span class="p">,</span> <span class="n">line_search_fn</span><span class="o">=</span><span class="s2">"strong_wolfe"</span><span class="p">)</span>
+</span><span data-line="111">
+</span><span data-line="112">    <span class="k">def</span><span class="w"> </span><span class="nf">closure</span><span class="p">():</span>
+</span><span data-line="113">        <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+</span><span data-line="114">        <span class="n">loss</span> <span class="o">=</span> <span class="n">_weighted_bce</span><span class="p">(</span><span class="n">x</span> <span class="o">/</span> <span class="n">log_t</span><span class="o">.</span><span class="n">exp</span><span class="p">()</span> <span class="o">+</span> <span class="n">bias</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+</span><span data-line="115">        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+</span><span data-line="116">        <span class="k">return</span> <span class="n">loss</span>
+</span><span data-line="117">
+</span><span data-line="118">    <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">closure</span><span class="p">)</span>
+</span><span data-line="119">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">log_t</span><span class="o">.</span><span class="n">exp</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="n">bias</span><span class="o">.</span><span class="n">item</span><span class="p">())</span></div>
+
+</span><span data-line="120">
+</span><span data-line="121">
+</span><span data-line="122"><span class="k">def</span><span class="w"> </span><span class="nf">_weighted_bce</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">labels</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">weights</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="123">    <span class="n">loss</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
+</span><span data-line="124">    <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="125">        <span class="k">return</span> <span class="n">loss</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</span><span data-line="126">    <span class="k">return</span> <span class="p">(</span><span class="n">loss</span> <span class="o">*</span> <span class="n">weights</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="127">
+</span><span data-line="128">
+<div class="viewcode-block" id="calibration_metrics">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.calibration_metrics">[docs]</a>
+</span><span data-line="129"><span class="k">def</span><span class="w"> </span><span class="nf">calibration_metrics</span><span class="p">(</span>
+</span><span data-line="130">    <span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="131">    <span class="n">labels</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="132">    <span class="n">weights</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="133">    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+</span><span data-line="134">    <span class="n">bias</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="135">    <span class="n">n_bins</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
+</span><span data-line="136">    <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+</span><span data-line="137">    <span class="n">min_confidence</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span>
+</span><span data-line="138"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="139"><span class="w">    </span><span class="sd">"""Calibration and thresholded quality metrics over (row, class) entries.</span>
+</span><span data-line="140">
+</span><span data-line="141"><span class="sd">    Returns NLL, Brier score, expected calibration error (ECE) over all</span>
+</span><span data-line="142"><span class="sd">    entries, ECE restricted to entries with ``p &gt;= min_confidence`` (the</span>
+</span><span data-line="143"><span class="sd">    region where thresholds act; the full ECE is dominated by easy</span>
+</span><span data-line="144"><span class="sd">    negatives), and entry-level precision / recall / F1 at ``threshold``.</span>
+</span><span data-line="145"><span class="sd">    """</span>
+</span><span data-line="146">    <span class="n">x</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">double</span><span class="p">()</span>
+</span><span data-line="147">    <span class="n">y</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">double</span><span class="p">()</span>
+</span><span data-line="148">    <span class="n">w</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">weights</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">double</span><span class="p">()</span>
+</span><span data-line="149">
+</span><span data-line="150">    <span class="n">z</span> <span class="o">=</span> <span class="n">x</span> <span class="o">/</span> <span class="n">temperature</span> <span class="o">+</span> <span class="n">bias</span>
+</span><span data-line="151">    <span class="n">p</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+</span><span data-line="152">
+</span><span data-line="153">    <span class="n">total</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="154">    <span class="n">nll</span> <span class="o">=</span> <span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">total</span>
+</span><span data-line="155">    <span class="n">brier</span> <span class="o">=</span> <span class="p">(((</span><span class="n">p</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">total</span>
+</span><span data-line="156">
+</span><span data-line="157">    <span class="n">pred</span> <span class="o">=</span> <span class="n">p</span> <span class="o">&gt;</span> <span class="n">threshold</span>
+</span><span data-line="158">    <span class="n">tp</span> <span class="o">=</span> <span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="p">(</span><span class="n">pred</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">y</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="159">    <span class="n">fp</span> <span class="o">=</span> <span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="p">(</span><span class="n">pred</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">y</span> <span class="o">&lt;=</span> <span class="mf">0.5</span><span class="p">)))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="160">    <span class="n">fn</span> <span class="o">=</span> <span class="p">(</span><span class="n">w</span> <span class="o">*</span> <span class="p">(</span><span class="o">~</span><span class="n">pred</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">y</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)))</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="161">    <span class="n">precision</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fp</span><span class="p">)</span> <span class="k">if</span> <span class="n">tp</span> <span class="o">+</span> <span class="n">fp</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="162">    <span class="n">recall</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fn</span><span class="p">)</span> <span class="k">if</span> <span class="n">tp</span> <span class="o">+</span> <span class="n">fn</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="163">    <span class="n">f1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">precision</span> <span class="o">*</span> <span class="n">recall</span> <span class="o">/</span> <span class="p">(</span><span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span><span class="p">)</span> <span class="k">if</span> <span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="164">
+</span><span data-line="165">    <span class="n">confident</span> <span class="o">=</span> <span class="n">p</span> <span class="o">&gt;=</span> <span class="n">min_confidence</span>
+</span><span data-line="166">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="167">        <span class="s2">"nll"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">nll</span><span class="p">),</span>
+</span><span data-line="168">        <span class="s2">"brier"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">brier</span><span class="p">),</span>
+</span><span data-line="169">        <span class="s2">"ece"</span><span class="p">:</span> <span class="n">_ece</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">n_bins</span><span class="p">),</span>
+</span><span data-line="170">        <span class="s2">"ece_confident"</span><span class="p">:</span> <span class="n">_ece</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="n">confident</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">confident</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="n">confident</span><span class="p">],</span> <span class="n">n_bins</span><span class="p">),</span>
+</span><span data-line="171">        <span class="s2">"precision"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">precision</span><span class="p">),</span>
+</span><span data-line="172">        <span class="s2">"recall"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">recall</span><span class="p">),</span>
+</span><span data-line="173">        <span class="s2">"f1"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">f1</span><span class="p">),</span>
+</span><span data-line="174">        <span class="s2">"num_entries"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">total</span><span class="p">),</span>
+</span><span data-line="175">        <span class="s2">"num_positives"</span><span class="p">:</span> <span class="nb">float</span><span class="p">((</span><span class="n">w</span> <span class="o">*</span> <span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+</span><span data-line="176">    <span class="p">}</span></div>
+
+</span><span data-line="177">
+</span><span data-line="178">
+</span><span data-line="179"><span class="k">def</span><span class="w"> </span><span class="nf">_ece</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">w</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">n_bins</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="180">    <span class="n">total</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="181">    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">numel</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">total</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="182">        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span>
+</span><span data-line="183">    <span class="n">bins</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">((</span><span class="n">p</span> <span class="o">*</span> <span class="n">n_bins</span><span class="p">)</span><span class="o">.</span><span class="n">long</span><span class="p">(),</span> <span class="nb">max</span><span class="o">=</span><span class="n">n_bins</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="184">    <span class="n">ece</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">((),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="185">    <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bins</span><span class="p">):</span>
+</span><span data-line="186">        <span class="n">in_bin</span> <span class="o">=</span> <span class="n">bins</span> <span class="o">==</span> <span class="n">b</span>
+</span><span data-line="187">        <span class="n">bw</span> <span class="o">=</span> <span class="n">w</span><span class="p">[</span><span class="n">in_bin</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span><span data-line="188">        <span class="k">if</span> <span class="n">bw</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="189">            <span class="k">continue</span>
+</span><span data-line="190">        <span class="n">conf</span> <span class="o">=</span> <span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="n">in_bin</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="n">in_bin</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">bw</span>
+</span><span data-line="191">        <span class="n">acc</span> <span class="o">=</span> <span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">in_bin</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="n">in_bin</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">bw</span>
+</span><span data-line="192">        <span class="n">ece</span> <span class="o">+=</span> <span class="n">bw</span> <span class="o">/</span> <span class="n">total</span> <span class="o">*</span> <span class="p">(</span><span class="n">conf</span> <span class="o">-</span> <span class="n">acc</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span>
+</span><span data-line="193">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">ece</span><span class="p">)</span>
+</span><span data-line="194">
+</span><span data-line="195">
+</span><span data-line="196"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="197"><span class="c1"># Logit collection from a frozen GLiNER model</span>
+</span><span data-line="198"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="199">
+</span><span data-line="200">
+<div class="viewcode-block" id="dataset_entity_types">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.dataset_entity_types">[docs]</a>
+</span><span data-line="201"><span class="k">def</span><span class="w"> </span><span class="nf">dataset_entity_types</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ner"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="202"><span class="w">    </span><span class="sd">"""Sorted union of entity labels in a GLiNER-format dataset."""</span>
+</span><span data-line="203">    <span class="n">labels</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span><span data-line="204">    <span class="k">for</span> <span class="n">example</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+</span><span data-line="205">        <span class="n">labels</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ent</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">ent</span> <span class="ow">in</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="206">        <span class="n">labels</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_labels"</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="207">        <span class="n">labels</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_negatives"</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="208">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span></div>
+
+</span><span data-line="209">
+</span><span data-line="210">
+<div class="viewcode-block" id="freeze_model">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.freeze_model">[docs]</a>
+</span><span data-line="211"><span class="k">def</span><span class="w"> </span><span class="nf">freeze_model</span><span class="p">(</span><span class="n">model</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="212"><span class="w">    </span><span class="sd">"""Put ``model`` in eval mode and disable gradients for all its parameters."""</span>
+</span><span data-line="213">    <span class="n">model</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</span><span data-line="214">    <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">():</span>
+</span><span data-line="215">        <span class="n">param</span><span class="o">.</span><span class="n">requires_grad_</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span></div>
+
+</span><span data-line="216">
+</span><span data-line="217">
+</span><span data-line="218"><span class="k">def</span><span class="w"> </span><span class="nf">_entity_entries</span><span class="p">(</span><span class="n">output</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">batch</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
+</span><span data-line="219"><span class="w">    </span><span class="sd">"""Flatten (logits, labels) of valid (row, class) entries from one forward pass."""</span>
+</span><span data-line="220">    <span class="n">logits</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">logits</span>
+</span><span data-line="221">    <span class="n">labels</span> <span class="o">=</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span>
+</span><span data-line="222">    <span class="n">class_mask</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">prompts_embedding_mask</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>  <span class="c1"># (B, C)</span>
+</span><span data-line="223">    <span class="n">B</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="224">
+</span><span data-line="225">    <span class="k">if</span> <span class="n">logits</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">==</span> <span class="mi">4</span> <span class="ow">and</span> <span class="n">labels</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+</span><span data-line="226">        <span class="c1"># Token-level: (B, W, C, 3) start / end / inside.</span>
+</span><span data-line="227">        <span class="n">W</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="228">        <span class="n">C</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">class_mask</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="229">        <span class="n">logits</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="n">W</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">],</span> <span class="n">labels</span><span class="p">[:,</span> <span class="p">:</span><span class="n">W</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">]</span>
+</span><span data-line="230">        <span class="n">word_mask</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">mask</span><span class="p">[:,</span> <span class="p">:</span><span class="n">W</span><span class="p">]</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+</span><span data-line="231">        <span class="n">valid</span> <span class="o">=</span> <span class="n">word_mask</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">class_mask</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+</span><span data-line="232">        <span class="n">valid</span> <span class="o">=</span> <span class="n">valid</span><span class="o">.</span><span class="n">expand_as</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+</span><span data-line="233">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="234">        <span class="c1"># Span-level: logits (B, L, K, C) or (B, S, C); labels (B, S, C).</span>
+</span><span data-line="235">        <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="236">        <span class="n">S</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="237">        <span class="n">C</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">labels</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">class_mask</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span><span data-line="238">        <span class="n">logits</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="n">S</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">],</span> <span class="n">labels</span><span class="p">[:,</span> <span class="p">:</span><span class="n">S</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">]</span>
+</span><span data-line="239">        <span class="n">span_mask</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"span_mask"</span><span class="p">)</span>
+</span><span data-line="240">        <span class="k">if</span> <span class="n">span_mask</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="241">            <span class="n">span_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">logits</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="242">        <span class="n">span_mask</span> <span class="o">=</span> <span class="n">span_mask</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)[:,</span> <span class="p">:</span><span class="n">S</span><span class="p">]</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span>
+</span><span data-line="243">        <span class="n">valid</span> <span class="o">=</span> <span class="n">span_mask</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">&amp;</span> <span class="n">class_mask</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:</span><span class="n">C</span><span class="p">]</span>
+</span><span data-line="244">
+</span><span data-line="245">    <span class="n">valid</span> <span class="o">=</span> <span class="n">valid</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">labels</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">torch</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+</span><span data-line="246">    <span class="k">return</span> <span class="n">logits</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">(),</span> <span class="n">labels</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+</span><span data-line="247">
+</span><span data-line="248">
+<div class="viewcode-block" id="collect_entity_logits">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.collect_entity_logits">[docs]</a>
+</span><span data-line="249"><span class="nd">@torch</span><span class="o">.</span><span class="n">inference_mode</span><span class="p">()</span>
+</span><span data-line="250"><span class="k">def</span><span class="w"> </span><span class="nf">collect_entity_logits</span><span class="p">(</span>
+</span><span data-line="251">    <span class="n">model</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="252">    <span class="n">data</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="253">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span><span class="p">,</span>
+</span><span data-line="254">    <span class="n">entity_types</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="255">    <span class="n">labels_per_pass</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="256">    <span class="n">neg_keep_prob</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+</span><span data-line="257">    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
+</span><span data-line="258">    <span class="n">show_progress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="259"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
+</span><span data-line="260"><span class="w">    </span><span class="sd">"""Run a frozen GLiNER model over a labelled dataset and gather entity logits.</span>
+</span><span data-line="261">
+</span><span data-line="262"><span class="sd">    Args:</span>
+</span><span data-line="263"><span class="sd">        model: A torch-runtime GLiNER model (``GLiNER.from_pretrained(...)``).</span>
+</span><span data-line="264"><span class="sd">        data: GLiNER-format examples: ``{"tokenized_text": [...], "ner": [[start, end, label], ...]}``.</span>
+</span><span data-line="265"><span class="sd">        batch_size: Examples per forward pass.</span>
+</span><span data-line="266"><span class="sd">        entity_types: Fixed label set given to every example (mirrors</span>
+</span><span data-line="267"><span class="sd">            inference). ``None`` uses training-style per-example labels</span>
+</span><span data-line="268"><span class="sd">            (gold types plus sampled in-batch negatives).</span>
+</span><span data-line="269"><span class="sd">        labels_per_pass: Split ``entity_types`` into chunks of this size,</span>
+</span><span data-line="270"><span class="sd">            one forward pass per chunk. ``None`` uses all labels at once.</span>
+</span><span data-line="271"><span class="sd">        neg_keep_prob: Keep each negative entry with this probability (to save</span>
+</span><span data-line="272"><span class="sd">            memory); kept negatives get weight ``1 / neg_keep_prob``.</span>
+</span><span data-line="273"><span class="sd">        seed: Seed for negative subsampling and label sampling.</span>
+</span><span data-line="274"><span class="sd">        show_progress: Log progress at INFO level.</span>
+</span><span data-line="275">
+</span><span data-line="276"><span class="sd">    Returns:</span>
+</span><span data-line="277"><span class="sd">        ``(logits, labels, weights)``: 1-D CPU tensors over valid entries.</span>
+</span><span data-line="278"><span class="sd">    """</span>
+</span><span data-line="279">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">"is_runtime_model"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+</span><span data-line="280">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Calibration needs a torch-runtime model; load it without ONNX/OpenVINO."</span><span class="p">)</span>
+</span><span data-line="281">    <span class="k">if</span> <span class="ow">not</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">neg_keep_prob</span> <span class="o">&lt;=</span> <span class="mf">1.0</span><span class="p">:</span>
+</span><span data-line="282">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"neg_keep_prob must be in (0, 1]"</span><span class="p">)</span>
+</span><span data-line="283">
+</span><span data-line="284">    <span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span><span data-line="285">    <span class="n">generator</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">()</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span><span data-line="286">    <span class="n">collator</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_create_data_collator</span><span class="p">()</span>
+</span><span data-line="287">    <span class="n">device</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">device</span>
+</span><span data-line="288">
+</span><span data-line="289">    <span class="n">label_chunks</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+</span><span data-line="290">    <span class="k">if</span> <span class="n">entity_types</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="291">        <span class="n">label_chunks</span> <span class="o">=</span> <span class="p">[</span><span class="kc">None</span><span class="p">]</span>
+</span><span data-line="292">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="293">        <span class="n">entity_types</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">entity_types</span><span class="p">)</span>
+</span><span data-line="294">        <span class="n">step</span> <span class="o">=</span> <span class="n">labels_per_pass</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity_types</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">1</span>
+</span><span data-line="295">        <span class="n">label_chunks</span> <span class="o">=</span> <span class="p">[</span><span class="n">entity_types</span><span class="p">[</span><span class="n">i</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="n">step</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">entity_types</span><span class="p">),</span> <span class="n">step</span><span class="p">)]</span>
+</span><span data-line="296">
+</span><span data-line="297">    <span class="n">all_logits</span><span class="p">,</span> <span class="n">all_labels</span><span class="p">,</span> <span class="n">all_weights</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span data-line="298">    <span class="n">num_batches</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">/</span> <span class="n">batch_size</span><span class="p">)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">label_chunks</span><span class="p">)</span>
+</span><span data-line="299">    <span class="n">done</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="300">    <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">label_chunks</span><span class="p">:</span>
+</span><span data-line="301">        <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
+</span><span data-line="302">            <span class="n">examples</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">])</span>
+</span><span data-line="303">            <span class="k">if</span> <span class="n">chunk</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="304">                <span class="n">batch</span> <span class="o">=</span> <span class="n">collator</span><span class="p">(</span><span class="n">examples</span><span class="p">)</span>
+</span><span data-line="305">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="306">                <span class="n">batch</span> <span class="o">=</span> <span class="n">collator</span><span class="p">(</span><span class="n">examples</span><span class="p">,</span> <span class="n">entity_types</span><span class="o">=</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">])</span>
+</span><span data-line="307">            <span class="n">batch</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_tensor</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="308">
+</span><span data-line="309">            <span class="n">output</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">batch</span><span class="p">)</span>
+</span><span data-line="310">            <span class="n">logits</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">_entity_entries</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">batch</span><span class="p">)</span>
+</span><span data-line="311">            <span class="n">logits</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">cpu</span><span class="p">(),</span> <span class="n">labels</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span>
+</span><span data-line="312">
+</span><span data-line="313">            <span class="n">weights</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+</span><span data-line="314">            <span class="k">if</span> <span class="n">neg_keep_prob</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">:</span>
+</span><span data-line="315">                <span class="n">is_neg</span> <span class="o">=</span> <span class="n">labels</span> <span class="o">&lt;</span> <span class="mf">0.5</span>
+</span><span data-line="316">                <span class="n">keep</span> <span class="o">=</span> <span class="o">~</span><span class="n">is_neg</span> <span class="o">|</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">neg_keep_prob</span><span class="p">)</span>
+</span><span data-line="317">                <span class="n">logits</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">labels</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+</span><span data-line="318">                <span class="n">weights</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">is_neg</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">neg_keep_prob</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+</span><span data-line="319">
+</span><span data-line="320">            <span class="n">all_logits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+</span><span data-line="321">            <span class="n">all_labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+</span><span data-line="322">            <span class="n">all_weights</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
+</span><span data-line="323">
+</span><span data-line="324">            <span class="n">done</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="325">            <span class="k">if</span> <span class="n">show_progress</span> <span class="ow">and</span> <span class="p">(</span><span class="n">done</span> <span class="o">%</span> <span class="mi">10</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">done</span> <span class="o">==</span> <span class="n">num_batches</span><span class="p">):</span>
+</span><span data-line="326">                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"collected </span><span class="si">%d</span><span class="s2">/</span><span class="si">%d</span><span class="s2"> batches"</span><span class="p">,</span> <span class="n">done</span><span class="p">,</span> <span class="n">num_batches</span><span class="p">)</span>
+</span><span data-line="327">
+</span><span data-line="328">    <span class="k">if</span> <span class="ow">not</span> <span class="n">all_logits</span><span class="p">:</span>
+</span><span data-line="329">        <span class="n">empty</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="330">        <span class="k">return</span> <span class="n">empty</span><span class="p">,</span> <span class="n">empty</span><span class="p">,</span> <span class="n">empty</span>
+</span><span data-line="331">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">all_logits</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">all_labels</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">all_weights</span><span class="p">)</span></div>
+
+</span><span data-line="332">
+</span><span data-line="333">
+</span><span data-line="334"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="335"><span class="c1"># Label sets</span>
+</span><span data-line="336"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="337">
+</span><span data-line="338">
+<div class="viewcode-block" id="assign_label_sets">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.assign_label_sets">[docs]</a>
+</span><span data-line="339"><span class="k">def</span><span class="w"> </span><span class="nf">assign_label_sets</span><span class="p">(</span>
+</span><span data-line="340">    <span class="n">data</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="341">    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"example"</span><span class="p">,</span>
+</span><span data-line="342">    <span class="n">all_labels</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="343">    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
+</span><span data-line="344">    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ner"</span><span class="p">,</span>
+</span><span data-line="345"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="346"><span class="w">    </span><span class="sd">"""Give every example a fixed ``{key}_labels`` list so collection and evaluation see the same labels.</span>
+</span><span data-line="347">
+</span><span data-line="348"><span class="sd">    ``mode='dataset'`` gives every example ``all_labels``. ``mode='example'``</span>
+</span><span data-line="349"><span class="sd">    gives an example its gold types plus as many random other types from</span>
+</span><span data-line="350"><span class="sd">    ``all_labels`` (at least one). Examples that already have ``{key}_labels``</span>
+</span><span data-line="351"><span class="sd">    keep them.</span>
+</span><span data-line="352"><span class="sd">    """</span>
+</span><span data-line="353">    <span class="n">labels_key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_labels"</span>
+</span><span data-line="354">    <span class="n">pool</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">all_labels</span><span class="p">)</span> <span class="k">if</span> <span class="n">all_labels</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">dataset_entity_types</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+</span><span data-line="355">    <span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span><span data-line="356">    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="357">    <span class="k">for</span> <span class="n">example</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+</span><span data-line="358">        <span class="k">if</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">labels_key</span><span class="p">):</span>
+</span><span data-line="359">            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">example</span><span class="p">)</span>
+</span><span data-line="360">            <span class="k">continue</span>
+</span><span data-line="361">        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"dataset"</span><span class="p">:</span>
+</span><span data-line="362">            <span class="n">labels</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">pool</span><span class="p">)</span>
+</span><span data-line="363">        <span class="k">elif</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"example"</span><span class="p">:</span>
+</span><span data-line="364">            <span class="n">gold</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">str</span><span class="p">(</span><span class="n">ent</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">ent</span> <span class="ow">in</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[])})</span>
+</span><span data-line="365">            <span class="n">gold_set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">gold</span><span class="p">)</span>
+</span><span data-line="366">            <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">label</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">pool</span> <span class="k">if</span> <span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">gold_set</span><span class="p">]</span>
+</span><span data-line="367">            <span class="n">negatives</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">others</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">others</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">gold</span><span class="p">))))</span>
+</span><span data-line="368">            <span class="n">labels</span> <span class="o">=</span> <span class="n">gold</span> <span class="o">+</span> <span class="n">negatives</span>
+</span><span data-line="369">            <span class="n">rng</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span>
+</span><span data-line="370">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="371">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mode must be 'dataset' or 'example', got </span><span class="si">{</span><span class="n">mode</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="372">        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="o">**</span><span class="n">example</span><span class="p">,</span> <span class="n">labels_key</span><span class="p">:</span> <span class="n">labels</span><span class="p">})</span>
+</span><span data-line="373">    <span class="k">return</span> <span class="n">out</span></div>
+
+</span><span data-line="374">
+</span><span data-line="375">
+</span><span data-line="376"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="377"><span class="c1"># Calibration head: cached frozen outputs, fitting and evaluation</span>
+</span><span data-line="378"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="379">
+</span><span data-line="380">
+<div class="viewcode-block" id="CachedOutput">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.CachedOutput">[docs]</a>
+</span><span data-line="381"><span class="nd">@dataclass</span>
+</span><span data-line="382"><span class="k">class</span><span class="w"> </span><span class="nc">CachedOutput</span><span class="p">:</span>
+</span><span data-line="383"><span class="w">    </span><span class="sd">"""Frozen-model outputs of one example, trimmed to its words and labels."""</span>
+</span><span data-line="384">
+</span><span data-line="385">    <span class="n">words</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span>  <span class="c1"># (W, Dw)</span>
+</span><span data-line="386">    <span class="n">prompts</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span>  <span class="c1"># (C, Dl)</span>
+</span><span data-line="387">    <span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span>  <span class="c1"># span: (W, K, C); token: (W, C, 3)</span>
+</span><span data-line="388">    <span class="n">targets</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span>  <span class="c1"># same shape as logits</span>
+</span><span data-line="389">    <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"span"</span>  <span class="c1"># "span" or "token"</span></div>
+
+</span><span data-line="390">
+</span><span data-line="391">
+<div class="viewcode-block" id="collect_head_examples">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.collect_head_examples">[docs]</a>
+</span><span data-line="392"><span class="nd">@torch</span><span class="o">.</span><span class="n">inference_mode</span><span class="p">()</span>
+</span><span data-line="393"><span class="k">def</span><span class="w"> </span><span class="nf">collect_head_examples</span><span class="p">(</span>
+</span><span data-line="394">    <span class="n">model</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="395">    <span class="n">data</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="396">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span><span class="p">,</span>
+</span><span data-line="397">    <span class="n">store_dtype</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span>
+</span><span data-line="398">    <span class="n">show_progress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="399"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">CachedOutput</span><span class="p">]:</span>
+</span><span data-line="400"><span class="w">    </span><span class="sd">"""Run the frozen model over labelled data and cache what the calibration head needs.</span>
+</span><span data-line="401">
+</span><span data-line="402"><span class="sd">    Examples should carry ``ner_labels`` (see :func:`assign_label_sets`).</span>
+</span><span data-line="403"><span class="sd">    Raw logits are cached even if a head is already attached.</span>
+</span><span data-line="404"><span class="sd">    """</span>
+</span><span data-line="405">    <span class="kn">from</span><span class="w"> </span><span class="nn">.modeling.calibrator</span><span class="w"> </span><span class="kn">import</span> <span class="n">calibrator_mode</span>  <span class="c1"># noqa: PLC0415</span>
+</span><span data-line="406">
+</span><span data-line="407">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">"is_runtime_model"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+</span><span data-line="408">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Calibration needs a torch-runtime model; load it without ONNX/OpenVINO."</span><span class="p">)</span>
+</span><span data-line="409">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="s2">"supports_calibrator"</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+</span><span data-line="410">        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not support a calibration head."</span><span class="p">)</span>
+</span><span data-line="411">    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">"span_mode"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"token_level"</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="s2">"represent_spans"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+</span><span data-line="412">        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"Fitting a head for token models with represent_spans=True is not supported."</span><span class="p">)</span>
+</span><span data-line="413">    <span class="n">mode</span> <span class="o">=</span> <span class="n">calibrator_mode</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">config</span><span class="p">)</span>
+</span><span data-line="414">
+</span><span data-line="415">    <span class="n">collator</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_create_data_collator</span><span class="p">()</span>
+</span><span data-line="416">    <span class="n">device</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">device</span>
+</span><span data-line="417">    <span class="n">cached</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">CachedOutput</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="418">    <span class="n">num_batches</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">/</span> <span class="n">batch_size</span><span class="p">)</span>
+</span><span data-line="419">    <span class="k">for</span> <span class="n">step</span><span class="p">,</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">),</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="420">        <span class="n">examples</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">])</span>
+</span><span data-line="421">        <span class="n">batch</span> <span class="o">=</span> <span class="n">collator</span><span class="p">(</span><span class="n">examples</span><span class="p">)</span>
+</span><span data-line="422">        <span class="n">batch</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span> <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_tensor</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">batch</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="423">        <span class="n">output</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="o">**</span><span class="n">batch</span><span class="p">)</span>
+</span><span data-line="424">        <span class="n">logits</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="s2">"uncalibrated_logits"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="425">        <span class="n">logits</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">logits</span> <span class="k">if</span> <span class="n">logits</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">logits</span>
+</span><span data-line="426">        <span class="n">labels</span> <span class="o">=</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span>
+</span><span data-line="427">        <span class="n">num_words</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+</span><span data-line="428">        <span class="n">num_classes</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">prompts_embedding_mask</span><span class="o">.</span><span class="n">bool</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+</span><span data-line="429">
+</span><span data-line="430">        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"span"</span><span class="p">:</span>
+</span><span data-line="431">            <span class="n">B</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">logits</span><span class="o">.</span><span class="n">shape</span>
+</span><span data-line="432">            <span class="n">labels</span> <span class="o">=</span> <span class="n">labels</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="433">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+</span><span data-line="434">            <span class="n">w</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">num_words</span><span class="p">[</span><span class="n">i</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">num_classes</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span><span data-line="435">            <span class="k">if</span> <span class="n">w</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">c</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="436">                <span class="k">continue</span>
+</span><span data-line="437">            <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"span"</span><span class="p">:</span>
+</span><span data-line="438">                <span class="n">lg</span><span class="p">,</span> <span class="n">tg</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:</span><span class="n">c</span><span class="p">],</span> <span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span>
+</span><span data-line="439">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="440">                <span class="n">lg</span><span class="p">,</span> <span class="n">tg</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">],</span> <span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span>
+</span><span data-line="441">            <span class="n">cached</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="442">                <span class="n">CachedOutput</span><span class="p">(</span>
+</span><span data-line="443">                    <span class="n">words</span><span class="o">=</span><span class="n">output</span><span class="o">.</span><span class="n">words_embedding</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">store_dtype</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">(),</span>
+</span><span data-line="444">                    <span class="n">prompts</span><span class="o">=</span><span class="n">output</span><span class="o">.</span><span class="n">prompts_embedding</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">store_dtype</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">(),</span>
+</span><span data-line="445">                    <span class="n">logits</span><span class="o">=</span><span class="n">lg</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">(),</span>
+</span><span data-line="446">                    <span class="n">targets</span><span class="o">=</span><span class="n">tg</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">(),</span>
+</span><span data-line="447">                    <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">,</span>
+</span><span data-line="448">                <span class="p">)</span>
+</span><span data-line="449">            <span class="p">)</span>
+</span><span data-line="450">        <span class="k">if</span> <span class="n">show_progress</span> <span class="ow">and</span> <span class="p">(</span><span class="n">step</span> <span class="o">%</span> <span class="mi">10</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">step</span> <span class="o">==</span> <span class="n">num_batches</span><span class="p">):</span>
+</span><span data-line="451">            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"cached </span><span class="si">%d</span><span class="s2">/</span><span class="si">%d</span><span class="s2"> batches"</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">num_batches</span><span class="p">)</span>
+</span><span data-line="452">    <span class="k">return</span> <span class="n">cached</span></div>
+
+</span><span data-line="453">
+</span><span data-line="454">
+</span><span data-line="455"><span class="k">def</span><span class="w"> </span><span class="nf">_collate_cached</span><span class="p">(</span><span class="n">examples</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CachedOutput</span><span class="p">],</span> <span class="n">device</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
+</span><span data-line="456">    <span class="n">B</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">examples</span><span class="p">)</span>
+</span><span data-line="457">    <span class="n">W</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">ex</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">)</span>
+</span><span data-line="458">    <span class="n">C</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">ex</span><span class="o">.</span><span class="n">prompts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">ex</span> <span class="ow">in</span> <span class="n">examples</span><span class="p">)</span>
+</span><span data-line="459">    <span class="n">first</span> <span class="o">=</span> <span class="n">examples</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="460">    <span class="n">words</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</span><span data-line="461">    <span class="n">prompts</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">prompts</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">first</span><span class="o">.</span><span class="n">prompts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+</span><span data-line="462">    <span class="n">span_layout</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">mode</span> <span class="o">==</span> <span class="s2">"span"</span>
+</span><span data-line="463">    <span class="k">if</span> <span class="n">span_layout</span><span class="p">:</span>  <span class="c1"># (W, K, C)</span>
+</span><span data-line="464">        <span class="n">K</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="465">        <span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">C</span><span class="p">),</span> <span class="o">-</span><span class="mf">1e4</span><span class="p">)</span>
+</span><span data-line="466">        <span class="n">targets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">C</span><span class="p">)</span>
+</span><span data-line="467">    <span class="k">else</span><span class="p">:</span>  <span class="c1"># (W, C, 3)</span>
+</span><span data-line="468">        <span class="n">logits</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="o">-</span><span class="mf">1e4</span><span class="p">)</span>
+</span><span data-line="469">        <span class="n">targets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="470">    <span class="n">word_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+</span><span data-line="471">    <span class="n">class_mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+</span><span data-line="472">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ex</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">examples</span><span class="p">):</span>
+</span><span data-line="473">        <span class="n">w</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">words</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ex</span><span class="o">.</span><span class="n">prompts</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="474">        <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">],</span> <span class="n">prompts</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">words</span><span class="p">,</span> <span class="n">ex</span><span class="o">.</span><span class="n">prompts</span>
+</span><span data-line="475">        <span class="k">if</span> <span class="n">span_layout</span><span class="p">:</span>
+</span><span data-line="476">            <span class="n">logits</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:</span><span class="n">c</span><span class="p">],</span> <span class="n">targets</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">logits</span><span class="p">,</span> <span class="n">ex</span><span class="o">.</span><span class="n">targets</span>
+</span><span data-line="477">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="478">            <span class="n">logits</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">],</span> <span class="n">targets</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">ex</span><span class="o">.</span><span class="n">logits</span><span class="p">,</span> <span class="n">ex</span><span class="o">.</span><span class="n">targets</span>
+</span><span data-line="479">        <span class="n">word_mask</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">w</span><span class="p">],</span> <span class="n">class_mask</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span>
+</span><span data-line="480">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="481">        <span class="s2">"logits"</span><span class="p">:</span> <span class="n">logits</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="482">        <span class="s2">"targets"</span><span class="p">:</span> <span class="n">targets</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="483">        <span class="s2">"words"</span><span class="p">:</span> <span class="n">words</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="484">        <span class="s2">"prompts"</span><span class="p">:</span> <span class="n">prompts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="485">        <span class="s2">"word_mask"</span><span class="p">:</span> <span class="n">word_mask</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="486">        <span class="s2">"class_mask"</span><span class="p">:</span> <span class="n">class_mask</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">),</span>
+</span><span data-line="487">    <span class="p">}</span>
+</span><span data-line="488">
+</span><span data-line="489">
+</span><span data-line="490"><span class="k">def</span><span class="w"> </span><span class="nf">_iterate_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">predict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span data-line="491"><span class="w">    </span><span class="sd">"""Yield (calibrator output dict, candidate targets) per batch of cached examples."""</span>
+</span><span data-line="492">    <span class="n">order</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">examples</span><span class="p">)))</span> <span class="k">if</span> <span class="n">order</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">order</span>
+</span><span data-line="493">    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">order</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">):</span>
+</span><span data-line="494">        <span class="n">batch</span> <span class="o">=</span> <span class="n">_collate_cached</span><span class="p">([</span><span class="n">examples</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">batch_size</span><span class="p">]],</span> <span class="n">device</span><span class="p">)</span>
+</span><span data-line="495">        <span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="n">batch</span><span class="p">[</span><span class="s2">"logits"</span><span class="p">],</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"words"</span><span class="p">],</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"prompts"</span><span class="p">],</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"word_mask"</span><span class="p">],</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"class_mask"</span><span class="p">])</span>
+</span><span data-line="496">        <span class="n">out</span> <span class="o">=</span> <span class="n">calibrator</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span> <span class="k">if</span> <span class="n">predict</span> <span class="k">else</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
+</span><span data-line="497">        <span class="k">yield</span> <span class="n">out</span><span class="p">,</span> <span class="n">batch</span><span class="p">[</span><span class="s2">"targets"</span><span class="p">][</span><span class="n">out</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]]</span>
+</span><span data-line="498">
+</span><span data-line="499">
+</span><span data-line="500"><span class="k">def</span><span class="w"> </span><span class="nf">_decision_channel</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="501"><span class="w">    </span><span class="sd">"""The channel that decides a token-level pair (inside); identity for span pairs."""</span>
+</span><span data-line="502">    <span class="k">return</span> <span class="n">values</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">values</span>
+</span><span data-line="503">
+</span><span data-line="504">
+<div class="viewcode-block" id="candidate_cells">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.candidate_cells">[docs]</a>
+</span><span data-line="505"><span class="k">def</span><span class="w"> </span><span class="nf">candidate_cells</span><span class="p">(</span><span class="n">z</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">num_bins</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="506"><span class="w">    </span><span class="sd">"""(raw confidence bin over [0.5, 1]) * 2 + (raw decision at 0.5 is correct) per candidate."""</span>
+</span><span data-line="507">    <span class="n">p</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">_decision_channel</span><span class="p">(</span><span class="n">z</span><span class="p">))</span>
+</span><span data-line="508">    <span class="n">t</span> <span class="o">=</span> <span class="n">_decision_channel</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+</span><span data-line="509">    <span class="n">confidence</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span>
+</span><span data-line="510">    <span class="n">bins</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">(((</span><span class="n">confidence</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">num_bins</span><span class="p">)</span><span class="o">.</span><span class="n">long</span><span class="p">(),</span> <span class="nb">max</span><span class="o">=</span><span class="n">num_bins</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="511">    <span class="k">return</span> <span class="n">bins</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">((</span><span class="n">p</span> <span class="o">&gt;=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">t</span> <span class="o">&gt;=</span> <span class="mf">0.5</span><span class="p">))</span><span class="o">.</span><span class="n">long</span><span class="p">()</span></div>
+
+</span><span data-line="512">
+</span><span data-line="513">
+<div class="viewcode-block" id="candidate_entries">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.candidate_entries">[docs]</a>
+</span><span data-line="514"><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+</span><span data-line="515"><span class="k">def</span><span class="w"> </span><span class="nf">candidate_entries</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]:</span>
+</span><span data-line="516"><span class="w">    </span><span class="sd">"""Raw candidate logits and targets (token channels kept as columns), on CPU."""</span>
+</span><span data-line="517">    <span class="n">zs</span><span class="p">,</span> <span class="n">ys</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span data-line="518">    <span class="k">for</span> <span class="n">out</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">_iterate_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">predict</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+</span><span data-line="519">        <span class="n">zs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="520">        <span class="n">ys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">targets</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="521">    <span class="k">if</span> <span class="ow">not</span> <span class="n">zs</span><span class="p">:</span>
+</span><span data-line="522">        <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="523">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">zs</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">ys</span><span class="p">)</span></div>
+
+</span><span data-line="524">
+</span><span data-line="525">
+<div class="viewcode-block" id="balance_table">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.balance_table">[docs]</a>
+</span><span data-line="526"><span class="k">def</span><span class="w"> </span><span class="nf">balance_table</span><span class="p">(</span><span class="n">z</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">num_bins</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">max_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="527"><span class="w">    </span><span class="sd">"""Per-cell weights giving every non-empty (confidence bin, correct / wrong) cell equal loss mass.</span>
+</span><span data-line="528">
+</span><span data-line="529"><span class="sd">    Weights are clipped to ``max_weight`` and renormalised so the total mass is unchanged.</span>
+</span><span data-line="530"><span class="sd">    """</span>
+</span><span data-line="531">    <span class="n">cells</span> <span class="o">=</span> <span class="n">candidate_cells</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">num_bins</span><span class="p">)</span>
+</span><span data-line="532">    <span class="n">mass</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="n">num_bins</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+</span><span data-line="533">    <span class="n">target</span> <span class="o">=</span> <span class="n">mass</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="n">mass</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="534">    <span class="n">weights</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mass</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">target</span> <span class="o">/</span> <span class="n">mass</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">mass</span><span class="p">))</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">max</span><span class="o">=</span><span class="n">max_weight</span><span class="p">)</span>
+</span><span data-line="535">    <span class="k">return</span> <span class="n">weights</span> <span class="o">*</span> <span class="n">mass</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="p">(</span><span class="n">weights</span> <span class="o">*</span> <span class="n">mass</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span></div>
+
+</span><span data-line="536">
+</span><span data-line="537">
+<div class="viewcode-block" id="head_loss">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.head_loss">[docs]</a>
+</span><span data-line="538"><span class="k">def</span><span class="w"> </span><span class="nf">head_loss</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">base_beta</span><span class="p">,</span> <span class="n">base_bias</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">prior_weight</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">bias_prior_weight</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span data-line="539"><span class="w">    </span><span class="sd">"""Weighted mean over candidates of NLL(sigmoid(beta * z + b)) + priors. Returns (loss, nll)."""</span>
+</span><span data-line="540">    <span class="kn">from</span><span class="w"> </span><span class="nn">.modeling.calibrator</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERCalibrator</span>  <span class="c1"># noqa: PLC0415</span>
+</span><span data-line="541">
+</span><span data-line="542">    <span class="n">calibrated</span> <span class="o">=</span> <span class="n">GLiNERCalibrator</span><span class="o">.</span><span class="n">calibrated_candidate_logits</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</span><span data-line="543">    <span class="n">nll</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">binary_cross_entropy_with_logits</span><span class="p">(</span><span class="n">calibrated</span><span class="p">,</span> <span class="n">targets</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"none"</span><span class="p">)</span>
+</span><span data-line="544">    <span class="k">if</span> <span class="n">nll</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+</span><span data-line="545">        <span class="n">nll</span> <span class="o">=</span> <span class="n">nll</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="546">    <span class="n">beta</span><span class="p">,</span> <span class="n">bias</span> <span class="o">=</span> <span class="n">out</span><span class="p">[</span><span class="s2">"beta"</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">"bias"</span><span class="p">]</span>
+</span><span data-line="547">    <span class="n">prior</span> <span class="o">=</span> <span class="n">prior_weight</span> <span class="o">*</span> <span class="p">(</span><span class="n">beta</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">)</span><span class="o">.</span><span class="n">log</span><span class="p">()</span> <span class="o">-</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">base_beta</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>
+</span><span data-line="548">    <span class="n">prior</span> <span class="o">=</span> <span class="n">prior</span> <span class="o">+</span> <span class="n">bias_prior_weight</span> <span class="o">*</span> <span class="p">(</span><span class="n">bias</span> <span class="o">-</span> <span class="n">base_bias</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+</span><span data-line="549">    <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="550">        <span class="n">weights</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">nll</span><span class="p">)</span>
+</span><span data-line="551">    <span class="n">total</span> <span class="o">=</span> <span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+</span><span data-line="552">    <span class="k">return</span> <span class="p">((</span><span class="n">nll</span> <span class="o">+</span> <span class="n">prior</span><span class="p">)</span> <span class="o">*</span> <span class="n">weights</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">total</span><span class="p">,</span> <span class="p">(</span><span class="n">nll</span> <span class="o">*</span> <span class="n">weights</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">total</span></div>
+
+</span><span data-line="553">
+</span><span data-line="554">
+<div class="viewcode-block" id="fit_calibrator">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.fit_calibrator">[docs]</a>
+</span><span data-line="555"><span class="k">def</span><span class="w"> </span><span class="nf">fit_calibrator</span><span class="p">(</span>
+</span><span data-line="556">    <span class="n">calibrator</span><span class="p">,</span>
+</span><span data-line="557">    <span class="n">train_examples</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CachedOutput</span><span class="p">],</span>
+</span><span data-line="558">    <span class="n">eval_examples</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">CachedOutput</span><span class="p">],</span>
+</span><span data-line="559">    <span class="n">device</span><span class="p">,</span>
+</span><span data-line="560">    <span class="n">base_beta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="561">    <span class="n">base_bias</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="562">    <span class="n">prior_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
+</span><span data-line="563">    <span class="n">bias_prior_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
+</span><span data-line="564">    <span class="n">cell_weights</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="565">    <span class="n">num_bins</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+</span><span data-line="566">    <span class="n">num_epochs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+</span><span data-line="567">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span>
+</span><span data-line="568">    <span class="n">lr</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
+</span><span data-line="569">    <span class="n">weight_decay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
+</span><span data-line="570">    <span class="n">patience</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">,</span>
+</span><span data-line="571">    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
+</span><span data-line="572">    <span class="n">min_base_beta</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+</span><span data-line="573">    <span class="n">log_fn</span><span class="o">=</span><span class="nb">print</span><span class="p">,</span>
+</span><span data-line="574"><span class="p">):</span>
+</span><span data-line="575"><span class="w">    </span><span class="sd">"""Train the head on cached frozen outputs, keeping the weights with the best held-out NLL.</span>
+</span><span data-line="576">
+</span><span data-line="577"><span class="sd">    The head starts from global scaling (``base_beta``, ``base_bias``) and is</span>
+</span><span data-line="578"><span class="sd">    pulled back towards it by the priors. ``cell_weights`` (from</span>
+</span><span data-line="579"><span class="sd">    :func:`balance_table`) reweights training candidates by raw confidence</span>
+</span><span data-line="580"><span class="sd">    bin and correctness.</span>
+</span><span data-line="581"><span class="sd">    """</span>
+</span><span data-line="582">    <span class="k">if</span> <span class="n">base_beta</span> <span class="o">&lt;</span> <span class="n">min_base_beta</span><span class="p">:</span>
+</span><span data-line="583">        <span class="n">log_fn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"beta_0=</span><span class="si">{</span><span class="n">base_beta</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2"> is below </span><span class="si">{</span><span class="n">min_base_beta</span><span class="si">}</span><span class="s2">; using </span><span class="si">{</span><span class="n">min_base_beta</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="584">        <span class="n">base_beta</span> <span class="o">=</span> <span class="n">min_base_beta</span>
+</span><span data-line="585">    <span class="k">if</span> <span class="ow">not</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">use_bias</span><span class="p">:</span>
+</span><span data-line="586">        <span class="n">base_bias</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="587">    <span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span><span data-line="588">    <span class="n">calibrator</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="589">    <span class="n">calibrator</span><span class="o">.</span><span class="n">reset_to_global_scaling</span><span class="p">(</span><span class="n">base_beta</span><span class="p">,</span> <span class="n">base_bias</span><span class="p">)</span>
+</span><span data-line="590">    <span class="n">optimizer</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">optim</span><span class="o">.</span><span class="n">AdamW</span><span class="p">(</span><span class="n">calibrator</span><span class="o">.</span><span class="n">parameters</span><span class="p">(),</span> <span class="n">lr</span><span class="o">=</span><span class="n">lr</span><span class="p">,</span> <span class="n">weight_decay</span><span class="o">=</span><span class="n">weight_decay</span><span class="p">)</span>
+</span><span data-line="591">    <span class="n">table</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cell_weights</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">cell_weights</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="592">
+</span><span data-line="593">    <span class="k">def</span><span class="w"> </span><span class="nf">held_out_nll</span><span class="p">():</span>
+</span><span data-line="594">        <span class="n">calibrator</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</span><span data-line="595">        <span class="n">total</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span>
+</span><span data-line="596">        <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+</span><span data-line="597">            <span class="k">for</span> <span class="n">out</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">_iterate_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">eval_examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="mi">32</span><span class="p">):</span>
+</span><span data-line="598">                <span class="k">if</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="599">                    <span class="k">continue</span>
+</span><span data-line="600">                <span class="n">_</span><span class="p">,</span> <span class="n">nll</span> <span class="o">=</span> <span class="n">head_loss</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">base_beta</span><span class="p">,</span> <span class="n">base_bias</span><span class="p">)</span>
+</span><span data-line="601">                <span class="n">total</span> <span class="o">+=</span> <span class="n">nll</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">*</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="602">                <span class="n">count</span> <span class="o">+=</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="603">        <span class="k">return</span> <span class="n">total</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="604">
+</span><span data-line="605">    <span class="n">best</span> <span class="o">=</span> <span class="n">held_out_nll</span><span class="p">()</span>
+</span><span data-line="606">    <span class="n">best_state</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">state_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="607">    <span class="n">log_fn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"epoch 0: held-out NLL </span><span class="si">{</span><span class="n">best</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2"> (global scaling, beta_0=</span><span class="si">{</span><span class="n">base_beta</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, b_0=</span><span class="si">{</span><span class="n">base_bias</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span data-line="608">    <span class="n">bad_epochs</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="609">    <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_epochs</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="610">        <span class="n">calibrator</span><span class="o">.</span><span class="n">train</span><span class="p">()</span>
+</span><span data-line="611">        <span class="n">order</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">train_examples</span><span class="p">)))</span>
+</span><span data-line="612">        <span class="n">rng</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+</span><span data-line="613">        <span class="n">running</span><span class="p">,</span> <span class="n">seen</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span>
+</span><span data-line="614">        <span class="k">for</span> <span class="n">out</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">_iterate_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">train_examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">order</span><span class="p">):</span>
+</span><span data-line="615">            <span class="k">if</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="616">                <span class="k">continue</span>
+</span><span data-line="617">            <span class="n">weights</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">table</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">table</span><span class="p">[</span><span class="n">candidate_cells</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">],</span> <span class="n">targets</span><span class="p">,</span> <span class="n">num_bins</span><span class="p">)]</span>
+</span><span data-line="618">            <span class="n">loss</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">head_loss</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">base_beta</span><span class="p">,</span> <span class="n">base_bias</span><span class="p">,</span> <span class="n">prior_weight</span><span class="p">,</span> <span class="n">bias_prior_weight</span><span class="p">,</span> <span class="n">weights</span><span class="p">)</span>
+</span><span data-line="619">            <span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+</span><span data-line="620">            <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+</span><span data-line="621">            <span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</span><span data-line="622">            <span class="n">running</span> <span class="o">+=</span> <span class="n">loss</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">*</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="623">            <span class="n">seen</span> <span class="o">+=</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="624">        <span class="n">nll</span> <span class="o">=</span> <span class="n">held_out_nll</span><span class="p">()</span>
+</span><span data-line="625">        <span class="n">log_fn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"epoch </span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">: train loss </span><span class="si">{</span><span class="n">running</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">max</span><span class="p">(</span><span class="n">seen</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">, held-out NLL </span><span class="si">{</span><span class="n">nll</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="626">        <span class="k">if</span> <span class="n">nll</span> <span class="o">&lt;</span> <span class="n">best</span> <span class="o">-</span> <span class="mf">1e-5</span><span class="p">:</span>
+</span><span data-line="627">            <span class="n">best</span><span class="p">,</span> <span class="n">bad_epochs</span> <span class="o">=</span> <span class="n">nll</span><span class="p">,</span> <span class="mi">0</span>
+</span><span data-line="628">            <span class="n">best_state</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">calibrator</span><span class="o">.</span><span class="n">state_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="629">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="630">            <span class="n">bad_epochs</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="631">            <span class="k">if</span> <span class="n">bad_epochs</span> <span class="o">&gt;=</span> <span class="n">patience</span><span class="p">:</span>
+</span><span data-line="632">                <span class="k">break</span>
+</span><span data-line="633">    <span class="n">calibrator</span><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">best_state</span><span class="p">)</span>
+</span><span data-line="634">    <span class="n">calibrator</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</span><span data-line="635">    <span class="k">return</span> <span class="n">calibrator</span></div>
+
+</span><span data-line="636">
+</span><span data-line="637">
+<div class="viewcode-block" id="evaluate_head_candidates">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.evaluate_head_candidates">[docs]</a>
+</span><span data-line="638"><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+</span><span data-line="639"><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_head_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">base_beta</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">base_bias</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">15</span><span class="p">):</span>
+</span><span data-line="640"><span class="w">    </span><span class="sd">"""Entry-level metrics on candidates for the raw model, global scaling and the head."""</span>
+</span><span data-line="641">    <span class="n">calibrator</span><span class="o">.</span><span class="n">eval</span><span class="p">()</span>
+</span><span data-line="642">    <span class="n">raw</span><span class="p">,</span> <span class="n">head</span><span class="p">,</span> <span class="n">ys</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span data-line="643">    <span class="k">for</span> <span class="n">out</span><span class="p">,</span> <span class="n">targets</span> <span class="ow">in</span> <span class="n">_iterate_candidates</span><span class="p">(</span><span class="n">calibrator</span><span class="p">,</span> <span class="n">examples</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="mi">32</span><span class="p">):</span>
+</span><span data-line="644">        <span class="k">if</span> <span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="645">            <span class="k">continue</span>
+</span><span data-line="646">        <span class="n">raw</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="647">        <span class="n">head</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">calibrator</span><span class="o">.</span><span class="n">calibrated_candidate_logits</span><span class="p">(</span><span class="n">out</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="648">        <span class="n">ys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">targets</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="649">    <span class="k">if</span> <span class="ow">not</span> <span class="n">raw</span><span class="p">:</span>
+</span><span data-line="650">        <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="651">    <span class="n">raw</span><span class="p">,</span> <span class="n">head</span><span class="p">,</span> <span class="n">ys</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">raw</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">head</span><span class="p">),</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">ys</span><span class="p">)</span>
+</span><span data-line="652">    <span class="n">results</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="653">        <span class="s2">"num_candidate_entries"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">ys</span><span class="o">.</span><span class="n">numel</span><span class="p">()),</span>
+</span><span data-line="654">        <span class="s2">"uncalibrated"</span><span class="p">:</span> <span class="n">calibration_metrics</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="n">n_bins</span><span class="p">),</span>
+</span><span data-line="655">        <span class="s2">"calibrated"</span><span class="p">:</span> <span class="n">calibration_metrics</span><span class="p">(</span><span class="n">head</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="n">n_bins</span><span class="p">),</span>
+</span><span data-line="656">    <span class="p">}</span>
+</span><span data-line="657">    <span class="k">if</span> <span class="n">base_beta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="658">        <span class="n">results</span><span class="p">[</span><span class="s2">"global_scaling"</span><span class="p">]</span> <span class="o">=</span> <span class="n">calibration_metrics</span><span class="p">(</span>
+</span><span data-line="659">            <span class="n">raw</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">base_beta</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="n">base_bias</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="n">n_bins</span>
+</span><span data-line="660">        <span class="p">)</span>
+</span><span data-line="661">    <span class="k">return</span> <span class="n">results</span></div>
+
+</span><span data-line="662">
+</span><span data-line="663">
+</span><span data-line="664"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="665"><span class="c1"># Decoded-span reliability</span>
+</span><span data-line="666"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="667">
+</span><span data-line="668">
+</span><span data-line="669"><span class="k">def</span><span class="w"> </span><span class="nf">_gold_char_spans</span><span class="p">(</span><span class="n">tokens</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">ner</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
+</span><span data-line="670">    <span class="n">starts</span><span class="p">,</span> <span class="n">pos</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+</span><span data-line="671">    <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">:</span>
+</span><span data-line="672">        <span class="n">starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pos</span><span class="p">)</span>
+</span><span data-line="673">        <span class="n">pos</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">token</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+</span><span data-line="674">    <span class="k">return</span> <span class="p">{(</span><span class="n">starts</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">starts</span><span class="p">[</span><span class="n">e</span><span class="p">]</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokens</span><span class="p">[</span><span class="n">e</span><span class="p">]),</span> <span class="nb">str</span><span class="p">(</span><span class="n">label</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span><span class="p">,</span> <span class="n">e</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">ner</span><span class="p">}</span>
+</span><span data-line="675">
+</span><span data-line="676">
+<div class="viewcode-block" id="span_reliability">
+<a class="viewcode-back" href="../../api/gliner.calibration.html#gliner.calibration.span_reliability">[docs]</a>
+</span><span data-line="677"><span class="k">def</span><span class="w"> </span><span class="nf">span_reliability</span><span class="p">(</span>
+</span><span data-line="678">    <span class="n">model</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="679">    <span class="n">data</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="680">    <span class="n">min_score</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+</span><span data-line="681">    <span class="n">n_bins</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+</span><span data-line="682">    <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+</span><span data-line="683">    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span><span class="p">,</span>
+</span><span data-line="684">    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ner"</span><span class="p">,</span>
+</span><span data-line="685"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="686"><span class="w">    </span><span class="sd">"""Reliability of decoded spans: of spans with score in a bin, how many are correct.</span>
+</span><span data-line="687">
+</span><span data-line="688"><span class="sd">    Runs normal inference (flat NER) on ``" ".join(tokenized_text)`` with each</span>
+</span><span data-line="689"><span class="sd">    example's ``{key}_labels`` and a low threshold ``min_score``. A span is correct</span>
+</span><span data-line="690"><span class="sd">    when its character offsets and label exactly match a gold entity. ECE is</span>
+</span><span data-line="691"><span class="sd">    ``sum_b n_b / N * |mean score_b - accuracy_b|`` over spans scoring ``&gt;= min_score``.</span>
+</span><span data-line="692"><span class="sd">    """</span>
+</span><span data-line="693">    <span class="n">texts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ex</span><span class="p">[</span><span class="s2">"tokenized_text"</span><span class="p">])</span> <span class="k">for</span> <span class="n">ex</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+</span><span data-line="694">    <span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">ex</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">_labels"</span><span class="p">])</span> <span class="k">for</span> <span class="n">ex</span> <span class="ow">in</span> <span class="n">data</span><span class="p">]</span>
+</span><span data-line="695">    <span class="n">preds</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">inference</span><span class="p">(</span><span class="n">texts</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="n">min_score</span><span class="p">,</span> <span class="n">flat_ner</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">)</span>
+</span><span data-line="696">
+</span><span data-line="697">    <span class="n">scores</span><span class="p">,</span> <span class="n">correct</span><span class="p">,</span> <span class="n">num_gold</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="mi">0</span>
+</span><span data-line="698">    <span class="k">for</span> <span class="n">example</span><span class="p">,</span> <span class="n">entities</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">preds</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+</span><span data-line="699">        <span class="n">gold</span> <span class="o">=</span> <span class="n">_gold_char_spans</span><span class="p">(</span><span class="n">example</span><span class="p">[</span><span class="s2">"tokenized_text"</span><span class="p">],</span> <span class="n">example</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span data-line="700">        <span class="n">num_gold</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gold</span><span class="p">)</span>
+</span><span data-line="701">        <span class="k">for</span> <span class="n">ent</span> <span class="ow">in</span> <span class="n">entities</span><span class="p">:</span>
+</span><span data-line="702">            <span class="n">scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ent</span><span class="p">[</span><span class="s2">"score"</span><span class="p">])</span>
+</span><span data-line="703">            <span class="n">correct</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ent</span><span class="p">[</span><span class="s2">"start"</span><span class="p">],</span> <span class="n">ent</span><span class="p">[</span><span class="s2">"end"</span><span class="p">],</span> <span class="n">ent</span><span class="p">[</span><span class="s2">"label"</span><span class="p">])</span> <span class="ow">in</span> <span class="n">gold</span><span class="p">)</span>
+</span><span data-line="704">
+</span><span data-line="705">    <span class="n">s</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="706">    <span class="n">c</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">correct</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+</span><span data-line="707">    <span class="n">bins_out</span><span class="p">,</span> <span class="n">ece</span> <span class="o">=</span> <span class="p">[],</span> <span class="mf">0.0</span>
+</span><span data-line="708">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+</span><span data-line="709">        <span class="n">bins</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">((</span><span class="n">s</span> <span class="o">*</span> <span class="n">n_bins</span><span class="p">)</span><span class="o">.</span><span class="n">long</span><span class="p">(),</span> <span class="nb">max</span><span class="o">=</span><span class="n">n_bins</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="710">        <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bins</span><span class="p">):</span>
+</span><span data-line="711">            <span class="n">in_bin</span> <span class="o">=</span> <span class="n">bins</span> <span class="o">==</span> <span class="n">b</span>
+</span><span data-line="712">            <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">in_bin</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</span><span data-line="713">            <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="714">                <span class="n">bins_out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"bin"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span> <span class="o">/</span> <span class="n">n_bins</span><span class="p">,</span> <span class="p">(</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">n_bins</span><span class="p">],</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+</span><span data-line="715">                <span class="k">continue</span>
+</span><span data-line="716">            <span class="n">conf</span><span class="p">,</span> <span class="n">acc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="n">in_bin</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">in_bin</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</span><span data-line="717">            <span class="n">ece</span> <span class="o">+=</span> <span class="n">n</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">conf</span> <span class="o">-</span> <span class="n">acc</span><span class="p">)</span>
+</span><span data-line="718">            <span class="n">bins_out</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"bin"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span> <span class="o">/</span> <span class="n">n_bins</span><span class="p">,</span> <span class="p">(</span><span class="n">b</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">n_bins</span><span class="p">],</span> <span class="s2">"count"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">"mean_score"</span><span class="p">:</span> <span class="n">conf</span><span class="p">,</span> <span class="s2">"accuracy"</span><span class="p">:</span> <span class="n">acc</span><span class="p">})</span>
+</span><span data-line="719">    <span class="n">above</span> <span class="o">=</span> <span class="n">s</span> <span class="o">&gt;=</span> <span class="n">threshold</span>
+</span><span data-line="720">    <span class="n">tp</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="n">above</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span data-line="721">    <span class="n">precision</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">above</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="722">    <span class="n">recall</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">num_gold</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="723">    <span class="n">f1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">precision</span> <span class="o">*</span> <span class="n">recall</span> <span class="o">/</span> <span class="p">(</span><span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span><span class="p">)</span> <span class="k">if</span> <span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span data-line="724">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="725">        <span class="s2">"ece"</span><span class="p">:</span> <span class="n">ece</span><span class="p">,</span>
+</span><span data-line="726">        <span class="s2">"num_spans"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">),</span>
+</span><span data-line="727">        <span class="s2">"bins"</span><span class="p">:</span> <span class="n">bins_out</span><span class="p">,</span>
+</span><span data-line="728">        <span class="sa">f</span><span class="s2">"precision@</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">precision</span><span class="p">,</span>
+</span><span data-line="729">        <span class="sa">f</span><span class="s2">"recall@</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">recall</span><span class="p">,</span>
+</span><span data-line="730">        <span class="sa">f</span><span class="s2">"f1@</span><span class="si">{</span><span class="n">threshold</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">f1</span><span class="p">,</span>
+</span><span data-line="731">    <span class="p">}</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, GLiNER community</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials"></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=dc91f075"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script></body>
+</html>

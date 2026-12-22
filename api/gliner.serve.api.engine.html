@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.serve.api.engine module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.serve.api.engine module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,46 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef"><code class="docutils literal notranslate"><span class="pre">RowRef</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.task"><code class="docutils literal notranslate"><span class="pre">RowRef.task</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.row"><code class="docutils literal notranslate"><span class="pre">RowRef.row</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.offset"><code class="docutils literal notranslate"><span class="pre">RowRef.offset</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.words"><code class="docutils literal notranslate"><span class="pre">RowRef.words</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.slot"><code class="docutils literal notranslate"><span class="pre">RowRef.slot</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.RowRef.__init__"><code class="docutils literal notranslate"><span class="pre">RowRef.__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan"><code class="docutils literal notranslate"><span class="pre">Plan</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.parsed"><code class="docutils literal notranslate"><span class="pre">Plan.parsed</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.refs"><code class="docutils literal notranslate"><span class="pre">Plan.refs</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.started"><code class="docutils literal notranslate"><span class="pre">Plan.started</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.outputs"><code class="docutils literal notranslate"><span class="pre">Plan.outputs</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.error"><code class="docutils literal notranslate"><span class="pre">Plan.error</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.Plan.__init__"><code class="docutils literal notranslate"><span class="pre">Plan.__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine"><code class="docutils literal notranslate"><span class="pre">ProcessEngine</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.__init__"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process_many"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process_many()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process_batch"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process_batch()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process_async"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process_many_async"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process_many_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.process_batch_async"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.process_batch_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.parse_batch"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.parse_batch()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.batch_response"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.batch_response()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.threshold_for"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.threshold_for()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.entity_threshold_for"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.entity_threshold_for()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.plan"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.plan()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.windows"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.windows()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.assemble"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.assemble()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.span_result"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.span_result()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.api.engine.ProcessEngine.relation_result"><code class="docutils literal notranslate"><span class="pre">ProcessEngine.relation_result()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -164,10 +205,238 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-serve-api-engine-module">
-<h1>gliner.serve.api.engine module<a class="headerlink" href="#gliner-serve-api-engine-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.serve.api.engine">
+<span id="gliner-serve-api-engine-module"></span><h1>gliner.serve.api.engine module<a class="headerlink" href="#module-gliner.serve.api.engine" title="Link to this heading">#</a></h1>
+<p>Plan model rows for process requests, run them, and assemble results.</p>
+<p>Every task becomes one model row: the rendered input with the task’s labels,
+thresholds and decoding flags. GLiNER attends over the labels together with
+the text, so tasks with different label sets cannot share a row without
+changing each other’s predictions; they share the <em>batch</em> instead. All rows
+of a request – and of every request batched with it – go through the same
+dynamic batcher, so a request with five tasks costs five rows of one forward
+pass, not five forward passes.</p>
+<p>Identical rows (same text, labels, thresholds, flags and adapter) are run
+once, within a request and across the items of a batch.</p>
+<p>An input longer than the model window runs over overlapping windows; spans
+and relations are mapped back to the full input and merged.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.serve.api.engine.</span></span><span class="sig-name descname"><span class="pre">RowRef</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#RowRef"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.RowRef" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>One model row a task runs on.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.task">
+<span class="sig-name descname"><span class="pre">task</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="gliner.serve.api.request.html#gliner.serve.api.request.TaskSpec" title="gliner.serve.api.request.TaskSpec"><span class="pre">TaskSpec</span></a></span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.task" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.row">
+<span class="sig-name descname"><span class="pre">row</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.row" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.offset">
+<span class="sig-name descname"><span class="pre">offset</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.offset" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.words">
+<span class="sig-name descname"><span class="pre">words</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.words" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.slot">
+<span class="sig-name descname"><span class="pre">slot</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">-1</span></span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.slot" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.RowRef.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#gliner.serve.api.engine.RowRef.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.serve.api.engine.</span></span><span class="sig-name descname"><span class="pre">Plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parsed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'ParsedRequest'</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'list[RowRef]'</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">started</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'float'</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outputs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'list[RowOutput]</span> <span class="pre">|</span> <span class="pre">None'</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="s"><span class="pre">'APIError</span> <span class="pre">|</span> <span class="pre">None'</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#Plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.Plan" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.parsed">
+<span class="sig-name descname"><span class="pre">parsed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="gliner.serve.api.request.html#gliner.serve.api.request.ParsedRequest" title="gliner.serve.api.request.ParsedRequest"><span class="pre">ParsedRequest</span></a></span><a class="headerlink" href="#gliner.serve.api.engine.Plan.parsed" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.refs">
+<span class="sig-name descname"><span class="pre">refs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#gliner.serve.api.engine.RowRef" title="gliner.serve.api.engine.RowRef"><span class="pre">RowRef</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.serve.api.engine.Plan.refs" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.started">
+<span class="sig-name descname"><span class="pre">started</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#gliner.serve.api.engine.Plan.started" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.outputs">
+<span class="sig-name descname"><span class="pre">outputs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.serve.api.engine.Plan.outputs" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.error">
+<span class="sig-name descname"><span class="pre">error</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="gliner.serve.api.errors.html#gliner.serve.api.errors.APIError" title="gliner.serve.api.errors.APIError"><span class="pre">APIError</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.serve.api.engine.Plan.error" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.Plan.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parsed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">started</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outputs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#gliner.serve.api.engine.Plan.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.serve.api.engine.</span></span><span class="sig-name descname"><span class="pre">ProcessEngine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capabilities</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolve_adapter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_overlap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Validate, plan, run and assemble process requests for GLiNER.</p>
+<p>The engine does not run the model. <code class="docutils literal notranslate"><span class="pre">process*</span></code> take a row runner:</p>
+<ul class="simple">
+<li><p>sync: <code class="docutils literal notranslate"><span class="pre">run_rows(rows)</span> <span class="pre">-&gt;</span> <span class="pre">outputs</span></code>, one output per row;</p></li>
+<li><p>async: <code class="docutils literal notranslate"><span class="pre">run_row(row)</span> <span class="pre">-&gt;</span> <span class="pre">awaitable</span> <span class="pre">output</span></code>, called once per row so a
+dynamic batcher can merge rows from many requests.</p></li>
+</ul>
+<p>A row is <code class="docutils literal notranslate"><span class="pre">{&quot;text&quot;,</span> <span class="pre">&quot;labels&quot;,</span> <span class="pre">&quot;relations&quot;,</span> <span class="pre">&quot;threshold&quot;,</span>
+<span class="pre">&quot;relation_threshold&quot;,</span> <span class="pre">&quot;flat_ner&quot;,</span> <span class="pre">&quot;multi_label&quot;,</span> <span class="pre">&quot;adapter_id&quot;}</span></code> and its
+output is <code class="docutils literal notranslate"><span class="pre">{&quot;entities&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;relations&quot;:</span> <span class="pre">[...]?}</span></code> with character
+offsets into the row text, as <code class="docutils literal notranslate"><span class="pre">GLiNERServer</span></code> produces.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capabilities</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">split_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolve_adapter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window_overlap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.25</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process">
+<span class="sig-name descname"><span class="pre">process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_rows</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process" title="Link to this definition">#</a></dt>
+<dd><p>One request; raises <code class="docutils literal notranslate"><span class="pre">APIError</span></code> when it is rejected or fails.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process_many">
+<span class="sig-name descname"><span class="pre">process_many</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bodies</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_rows</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">check_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process_many"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process_many" title="Link to this definition">#</a></dt>
+<dd><p>Independent requests run together; each succeeds or fails alone.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process_batch">
+<span class="sig-name descname"><span class="pre">process_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_rows</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process_batch" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">/v1/process/batch</span></code>: many items, per-item errors, order kept.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_row</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process_async" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process_many_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_many_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bodies</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_row</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">check_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process_many_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process_many_async" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.process_batch_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_batch_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_row</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.process_batch_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.process_batch_async" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.parse_batch">
+<span class="sig-name descname"><span class="pre">parse_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.parse_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.parse_batch" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.batch_response">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_response</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outcomes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.batch_response"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.batch_response" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.threshold_for">
+<span class="sig-name descname"><span class="pre">threshold_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.threshold_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.threshold_for" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.entity_threshold_for">
+<span class="sig-name descname"><span class="pre">entity_threshold_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.entity_threshold_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.entity_threshold_for" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.plan">
+<span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parsed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.plan" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.windows">
+<span class="sig-name descname"><span class="pre">windows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">budget</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.windows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.windows" title="Link to this definition">#</a></dt>
+<dd><p>Overlapping <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end,</span> <span class="pre">words)</span></code> character windows of at most <code class="docutils literal notranslate"><span class="pre">budget</span></code> words.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.assemble">
+<span class="sig-name descname"><span class="pre">assemble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plan</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.assemble"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.assemble" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.span_result">
+<span class="sig-name descname"><span class="pre">span_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rendered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pairs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.span_result"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.span_result" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.api.engine.ProcessEngine.relation_result">
+<span class="sig-name descname"><span class="pre">relation_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rendered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pairs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/api/engine.html#ProcessEngine.relation_result"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.api.engine.ProcessEngine.relation_result" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -197,7 +466,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

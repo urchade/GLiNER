@@ -3,8 +3,8 @@ gliner.decoding.trie package
 
 .. automodule:: gliner.decoding.trie
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

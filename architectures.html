@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Architectures"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Architectures"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -237,19 +239,19 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="architectures">
-<h1>Architectures<a class="headerlink" href="#architectures" title="Link to this heading">¶</a></h1>
+<h1>Architectures<a class="headerlink" href="#architectures" title="Link to this heading">#</a></h1>
 <p>GLiNER (Generalist and Lightweight Model for Named Entity Recognition) is a Named Entity Recognition (NER) model capable of identifying any entity type using a bidirectional transformer encoder (BERT-like). It provides a practical alternative to traditional NER models, which are limited to predefined entities, and Large Language Models (LLMs) that, despite their flexibility, are costly and large for resource-constrained scenarios.</p>
 <p><img alt="alt text" src="_images/image-1.png" /></p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p>GLiNER addresses the critical limitation of traditional (BERT-like encoder-only) NER models, which entails that such models can only process a pre-defined set of discrete entities and lack zero-shot generalization capabilities outside the entity types of their training sets. Furthermore, such models become an even less attractive choice given the widespread proliferation of decoder-only LLMs. This is a byproduct of LLMs’ strong zero-shot performance mainly due to in-context learning and potential for further performance gains in few-shot regime.</p>
 <p>Despite the above-mentioned limitations of encoder-only models, they can still offer significant cost and computation saving given their small-sizes, ability to produce more enriched contextualized token, word, and sequence representations thanks to bi-directional attention. Thereby, GLiNER equips them with zero-shot capabilities and makes them a competitive alternative to decoder-only LLMs more importantly in resource-constrained production settings.</p>
 <p>In this section we would like to break-down the GLiNER architecture into its atomic pieces. Furthermore, there has been significant follow-up work on the original GLiNER architecture allowing the approach to extrapolate beyond NER to Extractive Question-answering, Open Information Extraction, Extractive Summarisation, Relation Extraction, and Open NER proposed in the GLiNER paper. Lastly, another facet of GLiNER that was most recently was to optimise its computational performance by de-coupling the entity-type and input sequence encoding processing into two different model. Hence, allowing for the possibility of pre-computing entity-type representations just once saving unnecessary computation. This speeds-up performance when the <code class="docutils literal notranslate"><span class="pre">num_tokens(entity_types)</span> <span class="pre">&gt;</span> <span class="pre">num_tokens(input_sequence)</span></code> condition is present.</p>
 <section id="gliner-architecture-variants">
-<h3>GLiNER Architecture Variants<a class="headerlink" href="#gliner-architecture-variants" title="Link to this heading">¶</a></h3>
+<h3>GLiNER Architecture Variants<a class="headerlink" href="#gliner-architecture-variants" title="Link to this heading">#</a></h3>
 <p>The GLiNER framework now supports multiple architecture variants, each optimized for different use cases:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -329,10 +331,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="vanilla-gliner-uniencoderspan">
-<h2>Vanilla GLiNER (UniEncoderSpan)<a class="headerlink" href="#vanilla-gliner-uniencoderspan" title="Link to this heading">¶</a></h2>
+<h2>Vanilla GLiNER (UniEncoderSpan)<a class="headerlink" href="#vanilla-gliner-uniencoderspan" title="Link to this heading">#</a></h2>
 <p><img alt="alt text" src="_images/image-2.png" /></p>
 <section id="training-approach">
-<h3>Training Approach<a class="headerlink" href="#training-approach" title="Link to this heading">¶</a></h3>
+<h3>Training Approach<a class="headerlink" href="#training-approach" title="Link to this heading">#</a></h3>
 <p>GLiNER primarily employs BERT-like bi-direction encoder-only pre-trained language models. Furthermore, both the entity labels and input sequence are concatenated and then passed through the encoder model. The standard <code class="docutils literal notranslate"><span class="pre">[SEP]</span></code> special token is used to indicate the boundary between entity labels and input sequence. Whereby, to represent boundary for each entity-type a special token <code class="docutils literal notranslate"><span class="pre">[ENT]</span></code> is placed before each entity type moreover, the embedding of this token is initialised randomly at the beginning of training.</p>
 <p><img alt="alt text" src="_images/image-3.png" /></p>
 <p>After the forward-pass of the encoder model the <code class="docutils literal notranslate"><span class="pre">[ENT]</span></code> token representations represent each of their preceding entity label and are passed through a two-layer feedforward network for further refinement. The resulting entity representation for an entity type <code class="docutils literal notranslate"><span class="pre">t</span></code> can be expressed as:</p>
@@ -365,7 +367,7 @@ the complete behavior and production preflight guidance.</p>
 <p>To train the model on the sigmoid activations for each span and entity label interaction score Binary Cross Entropy loss is employed to classify between positive and negative instance of span and entity label interaction scores.</p>
 </section>
 <section id="span-decoding">
-<h3>Span Decoding<a class="headerlink" href="#span-decoding" title="Link to this heading">¶</a></h3>
+<h3>Span Decoding<a class="headerlink" href="#span-decoding" title="Link to this heading">#</a></h3>
 <p>To infer spans whether a give interaction score represents a particular entity type firstly, non-entity spans are removed by thresholding on interaction scores:</p>
 <p><img alt="alt text" src="_images/image-11.png" /></p>
 <p>Furthermore, two decoding strategies are proposed:</p>
@@ -376,10 +378,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-multi-task-uniencodertoken">
-<h2>GLiNER Multi-task (UniEncoderToken)<a class="headerlink" href="#gliner-multi-task-uniencodertoken" title="Link to this heading">¶</a></h2>
+<h2>GLiNER Multi-task (UniEncoderToken)<a class="headerlink" href="#gliner-multi-task-uniencodertoken" title="Link to this heading">#</a></h2>
 <p>As discussed in the overview, the GLiNER Multi-task work extends the original GLiNER architecture to new tasks including Extractive Question-answering, Open Information Extraction, Extractive Summarisation, Relation Extraction, and Open NER. Furthermore, it also explore synthetic label generation using Llama 3 8B LLM for the aforementioned tasks. Lastly, it also evaluates model’s self-learning capability where the pre-trained GLiNER Multi-task model initially generates weak labels for the task and then those labels are used to fine-tune the model resulting in significant gains in model generalisation on the downstream dataset.</p>
 <section id="architecture-training-approach">
-<h3>Architecture &amp; Training Approach<a class="headerlink" href="#architecture-training-approach" title="Link to this heading">¶</a></h3>
+<h3>Architecture &amp; Training Approach<a class="headerlink" href="#architecture-training-approach" title="Link to this heading">#</a></h3>
 <p>The GLiNER multi-task model uses tokens instead of spans for input sequence processing. This allows models to perform well on long-form prediction generation tasks such as summarisation and long entity extraction etc. Since a given extractive summarisation can potentially be multiple sentences long thereby, spans could be limiting factor here.</p>
 <p>During the forward pass of the model the the input sequence and labels are concatenated employing the identical mechanism to the original work. After the encoding the input sequence and labels, the input sequence’s token embeddings are passed through a bi-directional LSTM, which speeds up and stabilises the training against negative tokenisation and positional encoding artefacts. Finally, both label and input sequence’s token representations are refined further by passing via feedforward network which projects the token representations to higher dimensional space (2x times larger than original hidden dimension). The forward pass more formally look as follows:</p>
 <p>Let <code class="docutils literal notranslate"><span class="pre">T</span></code> be the token representations of input sequence and <code class="docutils literal notranslate"><span class="pre">L</span></code> be the token representations of labels. Where <code class="docutils literal notranslate"><span class="pre">M</span></code> is the input sequence length and <code class="docutils literal notranslate"><span class="pre">C</span></code> is the number of unique labels. <code class="docutils literal notranslate"><span class="pre">T'</span></code>, <code class="docutils literal notranslate"><span class="pre">T''</span></code> represent refined input sequence and label representations in high-dimensional latent space.</p>
@@ -392,12 +394,12 @@ the complete behavior and production preflight guidance.</p>
 <p><img alt="alt text" src="_images/image-15.png" /></p>
 </section>
 <section id="decoding-spans">
-<h3>Decoding Spans<a class="headerlink" href="#decoding-spans" title="Link to this heading">¶</a></h3>
+<h3>Decoding Spans<a class="headerlink" href="#decoding-spans" title="Link to this heading">#</a></h3>
 <p>To determine whether a given token is positively interacting with a label scores, Flat NER decoding approach is used with a difference that scores are averaged for entire span:</p>
 <p><img alt="alt text" src="_images/image-16.png" /></p>
 </section>
 <section id="self-training">
-<h3>Self-training<a class="headerlink" href="#self-training" title="Link to this heading">¶</a></h3>
+<h3>Self-training<a class="headerlink" href="#self-training" title="Link to this heading">#</a></h3>
 <p>The pre-trained model is used to generated initial weak labels for domain NER benchmark and then model is fine-tuned on the weak labels by employing label smoothing which prevents the model to become over-confident on ground truth labels. This is beneficial when annotated labels are not GOLD standard.</p>
 <p>Essentially label smoothing acts as regularisation as it steals probability mass from correct label and distributes that to other classes hence, avoiding overfitting. For binary classification tasks the loss function with label smoothing looks like:</p>
 <p><img alt="alt text" src="_images/image-17.png" /></p>
@@ -405,7 +407,7 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-bi-encoder-biencoderspan-biencodertoken">
-<h2>GLiNER Bi-encoder (BiEncoderSpan &amp; BiEncoderToken)<a class="headerlink" href="#gliner-bi-encoder-biencoderspan-biencodertoken" title="Link to this heading">¶</a></h2>
+<h2>GLiNER Bi-encoder (BiEncoderSpan &amp; BiEncoderToken)<a class="headerlink" href="#gliner-bi-encoder-biencoderspan-biencodertoken" title="Link to this heading">#</a></h2>
 <p><img alt="alt text" src="_images/image-18.png" /></p>
 <p>Although the original GLiNER architecture provides an powerful alternative to extract entities in zero-shot regimes. However, the model still have performance bottlenecks and limitations:</p>
 <ul class="simple">
@@ -414,7 +416,7 @@ the complete behavior and production preflight guidance.</p>
 <li><p>Joint entity label and input sequence representation create significant overhead specially when the number of entity tokens are greater than input sequence tokens. As most of entity labels won’t be present in the given smaller input sequence hence, forward pass (bi-directional attention, FFN etc.) on those un-matched entity types wastes the compute.</p></li>
 </ul>
 <section id="id1">
-<h3>Architecture &amp; Training Approach<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<h3>Architecture &amp; Training Approach<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
 <p>To address the above-mentioned shortcomings of the original architecture, the authors of GLiNER multi-task also propose this extension of GLiNER, albeit as a completely separate work from the multi-task paper. Two architectures are proposed, namely:</p>
 <p><strong>Bi-encoder</strong>: The key idea behind their approach is to de-couple the encoding process of entity labels and input sequence. This allows for pre-computation of entity types just once resulting in more efficient acquisition of entity type representation. The authors employ pre-trained sentence transformers as entity type encoder and the original BERT-like model for encoding input sequence (identical to the original work).</p>
 <p><strong>Poly-encoder</strong>: This encoder uses the representations produced by entity label and input sequence encoders and fuses them together to capture the interactions between them to capture additional signal similar to the original BiLM.</p>
@@ -422,7 +424,7 @@ the complete behavior and production preflight guidance.</p>
 <p>The subsequent steps after encoding, in order to obtain coarser label and span embeddings remain unchanged when compared to the original work.</p>
 </section>
 <section id="span-vs-token-level-bi-encoders">
-<h3>Span vs Token-Level Bi-encoders<a class="headerlink" href="#span-vs-token-level-bi-encoders" title="Link to this heading">¶</a></h3>
+<h3>Span vs Token-Level Bi-encoders<a class="headerlink" href="#span-vs-token-level-bi-encoders" title="Link to this heading">#</a></h3>
 <p>The bi-encoder architecture comes in two variants:</p>
 <ul class="simple">
 <li><p><strong>BiEncoderSpan</strong>: Uses span-level predictions (like vanilla GLiNER), best for standard NER tasks with discrete entity mentions</p></li>
@@ -436,7 +438,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="advantages-of-de-coupled-encoders">
-<h3>Advantages of de-coupled Encoders:<a class="headerlink" href="#advantages-of-de-coupled-encoders" title="Link to this heading">¶</a></h3>
+<h3>Advantages of de-coupled Encoders:<a class="headerlink" href="#advantages-of-de-coupled-encoders" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Recognise large number of entities significantly beyond original maximum 30 entities without significant performance degradation</p></li>
 <li><p>Faster inference and robustness on out of distribution data, hence, solidifying zero-shot performance.</p></li>
@@ -444,7 +446,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id2">
-<h3>Training Approach<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<h3>Training Approach<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
 <p>The de-coupled GLiNER model uses pre-trained DeBERTa (input sequence encoder) and BGE (entity type encoder) models as encoders which are trained in two stages.</p>
 <ol class="arabic simple">
 <li><p>GLiNER bi-encoder is jointly pre-trained on one million NER samples in a supervised fashion. This stage focuses mainly on aligning entity label representations with span representations.</p></li>
@@ -453,7 +455,7 @@ the complete behavior and production preflight guidance.</p>
 <p><img alt="alt text" src="_images/image-20.png" /></p>
 </section>
 <section id="training-considerations">
-<h3>Training Considerations<a class="headerlink" href="#training-considerations" title="Link to this heading">¶</a></h3>
+<h3>Training Considerations<a class="headerlink" href="#training-considerations" title="Link to this heading">#</a></h3>
 <p>The batch size can greatly influence the model generalisability. As, larger batch size leads to more stable training and less noisy gradients. However, as it pertains to span to entity label interactions, the larger the batch size, the more negative interactions would be produced, leading to model which has higher entropy in its decision boundary. Here, we mitigate this effect by using a weighted loss more formally known as focal loss.</p>
 <p>The key intuition behind focal loss is to mitigate class imbalance which is highly likely for larger batches. Focal loss can more formally be defined as:</p>
 <p><img alt="alt text" src="_images/image-21.png" /></p>
@@ -465,10 +467,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-with-generative-decoder-uniencoderspandecoder">
-<h2>GLiNER with Generative Decoder (UniEncoderSpanDecoder)<a class="headerlink" href="#gliner-with-generative-decoder-uniencoderspandecoder" title="Link to this heading">¶</a></h2>
+<h2>GLiNER with Generative Decoder (UniEncoderSpanDecoder)<a class="headerlink" href="#gliner-with-generative-decoder-uniencoderspandecoder" title="Link to this heading">#</a></h2>
 <p>The UniEncoderSpanDecoder architecture extends the span-based GLiNER with a generative decoder component, enabling the model to generate entity type labels rather than just classify them. This architecture is particularly useful for open-domain NER where entity types are not known in advance or need to be discovered dynamically.</p>
 <section id="architecture-overview">
-<h3>Architecture Overview<a class="headerlink" href="#architecture-overview" title="Link to this heading">¶</a></h3>
+<h3>Architecture Overview<a class="headerlink" href="#architecture-overview" title="Link to this heading">#</a></h3>
 <p>The architecture combines:</p>
 <ol class="arabic simple">
 <li><p><strong>Span Encoder</strong>: Standard GLiNER span-based encoder for detecting entity boundaries</p></li>
@@ -477,7 +479,7 @@ the complete behavior and production preflight guidance.</p>
 <p><img alt="alt text" src="_images/image-22.png" /></p>
 </section>
 <section id="key-features">
-<h3>Key Features<a class="headerlink" href="#key-features" title="Link to this heading">¶</a></h3>
+<h3>Key Features<a class="headerlink" href="#key-features" title="Link to this heading">#</a></h3>
 <p><strong>Dual-Mode Operation</strong>:</p>
 <ul class="simple">
 <li><p><strong>Prompt Mode</strong>: The decoder generates labels that completely replace the predefined entity types</p></li>
@@ -501,7 +503,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="use-cases">
-<h3>Use Cases<a class="headerlink" href="#use-cases" title="Link to this heading">¶</a></h3>
+<h3>Use Cases<a class="headerlink" href="#use-cases" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>Open-vocabulary NER</strong>: Discover entity types not seen during training</p></li>
 <li><p><strong>Fine-grained typing</strong>: Generate more specific entity types than predefined categories</p></li>
@@ -510,7 +512,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="example-usage">
-<h3>Example Usage<a class="headerlink" href="#example-usage" title="Link to this heading">¶</a></h3>
+<h3>Example Usage<a class="headerlink" href="#example-usage" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load a model with generative decoder</span>
@@ -536,10 +538,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-token-level-with-generative-decoder-uniencodertokendecoder">
-<h2>GLiNER Token-Level with Generative Decoder (UniEncoderTokenDecoder)<a class="headerlink" href="#gliner-token-level-with-generative-decoder-uniencodertokendecoder" title="Link to this heading">¶</a></h2>
+<h2>GLiNER Token-Level with Generative Decoder (UniEncoderTokenDecoder)<a class="headerlink" href="#gliner-token-level-with-generative-decoder-uniencodertokendecoder" title="Link to this heading">#</a></h2>
 <p>The UniEncoderTokenDecoder architecture combines token-level BIO tagging with a generative decoder, offering the best of both worlds: the ability to handle long entity spans (from token-level prediction) and open-vocabulary entity typing (from the generative decoder).</p>
 <section id="id3">
-<h3>Architecture Overview<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<h3>Architecture Overview<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <p>The architecture extends UniEncoderToken with decoder capabilities:</p>
 <ol class="arabic simple">
 <li><p><strong>Token Encoder</strong>: Standard GLiNER token-based encoder with BIO tagging for entity boundary detection</p></li>
@@ -548,7 +550,7 @@ the complete behavior and production preflight guidance.</p>
 </ol>
 </section>
 <section id="key-differences-from-uniencoderspandecoder">
-<h3>Key Differences from UniEncoderSpanDecoder<a class="headerlink" href="#key-differences-from-uniencoderspandecoder" title="Link to this heading">¶</a></h3>
+<h3>Key Differences from UniEncoderSpanDecoder<a class="headerlink" href="#key-differences-from-uniencoderspandecoder" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -579,7 +581,7 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="architecture-details">
-<h3>Architecture Details<a class="headerlink" href="#architecture-details" title="Link to this heading">¶</a></h3>
+<h3>Architecture Details<a class="headerlink" href="#architecture-details" title="Link to this heading">#</a></h3>
 <p><strong>Token-Level Detection</strong>:</p>
 <ul class="simple">
 <li><p>Uses the Scorer module to compute token-label compatibility scores</p></li>
@@ -604,7 +606,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="configuration">
-<h3>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">¶</a></h3>
+<h3>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">config</span> <span class="o">=</span> <span class="n">GLiNERConfig</span><span class="p">(</span>
@@ -621,7 +623,7 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="id4">
-<h3>Use Cases<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
+<h3>Use Cases<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>Long entity extraction with open vocabulary</strong>: Extract multi-sentence entities while generating appropriate labels</p></li>
 <li><p><strong>Extractive summarization with typing</strong>: Identify summary-worthy spans and label their semantic type</p></li>
@@ -630,7 +632,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id5">
-<h3>Example Usage<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<h3>Example Usage<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load a token-level decoder model</span>
@@ -658,10 +660,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-for-relation-extraction-uniencoderspanrelex">
-<h2>GLiNER for Relation Extraction (UniEncoderSpanRelex)<a class="headerlink" href="#gliner-for-relation-extraction-uniencoderspanrelex" title="Link to this heading">¶</a></h2>
+<h2>GLiNER for Relation Extraction (UniEncoderSpanRelex)<a class="headerlink" href="#gliner-for-relation-extraction-uniencoderspanrelex" title="Link to this heading">#</a></h2>
 <p>The UniEncoderSpanRelex architecture extends GLiNER to perform joint entity and relation extraction, enabling the model to identify both entities and the relationships between them in a single forward pass.</p>
 <section id="id6">
-<h3>Architecture Overview<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<h3>Architecture Overview<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <p>The architecture consists of three main components:</p>
 <ol class="arabic simple">
 <li><p><strong>Entity Span Encoder</strong>: Standard GLiNER span encoder for entity detection</p></li>
@@ -671,7 +673,7 @@ the complete behavior and production preflight guidance.</p>
 <p><img alt="alt text" src="images/image-23.png" /></p>
 </section>
 <section id="multi-task-training">
-<h3>Multi-task Training<a class="headerlink" href="#multi-task-training" title="Link to this heading">¶</a></h3>
+<h3>Multi-task Training<a class="headerlink" href="#multi-task-training" title="Link to this heading">#</a></h3>
 <p>The model is trained with three loss components:</p>
 <ul class="simple">
 <li><p><strong>Span Loss</strong> (<code class="docutils literal notranslate"><span class="pre">span_loss_coef</span></code>): Binary cross-entropy for entity span classification</p></li>
@@ -680,7 +682,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id7">
-<h3>Architecture Details<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<h3>Architecture Details<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
 <p><strong>Special Tokens</strong>:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">[ENT]</span></code>: Entity type marker (as in vanilla GLiNER)</p></li>
@@ -701,7 +703,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id8">
-<h3>Use Cases<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<h3>Use Cases<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>Knowledge Graph Construction</strong>: Extract entities and relations to build structured knowledge</p></li>
 <li><p><strong>Information Extraction</strong>: Capture complex relationships in text (e.g., “works_for”, “located_in”)</p></li>
@@ -710,7 +712,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id9">
-<h3>Example Usage<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
+<h3>Example Usage<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load a relation extraction model</span>
@@ -746,7 +748,7 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="output-format">
-<h3>Output Format<a class="headerlink" href="#output-format" title="Link to this heading">¶</a></h3>
+<h3>Output Format<a class="headerlink" href="#output-format" title="Link to this heading">#</a></h3>
 <p><strong>Entities</strong>: Standard GLiNER entity format</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
 </span><span data-line="2">    <span class="s1">'start'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
@@ -781,10 +783,10 @@ the complete behavior and production preflight guidance.</p>
 </section>
 </section>
 <section id="gliner-token-level-for-relation-extraction-uniencodertokenrelex">
-<h2>GLiNER Token-Level for Relation Extraction (UniEncoderTokenRelex)<a class="headerlink" href="#gliner-token-level-for-relation-extraction-uniencodertokenrelex" title="Link to this heading">¶</a></h2>
+<h2>GLiNER Token-Level for Relation Extraction (UniEncoderTokenRelex)<a class="headerlink" href="#gliner-token-level-for-relation-extraction-uniencodertokenrelex" title="Link to this heading">#</a></h2>
 <p>The UniEncoderTokenRelex architecture combines token-level entity detection with relation extraction capabilities, enabling joint extraction of long-form entities and their relationships.</p>
 <section id="id10">
-<h3>Architecture Overview<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
+<h3>Architecture Overview<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
 <p>The architecture extends UniEncoderToken with relation extraction components:</p>
 <ol class="arabic simple">
 <li><p><strong>Token Encoder</strong>: Standard GLiNER token-based encoder with BIO tagging</p></li>
@@ -794,7 +796,7 @@ the complete behavior and production preflight guidance.</p>
 </ol>
 </section>
 <section id="key-differences-from-uniencoderspanrelex">
-<h3>Key Differences from UniEncoderSpanRelex<a class="headerlink" href="#key-differences-from-uniencoderspanrelex" title="Link to this heading">¶</a></h3>
+<h3>Key Differences from UniEncoderSpanRelex<a class="headerlink" href="#key-differences-from-uniencoderspanrelex" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -825,7 +827,7 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="id11">
-<h3>Architecture Details<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
+<h3>Architecture Details<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
 <p><strong>Entity Detection</strong>:</p>
 <ul class="simple">
 <li><p>Uses the Scorer module for token-level classification (start, inside, end)</p></li>
@@ -850,7 +852,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id12">
-<h3>Configuration<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h3>
+<h3>Configuration<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERConfig</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">config</span> <span class="o">=</span> <span class="n">GLiNERConfig</span><span class="p">(</span>
@@ -866,7 +868,7 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="id13">
-<h3>Use Cases<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h3>
+<h3>Use Cases<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong>Scientific IE</strong>: Extract long entity mentions (chemical compounds, gene names) and their relationships</p></li>
 <li><p><strong>Legal Document Analysis</strong>: Identify parties, clauses, and their legal relationships</p></li>
@@ -875,7 +877,7 @@ the complete behavior and production preflight guidance.</p>
 </ul>
 </section>
 <section id="id14">
-<h3>Example Usage<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h3>
+<h3>Example Usage<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load a token-level relation extraction model</span>
@@ -910,12 +912,12 @@ the complete behavior and production preflight guidance.</p>
 </div>
 </section>
 <section id="id15">
-<h3>Output Format<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h3>
+<h3>Output Format<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
 <p>Same as UniEncoderSpanRelex - entities and relations are returned in identical formats, ensuring API consistency across architectures.</p>
 </section>
 </section>
 <section id="gliner-streamingspan">
-<h2>GLiNER StreamingSpan<a class="headerlink" href="#gliner-streamingspan" title="Link to this heading">¶</a></h2>
+<h2>GLiNER StreamingSpan<a class="headerlink" href="#gliner-streamingspan" title="Link to this heading">#</a></h2>
 <p>StreamingSpan (<code class="docutils literal notranslate"><span class="pre">model_type=&quot;gliner_streaming_span&quot;</span></code>) is the incremental
 span-classification architecture. It replaces the usual bidirectional text
 encoder with a causal decoder backbone, allowing later calls to append text to
@@ -928,7 +930,7 @@ decoder as its text backbone and still scores spans against the entity types
 provided by the caller.</p>
 <p><img alt="GLiNER StreamingSpan architecture" src="_images/gliner-streaming-architecture.svg" /></p>
 <section id="cold-pass-prompt-and-first-chunk">
-<h3>Cold pass: prompt and first chunk<a class="headerlink" href="#cold-pass-prompt-and-first-chunk" title="Link to this heading">¶</a></h3>
+<h3>Cold pass: prompt and first chunk<a class="headerlink" href="#cold-pass-prompt-and-first-chunk" title="Link to this heading">#</a></h3>
 <p>The processor serializes the requested entity types before the text:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">person&lt;&lt;LABEL&gt;&gt;email address&lt;&lt;LABEL&gt;&gt;&lt;&lt;SEP&gt;&gt;Alice can be reached at ...
 </span></pre></div>
@@ -952,7 +954,7 @@ bidirectional RNN give label names bidirectional context without making the
 text backbone non-causal.</p>
 </section>
 <section id="warm-pass-append-and-reuse">
-<h3>Warm pass: append and reuse<a class="headerlink" href="#warm-pass-append-and-reuse" title="Link to this heading">¶</a></h3>
+<h3>Warm pass: append and reuse<a class="headerlink" href="#warm-pass-append-and-reuse" title="Link to this heading">#</a></h3>
 <p>On later calls, only the new chunk is sent through the decoder. Its tokens
 attend to the cached history, use continuing position IDs, and extend the KV
 cache. The stored label representations are reused, while the new subtoken
@@ -962,7 +964,7 @@ It does not make inference constant-cost: decoder attention, KV memory, word
 state storage, and the span-score history still grow with the session.</p>
 </section>
 <section id="rolling-span-representations-and-scores">
-<h3>Rolling span representations and scores<a class="headerlink" href="#rolling-span-representations-and-scores" title="Link to this heading">¶</a></h3>
+<h3>Rolling span representations and scores<a class="headerlink" href="#rolling-span-representations-and-scores" title="Link to this heading">#</a></h3>
 <p>Candidate spans use absolute word indices and are limited by <code class="docutils literal notranslate"><span class="pre">max_width</span></code>. The
 default <code class="docutils literal notranslate"><span class="pre">markerV2</span></code> representation combines three projected vectors:</p>
 <ul class="simple">
@@ -987,7 +989,7 @@ goes further and rebuilds the complete decoder, prompt, word, and span state
 from the accumulated text.</p>
 </section>
 <section id="training">
-<h3>Training<a class="headerlink" href="#training" title="Link to this heading">¶</a></h3>
+<h3>Training<a class="headerlink" href="#training" title="Link to this heading">#</a></h3>
 <p>Training uses the normal span-based GLiNER data format; examples do not need to
 be pre-split into streaming chunks. The label prompt and complete training text
 are passed through the causal backbone, all valid spans up to <code class="docutils literal notranslate"><span class="pre">max_width</span></code> are
@@ -997,7 +999,7 @@ Session caches are an inference optimization rather than a separate training
 objective.</p>
 </section>
 <section id="decoding-and-output-semantics">
-<h3>Decoding and output semantics<a class="headerlink" href="#decoding-and-output-semantics" title="Link to this heading">¶</a></h3>
+<h3>Decoding and output semantics<a class="headerlink" href="#decoding-and-output-semantics" title="Link to this heading">#</a></h3>
 <p>After merging new and revised scores into the session history, the normal flat
 or nested span decoder applies the threshold. A streaming call returns the
 complete current entity snapshot with document-relative character offsets. It
@@ -1010,7 +1012,7 @@ deployment trade-offs. A PII-oriented checkpoint is available at
 </section>
 </section>
 <section id="choosing-the-right-architecture">
-<h2>Choosing the Right Architecture<a class="headerlink" href="#choosing-the-right-architecture" title="Link to this heading">¶</a></h2>
+<h2>Choosing the Right Architecture<a class="headerlink" href="#choosing-the-right-architecture" title="Link to this heading">#</a></h2>
 <p>Here’s a quick guide to selecting the appropriate GLiNER architecture:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -1065,7 +1067,7 @@ deployment trade-offs. A PII-oriented checkpoint is available at
 </table>
 </div>
 <section id="decision-flowchart">
-<h3>Decision Flowchart<a class="headerlink" href="#decision-flowchart" title="Link to this heading">¶</a></h3>
+<h3>Decision Flowchart<a class="headerlink" href="#decision-flowchart" title="Link to this heading">#</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">Start
 </span><span data-line="2">  │
 </span><span data-line="3">  ├─ Incremental or live input → StreamingSpan
@@ -1093,7 +1095,7 @@ deployment trade-offs. A PII-oriented checkpoint is available at
 </section>
 </section>
 <section id="references">
-<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>The Intro section is based on the <a class="reference external" href="https://www.linkedin.com/in/shahrukhx01/">Shahrukh Khan</a> article <a class="reference external" href="https://medium.com/&#64;shahrukhx01/illustrated-gliner-e6971e4c8c52">Illustrated GLINER</a> and placed into documentation with consent of the author.</p></li>
 <li><p><a class="reference external" href="https://arxiv.org/abs/2311.08526">Urchade Zaratiana, Nadi Tomeh, Pierre Holat, and Thierry Charnois. 2023. Gliner: Generalist model for named entity recognition using bidirectional transformer</a></p></li>
@@ -1144,7 +1146,7 @@ deployment trade-offs. A PII-oriented checkpoint is available at
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

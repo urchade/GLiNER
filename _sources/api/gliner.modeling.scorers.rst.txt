@@ -3,5 +3,5 @@ gliner.modeling.scorers module
 
 .. automodule:: gliner.modeling.scorers
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:

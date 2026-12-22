@@ -3,5 +3,5 @@ gliner.utils module
 
 .. automodule:: gliner.utils
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:

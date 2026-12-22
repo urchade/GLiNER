@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Creating Custom GLiNER Architectures"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Creating Custom GLiNER Architectures"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -178,13 +180,13 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="creating-custom-gliner-architectures">
-<h1>Creating Custom GLiNER Architectures<a class="headerlink" href="#creating-custom-gliner-architectures" title="Link to this heading">¶</a></h1>
+<h1>Creating Custom GLiNER Architectures<a class="headerlink" href="#creating-custom-gliner-architectures" title="Link to this heading">#</a></h1>
 <p>This guide shows you how to extend GLiNER with custom architectures by implementing your own model, processor, decoder, and high-level wrapper classes.</p>
 <section id="overview-overview">
-<h2>Overview {#overview}<a class="headerlink" href="#overview-overview" title="Link to this heading">¶</a></h2>
+<h2>Overview {#overview}<a class="headerlink" href="#overview-overview" title="Link to this heading">#</a></h2>
 <p>A complete GLiNER architecture consists of four main components:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">┌─────────────────────────────────────────────────────────┐
 </span><span data-line="2">│                   High-Level Wrapper                    │
@@ -206,7 +208,7 @@ data-aria-dark="Switch to auto color mode">
 </span></pre></div>
 </div>
 <section id="component-responsibilities">
-<h3>Component Responsibilities<a class="headerlink" href="#component-responsibilities" title="Link to this heading">¶</a></h3>
+<h3>Component Responsibilities<a class="headerlink" href="#component-responsibilities" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -242,9 +244,9 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 <section id="architecture-components-architecture-components">
-<h2>Architecture Components {#architecture-components}<a class="headerlink" href="#architecture-components-architecture-components" title="Link to this heading">¶</a></h2>
+<h2>Architecture Components {#architecture-components}<a class="headerlink" href="#architecture-components-architecture-components" title="Link to this heading">#</a></h2>
 <section id="configuration-class">
-<h3>1. Configuration Class<a class="headerlink" href="#configuration-class" title="Link to this heading">¶</a></h3>
+<h3>1. Configuration Class<a class="headerlink" href="#configuration-class" title="Link to this heading">#</a></h3>
 <p>The configuration class stores all hyperparameters and settings:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseGLiNERConfig</span>
 </span><span data-line="2">
@@ -273,7 +275,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="model-class">
-<h3>2. Model Class<a class="headerlink" href="#model-class" title="Link to this heading">¶</a></h3>
+<h3>2. Model Class<a class="headerlink" href="#model-class" title="Link to this heading">#</a></h3>
 <p>The model implements the neural network architecture:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.modeling.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.modeling.outputs</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERBaseOutput</span>
@@ -325,7 +327,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="processor-class">
-<h3>3. Processor Class<a class="headerlink" href="#processor-class" title="Link to this heading">¶</a></h3>
+<h3>3. Processor Class<a class="headerlink" href="#processor-class" title="Link to this heading">#</a></h3>
 <p>The processor handles data preprocessing:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.data_processing</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseProcessor</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
@@ -376,7 +378,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="decoder-class">
-<h3>4. Decoder Class<a class="headerlink" href="#decoder-class" title="Link to this heading">¶</a></h3>
+<h3>4. Decoder Class<a class="headerlink" href="#decoder-class" title="Link to this heading">#</a></h3>
 <p>The decoder converts model outputs to predictions:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.decoding</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseDecoder</span>
 </span><span data-line="2">
@@ -409,7 +411,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="high-level-wrapper-class">
-<h3>5. High-Level Wrapper Class<a class="headerlink" href="#high-level-wrapper-class" title="Link to this heading">¶</a></h3>
+<h3>5. High-Level Wrapper Class<a class="headerlink" href="#high-level-wrapper-class" title="Link to this heading">#</a></h3>
 <p>The wrapper ties everything together:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseGLiNER</span>
 </span><span data-line="2">
@@ -496,7 +498,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

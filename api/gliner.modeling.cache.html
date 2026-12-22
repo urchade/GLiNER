@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.cache module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.cache module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,66 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.__init__"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.lazy_initialization"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.lazy_initialization()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.update"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.update()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.get_seq_length"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.get_seq_length()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.get_max_cache_shape"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.get_max_cache_shape()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.max_batch_size"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.max_batch_size</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.max_cache_len"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.max_cache_len</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.reset"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.reset()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.crop"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.crop()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.batch_repeat_interleave"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.batch_repeat_interleave()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.batch_select_indices"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.batch_select_indices()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicLayer.move_to"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicLayer.move_to()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicCache"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicCache</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicCache.__init__"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicCache.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.ReusableDynamicCache.move_to"><code class="docutils literal notranslate"><span class="pre">ReusableDynamicCache.move_to()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.cache.create_reusable_cache"><code class="docutils literal notranslate"><span class="pre">create_reusable_cache()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState"><code class="docutils literal notranslate"><span class="pre">CacheState</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.past_key_values"><code class="docutils literal notranslate"><span class="pre">CacheState.past_key_values</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.input_ids"><code class="docutils literal notranslate"><span class="pre">CacheState.input_ids</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.attention_mask"><code class="docutils literal notranslate"><span class="pre">CacheState.attention_mask</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.token_word_mask"><code class="docutils literal notranslate"><span class="pre">CacheState.token_word_mask</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.past_word_embeddings"><code class="docutils literal notranslate"><span class="pre">CacheState.past_word_embeddings</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.past_word_mask"><code class="docutils literal notranslate"><span class="pre">CacheState.past_word_mask</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.prompts_embedding"><code class="docutils literal notranslate"><span class="pre">CacheState.prompts_embedding</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.prompts_mask"><code class="docutils literal notranslate"><span class="pre">CacheState.prompts_mask</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.cached_length"><code class="docutils literal notranslate"><span class="pre">CacheState.cached_length</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.next_position_id"><code class="docutils literal notranslate"><span class="pre">CacheState.next_position_id</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.session_id"><code class="docutils literal notranslate"><span class="pre">CacheState.session_id</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.labels"><code class="docutils literal notranslate"><span class="pre">CacheState.labels</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.text"><code class="docutils literal notranslate"><span class="pre">CacheState.text</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.tokens"><code class="docutils literal notranslate"><span class="pre">CacheState.tokens</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.char_starts"><code class="docutils literal notranslate"><span class="pre">CacheState.char_starts</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.char_ends"><code class="docutils literal notranslate"><span class="pre">CacheState.char_ends</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.span_logits"><code class="docutils literal notranslate"><span class="pre">CacheState.span_logits</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.metadata"><code class="docutils literal notranslate"><span class="pre">CacheState.metadata</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.label_names"><code class="docutils literal notranslate"><span class="pre">CacheState.label_names</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.next_position"><code class="docutils literal notranslate"><span class="pre">CacheState.next_position</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.word_length"><code class="docutils literal notranslate"><span class="pre">CacheState.word_length</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.to"><code class="docutils literal notranslate"><span class="pre">CacheState.to()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.CacheState.__init__"><code class="docutils literal notranslate"><span class="pre">CacheState.__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.cache.SessionCacheManager"><code class="docutils literal notranslate"><span class="pre">SessionCacheManager</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.cache.SessionCacheManager.__init__"><code class="docutils literal notranslate"><span class="pre">SessionCacheManager.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.SessionCacheManager.get"><code class="docutils literal notranslate"><span class="pre">SessionCacheManager.get()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.SessionCacheManager.put"><code class="docutils literal notranslate"><span class="pre">SessionCacheManager.put()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.SessionCacheManager.clear"><code class="docutils literal notranslate"><span class="pre">SessionCacheManager.clear()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.cache.copy_past_key_values"><code class="docutils literal notranslate"><span class="pre">copy_past_key_values()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.stack_past_key_values"><code class="docutils literal notranslate"><span class="pre">stack_past_key_values()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.cache.split_past_key_values"><code class="docutils literal notranslate"><span class="pre">split_past_key_values()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -168,10 +229,344 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-modeling-cache-module">
-<h1>gliner.modeling.cache module<a class="headerlink" href="#gliner-modeling-cache-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.modeling.cache">
+<span id="gliner-modeling-cache-module"></span><h1>gliner.modeling.cache module<a class="headerlink" href="#module-gliner.modeling.cache" title="Link to this heading">#</a></h1>
+<p>Session cache support for decoder-backed span inference.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">ReusableDynamicLayer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">DynamicLayer</span></code></p>
+<p>Append-only KV storage that grows geometrically instead of every turn.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.lazy_initialization">
+<span class="sig-name descname"><span class="pre">lazy_initialization</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key_states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_states</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.lazy_initialization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.lazy_initialization" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.update">
+<span class="sig-name descname"><span class="pre">update</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key_states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_states</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.update"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.update" title="Link to this definition">#</a></dt>
+<dd><p>Update the key and value caches in-place, and return the necessary keys and value states.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>key_states</strong> (<cite>torch.Tensor</cite>) – The new key states to cache.</p></li>
+<li><p><strong>value_states</strong> (<cite>torch.Tensor</cite>) – The new value states to cache.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The key and value states.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple[<cite>torch.Tensor</cite>, <cite>torch.Tensor</cite>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.get_seq_length">
+<span class="sig-name descname"><span class="pre">get_seq_length</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.get_seq_length"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.get_seq_length" title="Link to this definition">#</a></dt>
+<dd><p>Returns the sequence length of the cached states.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.get_max_cache_shape">
+<span class="sig-name descname"><span class="pre">get_max_cache_shape</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.get_max_cache_shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.get_max_cache_shape" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.max_batch_size">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">max_batch_size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.max_batch_size" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.max_cache_len">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">max_cache_len</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.max_cache_len" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.reset">
+<span class="sig-name descname"><span class="pre">reset</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.reset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.reset" title="Link to this definition">#</a></dt>
+<dd><p>Resets the cache values while preserving the objects.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.crop">
+<span class="sig-name descname"><span class="pre">crop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_length</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.crop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.crop" title="Link to this definition">#</a></dt>
+<dd><p>Remove <cite>tokens_to_remove</cite> tokens from the current cache layer.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.batch_repeat_interleave">
+<span class="sig-name descname"><span class="pre">batch_repeat_interleave</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repeats</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.batch_repeat_interleave"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.batch_repeat_interleave" title="Link to this definition">#</a></dt>
+<dd><p>Repeat the cache <cite>repeats</cite> times in the batch dimension.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.batch_select_indices">
+<span class="sig-name descname"><span class="pre">batch_select_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.batch_select_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.batch_select_indices" title="Link to this definition">#</a></dt>
+<dd><p>Only keep the <cite>indices</cite> in the batch dimension of the cache.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicLayer.move_to">
+<span class="sig-name descname"><span class="pre">move_to</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">device</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicLayer.move_to"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicLayer.move_to" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicCache">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">ReusableDynamicCache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicCache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicCache" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">DynamicCache</span></code></p>
+<p>DynamicCache with stable, capacity-backed tensors when supported.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicCache.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicCache.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicCache.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.ReusableDynamicCache.move_to">
+<span class="sig-name descname"><span class="pre">move_to</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">device</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#ReusableDynamicCache.move_to"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.ReusableDynamicCache.move_to" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.cache.create_reusable_cache">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">create_reusable_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#create_reusable_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.create_reusable_cache" title="Link to this definition">#</a></dt>
+<dd><p>Create a session KV cache whose storage is reused between appends.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">CacheState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_key_values</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attention_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token_word_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_word_embeddings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_word_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_embedding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cached_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next_position_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">session_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">char_starts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">char_ends</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_logits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#CacheState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.CacheState" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>All reusable state belonging to one streaming-span session.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.past_key_values">
+<span class="sig-name descname"><span class="pre">past_key_values</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Any</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.past_key_values" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.input_ids">
+<span class="sig-name descname"><span class="pre">input_ids</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.input_ids" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.attention_mask">
+<span class="sig-name descname"><span class="pre">attention_mask</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.attention_mask" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.token_word_mask">
+<span class="sig-name descname"><span class="pre">token_word_mask</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.token_word_mask" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.past_word_embeddings">
+<span class="sig-name descname"><span class="pre">past_word_embeddings</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.past_word_embeddings" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.past_word_mask">
+<span class="sig-name descname"><span class="pre">past_word_mask</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.past_word_mask" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.prompts_embedding">
+<span class="sig-name descname"><span class="pre">prompts_embedding</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.prompts_embedding" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.prompts_mask">
+<span class="sig-name descname"><span class="pre">prompts_mask</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.prompts_mask" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.cached_length">
+<span class="sig-name descname"><span class="pre">cached_length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.cached_length" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.next_position_id">
+<span class="sig-name descname"><span class="pre">next_position_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.next_position_id" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.session_id">
+<span class="sig-name descname"><span class="pre">session_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.session_id" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.labels">
+<span class="sig-name descname"><span class="pre">labels</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">()</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.labels" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.text">
+<span class="sig-name descname"><span class="pre">text</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.text" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.tokens">
+<span class="sig-name descname"><span class="pre">tokens</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.tokens" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.char_starts">
+<span class="sig-name descname"><span class="pre">char_starts</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.char_starts" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.char_ends">
+<span class="sig-name descname"><span class="pre">char_ends</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.char_ends" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.span_logits">
+<span class="sig-name descname"><span class="pre">span_logits</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Tensor</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.span_logits" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.metadata">
+<span class="sig-name descname"><span class="pre">metadata</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.metadata" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.label_names">
+<span class="sig-name descname"><span class="pre">label_names</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.label_names" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.next_position">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">next_position</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.next_position" title="Link to this definition">#</a></dt>
+<dd><p>Return the absolute decoder position for the next token.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.word_length">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">word_length</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#gliner.modeling.cache.CacheState.word_length" title="Link to this definition">#</a></dt>
+<dd><p>Return the authoritative cached word count without a device sync.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.to">
+<span class="sig-name descname"><span class="pre">to</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">device</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#CacheState.to"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.CacheState.to" title="Link to this definition">#</a></dt>
+<dd><p>Move reusable model tensors only when the target device changes.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.CacheState.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_key_values</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attention_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token_word_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_word_embeddings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">past_word_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_embedding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts_mask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cached_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">next_position_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">session_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokens</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">char_starts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">char_ends</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">span_logits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#gliner.modeling.cache.CacheState.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.cache.SessionCacheManager">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">SessionCacheManager</span></span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#SessionCacheManager"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.SessionCacheManager" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Thread-safe ownership and lifecycle management for session states.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.SessionCacheManager.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#SessionCacheManager.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.SessionCacheManager.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.SessionCacheManager.get">
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#SessionCacheManager.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.SessionCacheManager.get" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.SessionCacheManager.put">
+<span class="sig-name descname"><span class="pre">put</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#SessionCacheManager.put"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.SessionCacheManager.put" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.cache.SessionCacheManager.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#SessionCacheManager.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.SessionCacheManager.clear" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.cache.copy_past_key_values">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">copy_past_key_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_kv</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#copy_past_key_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.copy_past_key_values" title="Link to this definition">#</a></dt>
+<dd><p>Return an independent copy of a transformers-style KV cache.</p>
+<p>Streaming cache layers append in place.  Tests, transactional helpers, and
+dynamic batching therefore need an explicit copy operation rather than a
+shallow <code class="docutils literal notranslate"><span class="pre">copy.copy</span></code> of the cache container.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.cache.stack_past_key_values">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">stack_past_key_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">caches</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#stack_past_key_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.stack_past_key_values" title="Link to this definition">#</a></dt>
+<dd><p>Stack equal-length, batch-size-one caches along their batch dimension.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.cache.split_past_key_values">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.cache.</span></span><span class="sig-name descname"><span class="pre">split_past_key_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">past_kv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lengths</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cache_length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/cache.html#split_past_key_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.cache.split_past_key_values" title="Link to this definition">#</a></dt>
+<dd><p>Split a batched cache into compact batch-size-one session caches.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -215,7 +610,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

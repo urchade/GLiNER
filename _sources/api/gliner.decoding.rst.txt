@@ -3,8 +3,8 @@ gliner.decoding package
 
 .. automodule:: gliner.decoding
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Subpackages
 -----------

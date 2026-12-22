@@ -3,8 +3,8 @@ gliner.modeling package
 
 .. automodule:: gliner.modeling
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Subpackages
 -----------
@@ -29,6 +29,7 @@ Submodules
    gliner.modeling.layers
    gliner.modeling.loss_functions
    gliner.modeling.outputs
+   gliner.modeling.scorer_kernels
    gliner.modeling.scorers
    gliner.modeling.span_rep
    gliner.modeling.utils

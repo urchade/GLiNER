@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.serve.server module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.serve.server module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,43 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer"><code class="docutils literal notranslate"><span class="pre">GLiNERServer</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.__init__"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.batch_stats"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.batch_stats</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.adapter_cache_status"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.adapter_cache_status()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.ensure_adapter_loaded"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.ensure_adapter_loaded()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.batch_size_fn"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.batch_size_fn()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.observed_seq_len"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.observed_seq_len()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.predict"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.predict()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.run_rows_batch"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.run_rows_batch()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.process_engine"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.process_engine</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.run_rows"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.run_rows()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.process"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.process()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.process_batch"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.process_batch()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.capabilities"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.capabilities()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.models"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.models()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERServer.health"><code class="docutils literal notranslate"><span class="pre">GLiNERServer.health()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.serve.server.serve"><code class="docutils literal notranslate"><span class="pre">serve()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.shutdown"><code class="docutils literal notranslate"><span class="pre">shutdown()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.__init__"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.handle"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.handle</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.predict"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.predict()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.model_id"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.model_id</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.process"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.process()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.process_batch"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.process_batch()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.process_async"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.process_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.process_batch_async"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.process_batch_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.capabilities"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.capabilities()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.predict_async"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.predict_async()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.serve.server.GLiNERFactory.shutdown"><code class="docutils literal notranslate"><span class="pre">GLiNERFactory.shutdown()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -164,10 +202,353 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-serve-server-module">
-<h1>gliner.serve.server module<a class="headerlink" href="#gliner-serve-server-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.serve.server">
+<span id="gliner-serve-server-module"></span><h1>gliner.serve.server module<a class="headerlink" href="#module-gliner.serve.server" title="Link to this heading">#</a></h1>
+<p>Ray Serve deployment for GLiNER with dynamic batching and memory-aware batch sizing.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.serve.server.</span></span><span class="sig-name descname"><span class="pre">GLiNERServer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>GLiNER Ray Serve deployment with dynamic batching.</p>
+<p>Supports both entity extraction (NER) and relation extraction.
+Automatically detects model type and adjusts behavior accordingly.</p>
+<p>Uses low-level batch methods (prepare_batch, collate_batch, run_batch,
+decode_batch) to avoid DataLoader initialization overhead on each call.</p>
+<dl class="simple">
+<dt>Features:</dt><dd><ul class="simple">
+<li><p>Dynamic batching with Ray Serve’s &#64;serve.batch</p></li>
+<li><p>Memory-aware batch size estimation to prevent CUDA OOM</p></li>
+<li><p>Precompilation for power-of-two batch sizes</p></li>
+<li><p>Support for both NER and relation extraction models</p></li>
+<li><p>FlashDeBERTa support for faster inference</p></li>
+<li><p>Sequence packing for improved throughput</p></li>
+</ul>
+</dd>
+</dl>
+<p>Initialize the GLiNER server deployment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="gliner.serve.html#gliner.serve.GLiNERServeConfig" title="gliner.serve.GLiNERServeConfig"><em>GLiNERServeConfig</em></a>) – Server configuration with model and serving parameters.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.__init__" title="Link to this definition">#</a></dt>
+<dd><p>Initialize the GLiNER server deployment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>config</strong> (<a class="reference internal" href="gliner.serve.config.html#gliner.serve.config.GLiNERServeConfig" title="gliner.serve.config.GLiNERServeConfig"><em>GLiNERServeConfig</em></a>) – Server configuration with model and serving parameters.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.batch_stats">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">batch_stats</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="gliner.serve.stats.html#gliner.serve.stats.BatchStats" title="gliner.serve.stats.BatchStats"><span class="pre">BatchStats</span></a></span><a class="headerlink" href="#gliner.serve.server.GLiNERServer.batch_stats" title="Link to this definition">#</a></dt>
+<dd><p>Forward passes by batch size since start-up (or the last reset).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.adapter_cache_status">
+<span class="sig-name descname"><span class="pre">adapter_cache_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">adapter_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.adapter_cache_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.adapter_cache_status" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.ensure_adapter_loaded">
+<span class="sig-name descname"><span class="pre">ensure_adapter_loaded</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">adapter_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.ensure_adapter_loaded"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.ensure_adapter_loaded" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.batch_size_fn">
+<span class="sig-name descname"><span class="pre">batch_size_fn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">seq_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.batch_size_fn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.batch_size_fn" title="Link to this definition">#</a></dt>
+<dd><p>Largest precompiled batch size that fits at <code class="docutils literal notranslate"><span class="pre">seq_len</span></code>.</p>
+<p>With no arguments, returns the worst-case answer (<code class="docutils literal notranslate"><span class="pre">max_model_len</span></code>),
+suitable for the deployment’s initial <code class="docutils literal notranslate"><span class="pre">max_batch_size</span></code>. Called again
+from <code class="docutils literal notranslate"><span class="pre">_infer_batch</span></code> with the observed seq length (text + label +
+relation words) to re-size Ray’s batcher for the next accumulation.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.observed_seq_len">
+<span class="sig-name descname"><span class="pre">observed_seq_len</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.observed_seq_len"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.observed_seq_len" title="Link to this definition">#</a></dt>
+<dd><p>Total input word count: longest text + all label/relation words.</p>
+<p>Labels and relations are concatenated into the input by the model, so
+they extend the effective sequence length for every sample in the
+batch.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.predict">
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relation_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flat_ner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multi_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.predict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.predict" title="Link to this definition">#</a></dt>
+<dd><p>Predict entities and optionally relations.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>texts</strong> (<em>str</em><em> | </em><em>List</em><em>[</em><em>str</em><em>]</em>) – Input text(s) to process.</p></li>
+<li><p><strong>labels</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>Dict</em><em>[</em><em>str</em><em>, </em><em>str</em><em>] </em><em>| </em><em>List</em><em>[</em><em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>Dict</em><em>[</em><em>str</em><em>, </em><em>str</em><em>]</em><em>]</em>) – Entity labels shared by all texts, or one label set per text.</p></li>
+<li><p><strong>relations</strong> (<em>List</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Relation type labels (only for relex models).</p></li>
+<li><p><strong>threshold</strong> (<em>float</em><em> | </em><em>None</em>) – Confidence threshold for entities.</p></li>
+<li><p><strong>relation_threshold</strong> (<em>float</em><em> | </em><em>None</em>) – Confidence threshold for relations.</p></li>
+<li><p><strong>flat_ner</strong> (<em>bool</em>) – Whether to use flat NER (no overlapping entities).</p></li>
+<li><p><strong>multi_label</strong> (<em>bool</em>) – Whether to allow multiple labels per span.</p></li>
+<li><p><strong>adapter_id</strong> (<em>str</em><em> | </em><em>None</em>) – Optional PolyLoRA adapter id to use for inference.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p>“entities”: List of entity dicts with start, end, text, label, score</p></li>
+<li><p>”relations”: List of relation dicts (only if model supports relations)</p></li>
+</ul>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>List of result dicts, one per input text. Each dict contains</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.run_rows_batch">
+<span class="sig-name descname"><span class="pre">run_rows_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relation_threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flat_ner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multi_label</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter_ids</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.run_rows_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.run_rows_batch" title="Link to this definition">#</a></dt>
+<dd><p>Run one model batch and return <code class="docutils literal notranslate"><span class="pre">{&quot;entities&quot;,</span> <span class="pre">&quot;relations&quot;?}</span></code> per text.</p>
+<p>Every argument is either shared by all texts or a list with one value
+per text. <code class="docutils literal notranslate"><span class="pre">&quot;relations&quot;</span></code> is present when relations were requested.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.process_engine">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_engine</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="gliner.serve.api.engine.html#gliner.serve.api.engine.ProcessEngine" title="gliner.serve.api.engine.ProcessEngine"><span class="pre">ProcessEngine</span></a></span><a class="headerlink" href="#gliner.serve.server.GLiNERServer.process_engine" title="Link to this definition">#</a></dt>
+<dd><p>Request planner and result assembler of <code class="docutils literal notranslate"><span class="pre">/v1/process</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.run_rows">
+<span class="sig-name descname"><span class="pre">run_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.run_rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.run_rows" title="Link to this definition">#</a></dt>
+<dd><p>Run process rows in memory-safe chunks (in-process, without Ray’s batcher).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.process">
+<span class="sig-name descname"><span class="pre">process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.process" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1/process</span></code> in-process. Raises <code class="docutils literal notranslate"><span class="pre">APIError</span></code> for a rejected request.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.process_batch">
+<span class="sig-name descname"><span class="pre">process_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">body</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.process_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.process_batch" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1/process/batch</span></code> in-process. Raises <code class="docutils literal notranslate"><span class="pre">APIError</span></code> for a bad envelope.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.capabilities">
+<span class="sig-name descname"><span class="pre">capabilities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.capabilities"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.capabilities" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.models">
+<span class="sig-name descname"><span class="pre">models</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.models"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.models" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERServer.health">
+<span class="sig-name descname"><span class="pre">health</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERServer.health"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERServer.health" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.serve.server.serve">
+<span class="sig-prename descclassname"><span class="pre">gliner.serve.server.</span></span><span class="sig-name descname"><span class="pre">serve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocking</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#serve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.serve" title="Link to this definition">#</a></dt>
+<dd><p>Start GLiNER Ray Serve deployment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>config</strong> (<a class="reference internal" href="gliner.serve.config.html#gliner.serve.config.GLiNERServeConfig" title="gliner.serve.config.GLiNERServeConfig"><em>GLiNERServeConfig</em></a>) – Server configuration.</p></li>
+<li><p><strong>blocking</strong> (<em>bool</em>) – If True, blocks until the server is shut down.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Ray Serve deployment handle for making predictions.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>Any</em></p>
+</dd>
+</dl>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERServeConfig</span><span class="p">,</span> <span class="n">serve</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">config</span> <span class="o">=</span> <span class="n">GLiNERServeConfig</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"urchade/gliner_small-v2.1"</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">handle</span> <span class="o">=</span> <span class="n">serve</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+</span><span data-line="4"><span class="gp">&gt;&gt;&gt; </span><span class="c1"># Make predictions</span>
+</span><span data-line="5"><span class="gp">&gt;&gt;&gt; </span><span class="n">ref</span> <span class="o">=</span> <span class="n">handle</span><span class="o">.</span><span class="n">predict</span><span class="o">.</span><span class="n">remote</span><span class="p">(</span><span class="s2">"John works at Google"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"person"</span><span class="p">,</span> <span class="s2">"org"</span><span class="p">])</span>
+</span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">ref</span><span class="o">.</span><span class="n">result</span><span class="p">())</span>
+</span></pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.serve.server.shutdown">
+<span class="sig-prename descclassname"><span class="pre">gliner.serve.server.</span></span><span class="sig-name descname"><span class="pre">shutdown</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#shutdown"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.shutdown" title="Link to this definition">#</a></dt>
+<dd><p>Shutdown the GLiNER Ray Serve deployment.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.serve.server.</span></span><span class="sig-name descname"><span class="pre">GLiNERFactory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>vLLM-style synchronous facade over a GLiNER Ray Serve deployment.</p>
+<p>Bundles config → deploy → client into one lifecycle-managed object so
+callers never see Ray’s ObjectRefs.</p>
+<p>Pass a list of texts to <code class="docutils literal notranslate"><span class="pre">predict</span></code> to preserve dynamic batching: each
+text is dispatched as a separate request so Ray Serve’s <code class="docutils literal notranslate"><span class="pre">&#64;serve.batch</span></code>
+can accumulate them into a single forward pass. A Python loop of
+single-text calls would serialize and defeat batching.</p>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERFactory</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">llm</span> <span class="o">=</span> <span class="n">GLiNERFactory</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"urchade/gliner_small-v2.1"</span><span class="p">)</span>
+</span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">outputs</span> <span class="o">=</span> <span class="n">llm</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span>
+</span><span data-line="4"><span class="gp">... </span>    <span class="p">[</span><span class="s2">"John works at Google"</span><span class="p">,</span> <span class="s2">"Paris is in France"</span><span class="p">],</span>
+</span><span data-line="5"><span class="gp">... </span>    <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="s2">"person"</span><span class="p">,</span> <span class="s2">"organization"</span><span class="p">,</span> <span class="s2">"location"</span><span class="p">],</span>
+</span><span data-line="6"><span class="gp">... </span><span class="p">)</span>
+</span><span data-line="7"><span class="gp">&gt;&gt;&gt; </span><span class="n">llm</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span>
+</span></pre></div>
+</div>
+<p>Or as a context manager:
+&gt;&gt;&gt; with GLiNERFactory(model=”urchade/gliner_small-v2.1”) as llm:
+…     out = llm.predict(“John works at Google”, [“person”, “org”])</p>
+<p>Build a config (if not provided) and start the Ray Serve deployment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>str</em><em> | </em><em>None</em>) – Model name or path. Ignored if <code class="docutils literal notranslate"><span class="pre">config</span></code> is provided.</p></li>
+<li><p><strong>config</strong> (<a class="reference internal" href="gliner.serve.html#gliner.serve.GLiNERServeConfig" title="gliner.serve.GLiNERServeConfig"><em>GLiNERServeConfig</em></a><em> | </em><em>None</em>) – Prebuilt <code class="docutils literal notranslate"><span class="pre">GLiNERServeConfig</span></code>. Mutually exclusive with
+<code class="docutils literal notranslate"><span class="pre">model</span></code>/<code class="docutils literal notranslate"><span class="pre">kwargs</span></code>.</p></li>
+<li><p><strong>**kwargs</strong> – Forwarded to <code class="docutils literal notranslate"><span class="pre">GLiNERServeConfig</span></code> when building one.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.__init__" title="Link to this definition">#</a></dt>
+<dd><p>Build a config (if not provided) and start the Ray Serve deployment.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>str</em><em> | </em><em>None</em>) – Model name or path. Ignored if <code class="docutils literal notranslate"><span class="pre">config</span></code> is provided.</p></li>
+<li><p><strong>config</strong> (<a class="reference internal" href="gliner.serve.config.html#gliner.serve.config.GLiNERServeConfig" title="gliner.serve.config.GLiNERServeConfig"><em>GLiNERServeConfig</em></a><em> | </em><em>None</em>) – Prebuilt <code class="docutils literal notranslate"><span class="pre">GLiNERServeConfig</span></code>. Mutually exclusive with
+<code class="docutils literal notranslate"><span class="pre">model</span></code>/<code class="docutils literal notranslate"><span class="pre">kwargs</span></code>.</p></li>
+<li><p><strong>**kwargs</strong> – Forwarded to <code class="docutils literal notranslate"><span class="pre">GLiNERServeConfig</span></code> when building one.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.handle">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">handle</span></span><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.handle" title="Link to this definition">#</a></dt>
+<dd><p>Underlying Ray Serve deployment handle — for async/advanced use.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.predict">
+<span class="sig-name descname"><span class="pre">predict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relation_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flat_ner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multi_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.predict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.predict" title="Link to this definition">#</a></dt>
+<dd><p>Blocking prediction. Returns a dict for <code class="docutils literal notranslate"><span class="pre">str</span></code> input, list for list input.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.model_id">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">model_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.model_id" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.process">
+<span class="sig-name descname"><span class="pre">process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.process" title="Link to this definition">#</a></dt>
+<dd><p>Run one <code class="docutils literal notranslate"><span class="pre">/v1/process</span></code> request; raises <code class="docutils literal notranslate"><span class="pre">APIError</span></code> when it is rejected.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">input</span></code> and <code class="docutils literal notranslate"><span class="pre">tasks</span></code> (<code class="docutils literal notranslate"><span class="pre">model</span></code> defaults to the served model), or a
+complete request as <code class="docutils literal notranslate"><span class="pre">body</span></code>. <code class="docutils literal notranslate"><span class="pre">defaults</span></code> holds settings shared by the tasks.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.process_batch">
+<span class="sig-name descname"><span class="pre">process_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.process_batch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.process_batch" title="Link to this definition">#</a></dt>
+<dd><p>Run a <code class="docutils literal notranslate"><span class="pre">/v1/process/batch</span></code> request; item errors are returned per item.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.process_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tasks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">body</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.process_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.process_async" title="Link to this definition">#</a></dt>
+<dd><p>Async <code class="docutils literal notranslate"><span class="pre">process</span></code>. Concurrent calls share model batches.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.process_batch_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">process_batch_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">items</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.process_batch_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.process_batch_async" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.capabilities">
+<span class="sig-name descname"><span class="pre">capabilities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.capabilities"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.capabilities" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.predict_async">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">predict_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relation_threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flat_ner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">multi_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.predict_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.predict_async" title="Link to this definition">#</a></dt>
+<dd><p>Async prediction. Concurrent calls accumulate into one batch.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.serve.server.GLiNERFactory.shutdown">
+<span class="sig-name descname"><span class="pre">shutdown</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/serve/server.html#GLiNERFactory.shutdown"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.serve.server.GLiNERFactory.shutdown" title="Link to this definition">#</a></dt>
+<dd><p>Tear down the Ray Serve deployment and the Ray runtime it booted.</p>
+<p>Idempotent. Shutting down Ray after Serve avoids leaving the driver
+attached to a detached Serve instance — the latter produces noisy
+<code class="docutils literal notranslate"><span class="pre">ServeController</span> <span class="pre">...</span> <span class="pre">killed</span> <span class="pre">by</span> <span class="pre">ray.kill</span></code> retry warnings in the
+raylet log when the process exits.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -197,7 +578,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.context_encoders module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.modeling.context_encoders module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,36 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder"><code class="docutils literal notranslate"><span class="pre">BaseContextEncoder</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder.__init__"><code class="docutils literal notranslate"><span class="pre">BaseContextEncoder.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder.requires_full_recompute"><code class="docutils literal notranslate"><span class="pre">BaseContextEncoder.requires_full_recompute</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder.forward"><code class="docutils literal notranslate"><span class="pre">BaseContextEncoder.forward()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder"><code class="docutils literal notranslate"><span class="pre">DebertaV2ContextEncoder</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder.__init__"><code class="docutils literal notranslate"><span class="pre">DebertaV2ContextEncoder.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder.requires_full_recompute"><code class="docutils literal notranslate"><span class="pre">DebertaV2ContextEncoder.requires_full_recompute</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.IdentityContextEncoder"><code class="docutils literal notranslate"><span class="pre">IdentityContextEncoder</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.IdentityContextEncoder.__init__"><code class="docutils literal notranslate"><span class="pre">IdentityContextEncoder.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.IdentityContextEncoder.requires_full_recompute"><code class="docutils literal notranslate"><span class="pre">IdentityContextEncoder.requires_full_recompute</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.ModernBertContextEncoder"><code class="docutils literal notranslate"><span class="pre">ModernBertContextEncoder</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.ModernBertContextEncoder.__init__"><code class="docutils literal notranslate"><span class="pre">ModernBertContextEncoder.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.ModernBertContextEncoder.requires_full_recompute"><code class="docutils literal notranslate"><span class="pre">ModernBertContextEncoder.requires_full_recompute</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.RNNContextEncoder"><code class="docutils literal notranslate"><span class="pre">RNNContextEncoder</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.RNNContextEncoder.__init__"><code class="docutils literal notranslate"><span class="pre">RNNContextEncoder.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.RNNContextEncoder.requires_full_recompute"><code class="docutils literal notranslate"><span class="pre">RNNContextEncoder.requires_full_recompute</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.modeling.context_encoders.build_context_encoder"><code class="docutils literal notranslate"><span class="pre">build_context_encoder()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -168,10 +199,145 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-modeling-context-encoders-module">
-<h1>gliner.modeling.context_encoders module<a class="headerlink" href="#gliner-modeling-context-encoders-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.modeling.context_encoders">
+<span id="gliner-modeling-context-encoders-module"></span><h1>gliner.modeling.context_encoders module<a class="headerlink" href="#module-gliner.modeling.context_encoders" title="Link to this heading">#</a></h1>
+<p>Context encoders for already embedded token or word sequences.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.BaseContextEncoder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">BaseContextEncoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoder_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#BaseContextEncoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.BaseContextEncoder" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
+<p>Common interface for contextualizing dense sequence representations.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.BaseContextEncoder.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoder_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#BaseContextEncoder.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.BaseContextEncoder.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.BaseContextEncoder.requires_full_recompute">
+<span class="property"><span class="k"><span class="pre">abstract</span></span><span class="w"> </span><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">requires_full_recompute</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.context_encoders.BaseContextEncoder.requires_full_recompute" title="Link to this definition">#</a></dt>
+<dd><p>Whether appended positions can change all earlier representations.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.BaseContextEncoder.forward">
+<span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hidden_states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attention_mask</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#BaseContextEncoder.forward"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.BaseContextEncoder.forward" title="Link to this definition">#</a></dt>
+<dd><p>Define the computation performed at every call.</p>
+<p>Should be overridden by all subclasses.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Although the recipe for forward pass needs to be defined within
+this function, one should call the <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code> instance afterwards
+instead of this since the former takes care of running the
+registered hooks while the latter silently ignores them.</p>
+</div>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.DebertaV2ContextEncoder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">DebertaV2ContextEncoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#DebertaV2ContextEncoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder" title="gliner.modeling.context_encoders.BaseContextEncoder"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseContextEncoder</span></code></a></p>
+<p>DeBERTa-v2 encoder stack operating directly on dense representations.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.DebertaV2ContextEncoder.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#DebertaV2ContextEncoder.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.DebertaV2ContextEncoder.requires_full_recompute">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">requires_full_recompute</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.context_encoders.DebertaV2ContextEncoder.requires_full_recompute" title="Link to this definition">#</a></dt>
+<dd><p>Whether appended positions can change all earlier representations.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.IdentityContextEncoder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">IdentityContextEncoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hidden_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#IdentityContextEncoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.IdentityContextEncoder" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder" title="gliner.modeling.context_encoders.BaseContextEncoder"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseContextEncoder</span></code></a></p>
+<p>No-op encoder used when contextualization is disabled.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.IdentityContextEncoder.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">hidden_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#IdentityContextEncoder.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.IdentityContextEncoder.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.IdentityContextEncoder.requires_full_recompute">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">requires_full_recompute</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.context_encoders.IdentityContextEncoder.requires_full_recompute" title="Link to this definition">#</a></dt>
+<dd><p>Whether appended positions can change all earlier representations.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.ModernBertContextEncoder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">ModernBertContextEncoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#ModernBertContextEncoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.ModernBertContextEncoder" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder" title="gliner.modeling.context_encoders.BaseContextEncoder"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseContextEncoder</span></code></a></p>
+<p>ModernBERT model using its public dense <code class="docutils literal notranslate"><span class="pre">inputs_embeds</span></code> path.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.ModernBertContextEncoder.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#ModernBertContextEncoder.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.ModernBertContextEncoder.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.ModernBertContextEncoder.requires_full_recompute">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">requires_full_recompute</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.context_encoders.ModernBertContextEncoder.requires_full_recompute" title="Link to this definition">#</a></dt>
+<dd><p>Whether appended positions can change all earlier representations.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.RNNContextEncoder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">RNNContextEncoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#RNNContextEncoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.RNNContextEncoder" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#gliner.modeling.context_encoders.BaseContextEncoder" title="gliner.modeling.context_encoders.BaseContextEncoder"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseContextEncoder</span></code></a></p>
+<p>Packed LSTM context encoder with optional bidirectionality.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.RNNContextEncoder.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#RNNContextEncoder.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.RNNContextEncoder.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.RNNContextEncoder.requires_full_recompute">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">requires_full_recompute</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#gliner.modeling.context_encoders.RNNContextEncoder.requires_full_recompute" title="Link to this definition">#</a></dt>
+<dd><p>Whether appended positions can change all earlier representations.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.modeling.context_encoders.build_context_encoder">
+<span class="sig-prename descclassname"><span class="pre">gliner.modeling.context_encoders.</span></span><span class="sig-name descname"><span class="pre">build_context_encoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">encoder_config</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dropout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/modeling/context_encoders.html#build_context_encoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.modeling.context_encoders.build_context_encoder" title="Link to this definition">#</a></dt>
+<dd><p>Build a context encoder with a stable dense-input/dense-output contract.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -215,7 +381,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>

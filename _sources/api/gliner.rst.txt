@@ -3,8 +3,8 @@ gliner package
 
 .. automodule:: gliner
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Subpackages
 -----------

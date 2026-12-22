@@ -3,8 +3,8 @@ gliner.data\_processing package
 
 .. automodule:: gliner.data_processing
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

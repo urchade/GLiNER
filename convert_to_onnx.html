@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="ONNX Runtime and OpenVINO"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="ONNX Runtime and OpenVINO"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -192,10 +194,10 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="onnx-runtime-and-openvino">
-<h1>ONNX Runtime and OpenVINO<a class="headerlink" href="#onnx-runtime-and-openvino" title="Link to this heading">¶</a></h1>
+<h1>ONNX Runtime and OpenVINO<a class="headerlink" href="#onnx-runtime-and-openvino" title="Link to this heading">#</a></h1>
 <p>GLiNER can export supported PyTorch checkpoints to ONNX or OpenVINO IR and run
 them through the same high-level <code class="docutils literal notranslate"><span class="pre">predict_entities</span></code> and <code class="docutils literal notranslate"><span class="pre">inference</span></code> APIs used by
 PyTorch models.</p>
@@ -227,7 +229,7 @@ PyTorch models.</p>
 files from the export directory. Both export methods write these files
 automatically; keep an OpenVINO <code class="docutils literal notranslate"><span class="pre">.xml</span></code> file beside its matching <code class="docutils literal notranslate"><span class="pre">.bin</span></code> file.</p>
 <section id="installation">
-<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h2>
+<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
 <p>For ONNX Runtime CPU support, install the optional <code class="docutils literal notranslate"><span class="pre">onnx</span></code> extra:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"gliner[onnx]"</span>
 </span></pre></div>
@@ -251,7 +253,7 @@ OpenVINO conversion does not create an intermediate ONNX model:</p>
 </div>
 </section>
 <section id="convert-a-model">
-<h2>Convert a model<a class="headerlink" href="#convert-a-model" title="Link to this heading">¶</a></h2>
+<h2>Convert a model<a class="headerlink" href="#convert-a-model" title="Link to this heading">#</a></h2>
 <p>Load the source checkpoint with the default PyTorch runtime before exporting:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
@@ -261,7 +263,7 @@ OpenVINO conversion does not create an intermediate ONNX model:</p>
 <p>Runtime-backed models cannot be exported again. Keep the original PyTorch
 checkpoint if you expect to produce multiple deployment formats.</p>
 <section id="export-to-onnx">
-<h3>Export to ONNX<a class="headerlink" href="#export-to-onnx" title="Link to this heading">¶</a></h3>
+<h3>Export to ONNX<a class="headerlink" href="#export-to-onnx" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">paths</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">export_to_onnx</span><span class="p">(</span>
 </span><span data-line="2">    <span class="n">save_dir</span><span class="o">=</span><span class="s2">"exports/onnx"</span><span class="p">,</span>
 </span><span data-line="3">    <span class="n">onnx_filename</span><span class="o">=</span><span class="s2">"model.onnx"</span><span class="p">,</span>
@@ -294,9 +296,21 @@ checkpoint if you expect to produce multiple deployment formats.</p>
 <p>Quantization is best-effort. If ONNX Runtime quantization is unavailable or
 conversion fails, GLiNER emits a warning and returns <code class="docutils literal notranslate"><span class="pre">None</span></code> for
 <code class="docutils literal notranslate"><span class="pre">quantized_path</span></code>; the regular ONNX model is still retained.</p>
+<p><code class="docutils literal notranslate"><span class="pre">UniEncoderSpanGLiNER</span></code> models accept <code class="docutils literal notranslate"><span class="pre">static_shapes=True</span></code> for runtimes that need tensor shapes
+known from input shapes alone, such as compilers for fixed-shape accelerators.
+Other architectures raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">paths</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">export_to_onnx</span><span class="p">(</span><span class="n">save_dir</span><span class="o">=</span><span class="s2">"exports/onnx"</span><span class="p">,</span> <span class="n">static_shapes</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>The graph then takes an extra <code class="docutils literal notranslate"><span class="pre">prompts_mask</span></code> input of shape
+<code class="docutils literal notranslate"><span class="pre">(batch_size,</span> <span class="pre">num_classes)</span></code>. Only its width is read: it sets the number of
+labels the graph scores, and <code class="docutils literal notranslate"><span class="pre">&lt;&lt;ENT&gt;&gt;</span></code> tokens beyond that width are dropped.
+GLiNER fills it from the batch when running the exported model. The word axis
+comes from <code class="docutils literal notranslate"><span class="pre">span_idx.size(1)</span> <span class="pre">//</span> <span class="pre">max_width</span></code>, so callers that build their own
+inputs must size <code class="docutils literal notranslate"><span class="pre">span_idx</span></code> for the longest text in the batch.</p>
 </section>
 <section id="export-directly-to-openvino">
-<h3>Export directly to OpenVINO<a class="headerlink" href="#export-directly-to-openvino" title="Link to this heading">¶</a></h3>
+<h3>Export directly to OpenVINO<a class="headerlink" href="#export-directly-to-openvino" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">paths</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">export_to_openvino</span><span class="p">(</span>
 </span><span data-line="2">    <span class="n">save_dir</span><span class="o">=</span><span class="s2">"exports/openvino"</span><span class="p">,</span>
 </span><span data-line="3">    <span class="n">openvino_filename</span><span class="o">=</span><span class="s2">"model.xml"</span><span class="p">,</span>
@@ -318,7 +332,7 @@ conversion fails, GLiNER emits a warning and returns <code class="docutils liter
 FP16 while saving. OpenVINO conversion does not use an ONNX opset argument.</p>
 </section>
 <section id="conversion-scripts">
-<h3>Conversion scripts<a class="headerlink" href="#conversion-scripts" title="Link to this heading">¶</a></h3>
+<h3>Conversion scripts<a class="headerlink" href="#conversion-scripts" title="Link to this heading">#</a></h3>
 <p>The repository also includes command-line conversion scripts:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># ONNX plus dynamically quantized ONNX</span>
 </span><span data-line="2">python<span class="w"> </span>scripts/convert_to_onnx.py<span class="w"> </span><span class="se">\</span>
@@ -339,7 +353,7 @@ when application code needs explicit control over quantization or other export
 settings.</p>
 </section>
 <section id="exported-files">
-<h3>Exported files<a class="headerlink" href="#exported-files" title="Link to this heading">¶</a></h3>
+<h3>Exported files<a class="headerlink" href="#exported-files" title="Link to this heading">#</a></h3>
 <p>A typical export produces one of these layouts:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">exports/onnx/
 </span><span data-line="2">├── gliner_config.json
@@ -359,12 +373,12 @@ settings.</p>
 </section>
 </section>
 <section id="run-an-exported-model">
-<h2>Run an exported model<a class="headerlink" href="#run-an-exported-model" title="Link to this heading">¶</a></h2>
+<h2>Run an exported model<a class="headerlink" href="#run-an-exported-model" title="Link to this heading">#</a></h2>
 <p>Select the backend with <code class="docutils literal notranslate"><span class="pre">runtime</span></code> and select its artifact with
 <code class="docutils literal notranslate"><span class="pre">runtime_model_file</span></code>. The artifact filename is resolved relative to the model
 directory passed to <code class="docutils literal notranslate"><span class="pre">from_pretrained</span></code>.</p>
 <section id="onnx-runtime-on-cpu">
-<h3>ONNX Runtime on CPU<a class="headerlink" href="#onnx-runtime-on-cpu" title="Link to this heading">¶</a></h3>
+<h3>ONNX Runtime on CPU<a class="headerlink" href="#onnx-runtime-on-cpu" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
@@ -392,7 +406,7 @@ explicitly:</p>
 </div>
 </section>
 <section id="onnx-runtime-with-custom-session-settings">
-<h3>ONNX Runtime with custom session settings<a class="headerlink" href="#onnx-runtime-with-custom-session-settings" title="Link to this heading">¶</a></h3>
+<h3>ONNX Runtime with custom session settings<a class="headerlink" href="#onnx-runtime-with-custom-session-settings" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">onnxruntime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ort</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
@@ -426,7 +440,7 @@ provider gives ONNX Runtime a fallback for unsupported operators:</p>
 </div>
 </section>
 <section id="openvino-ir">
-<h3>OpenVINO IR<a class="headerlink" href="#openvino-ir" title="Link to this heading">¶</a></h3>
+<h3>OpenVINO IR<a class="headerlink" href="#openvino-ir" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
@@ -451,7 +465,7 @@ such as <code class="docutils literal notranslate"><span class="pre">CPU</span><
 <code class="docutils literal notranslate"><span class="pre">runtime_options[&quot;config&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">map_location</span></code> does not select an OpenVINO device.</p>
 </section>
 <section id="use-an-onnx-model-with-openvino">
-<h3>Use an ONNX model with OpenVINO<a class="headerlink" href="#use-an-onnx-model-with-openvino" title="Link to this heading">¶</a></h3>
+<h3>Use an ONNX model with OpenVINO<a class="headerlink" href="#use-an-onnx-model-with-openvino" title="Link to this heading">#</a></h3>
 <p>OpenVINO can also compile the ONNX artifact directly, so an IR conversion is
 optional:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model</span> <span class="o">=</span> <span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
@@ -464,7 +478,7 @@ optional:</p>
 </div>
 </section>
 <section id="runtime-options-reference">
-<h3>Runtime options reference<a class="headerlink" href="#runtime-options-reference" title="Link to this heading">¶</a></h3>
+<h3>Runtime options reference<a class="headerlink" href="#runtime-options-reference" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -513,7 +527,7 @@ The canonical names used in documentation are <code class="docutils literal notr
 </section>
 </section>
 <section id="supported-architectures">
-<h2>Supported architectures<a class="headerlink" href="#supported-architectures" title="Link to this heading">¶</a></h2>
+<h2>Supported architectures<a class="headerlink" href="#supported-architectures" title="Link to this heading">#</a></h2>
 <p>ONNX and OpenVINO export use the same architecture-specific graph wrappers:</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -571,7 +585,7 @@ The canonical names used in documentation are <code class="docutils literal notr
 <p>Use the PyTorch runtime for unsupported architectures.</p>
 </section>
 <section id="validate-an-export">
-<h2>Validate an export<a class="headerlink" href="#validate-an-export" title="Link to this heading">¶</a></h2>
+<h2>Validate an export<a class="headerlink" href="#validate-an-export" title="Link to this heading">#</a></h2>
 <p>Run the repository smoke test against either backend:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>test_onnx.py<span class="w"> </span>exports/onnx/model.onnx
 </span><span data-line="2">python<span class="w"> </span>test_onnx.py<span class="w"> </span>exports/onnx/model.onnx<span class="w"> </span>--runtime<span class="w"> </span>openvino
@@ -583,9 +597,9 @@ representative dataset. Floating-point scores may differ slightly between
 backends, so compare them with a tolerance rather than exact equality.</p>
 </section>
 <section id="troubleshooting">
-<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
 <section id="the-runtime-artifact-cannot-be-found">
-<h3>The runtime artifact cannot be found<a class="headerlink" href="#the-runtime-artifact-cannot-be-found" title="Link to this heading">¶</a></h3>
+<h3>The runtime artifact cannot be found<a class="headerlink" href="#the-runtime-artifact-cannot-be-found" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">runtime_model_file</span></code> must name the artifact inside the directory passed as the
 first argument:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">GLiNER</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
@@ -598,25 +612,25 @@ first argument:</p>
 <p>For OpenVINO IR, keep <code class="docutils literal notranslate"><span class="pre">model.xml</span></code> and <code class="docutils literal notranslate"><span class="pre">model.bin</span></code> together with the same stem.</p>
 </section>
 <section id="openvino-is-not-installed">
-<h3>OpenVINO is not installed<a class="headerlink" href="#openvino-is-not-installed" title="Link to this heading">¶</a></h3>
+<h3>OpenVINO is not installed<a class="headerlink" href="#openvino-is-not-installed" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"gliner[openvino]"</span>
 </span></pre></div>
 </div>
 </section>
 <section id="onnx-export-reports-that-onnx-is-missing">
-<h3>ONNX export reports that <code class="docutils literal notranslate"><span class="pre">onnx</span></code> is missing<a class="headerlink" href="#onnx-export-reports-that-onnx-is-missing" title="Link to this heading">¶</a></h3>
+<h3>ONNX export reports that <code class="docutils literal notranslate"><span class="pre">onnx</span></code> is missing<a class="headerlink" href="#onnx-export-reports-that-onnx-is-missing" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>onnx
 </span></pre></div>
 </div>
 </section>
 <section id="an-architecture-cannot-be-exported-or-loaded">
-<h3>An architecture cannot be exported or loaded<a class="headerlink" href="#an-architecture-cannot-be-exported-or-loaded" title="Link to this heading">¶</a></h3>
+<h3>An architecture cannot be exported or loaded<a class="headerlink" href="#an-architecture-cannot-be-exported-or-loaded" title="Link to this heading">#</a></h3>
 <p>Generative-decoder and streaming models currently require the PyTorch runtime.
 Use a supported uni-encoder, bi-encoder, or relation-extraction checkpoint for
 ONNX Runtime or OpenVINO.</p>
 </section>
 <section id="pytorch-only-options-are-rejected">
-<h3>PyTorch-only options are rejected<a class="headerlink" href="#pytorch-only-options-are-rejected" title="Link to this heading">¶</a></h3>
+<h3>PyTorch-only options are rejected<a class="headerlink" href="#pytorch-only-options-are-rejected" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">variant</span></code>, <code class="docutils literal notranslate"><span class="pre">dtype</span></code>, <code class="docutils literal notranslate"><span class="pre">from_pretrained(...,</span> <span class="pre">quantize=...)</span></code>,
 <code class="docutils literal notranslate"><span class="pre">compile_torch_model</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">low_cpu_mem_usage</span></code> configure PyTorch loading and cannot be applied while
@@ -667,7 +681,7 @@ target runtime instead.</p>
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

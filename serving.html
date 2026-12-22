@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Serving"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Serving"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -202,13 +204,13 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="serving">
-<h1>Serving<a class="headerlink" href="#serving" title="Link to this heading">¶</a></h1>
+<h1>Serving<a class="headerlink" href="#serving" title="Link to this heading">#</a></h1>
 <p>Production deployment for GLiNER via <a class="reference external" href="https://docs.ray.io/en/latest/serve/index.html">Ray Serve</a>, with dynamic batching, memory-aware batch sizing, precompiled power-of-two batch sizes, and multi-replica scaling. Source lives under <a class="reference external" href="https://github.com/urchade/GLiNER/tree/main/gliner/serve"><code class="docutils literal notranslate"><span class="pre">gliner/serve/</span></code></a>.</p>
 <section id="installation">
-<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h2>
+<h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
 <p><strong>With uv (recommended):</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>gliner<span class="o">[</span>serve<span class="o">]</span>
 </span></pre></div>
@@ -219,15 +221,15 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="quick-start">
-<h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h2>
+<h2>Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h2>
 <section id="start-server">
-<h3>Start Server<a class="headerlink" href="#start-server" title="Link to this heading">¶</a></h3>
+<h3>Start Server<a class="headerlink" href="#start-server" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>gliner.serve<span class="w"> </span>--model<span class="w"> </span>urchade/gliner_small-v2.1
 </span></pre></div>
 </div>
 </section>
 <section id="make-predictions">
-<h3>Make Predictions<a class="headerlink" href="#make-predictions" title="Link to this heading">¶</a></h3>
+<h3>Make Predictions<a class="headerlink" href="#make-predictions" title="Link to this heading">#</a></h3>
 <p><strong>Remote Python client</strong> (attach to a running deployment):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERClient</span>
 </span><span data-line="2">
@@ -301,14 +303,14 @@ truncation</span></a> for a preflight that uses the public model API.</p>
 </section>
 </section>
 <section id="cli-options">
-<h2>CLI Options<a class="headerlink" href="#cli-options" title="Link to this heading">¶</a></h2>
+<h2>CLI Options<a class="headerlink" href="#cli-options" title="Link to this heading">#</a></h2>
 <p>The CLI entry point is the quickest way to start a standalone HTTP
 deployment:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>gliner.serve<span class="w"> </span>--model<span class="w"> </span>urchade/gliner_small-v2.1
 </span></pre></div>
 </div>
 <section id="common-examples">
-<h3>Common examples<a class="headerlink" href="#common-examples" title="Link to this heading">¶</a></h3>
+<h3>Common examples<a class="headerlink" href="#common-examples" title="Link to this heading">#</a></h3>
 <p><strong>Basic model settings:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>gliner.serve<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--model<span class="w"> </span>urchade/gliner_small-v2.1<span class="w"> </span><span class="se">\</span>
@@ -341,7 +343,7 @@ deployment:</p>
 </div>
 </section>
 <section id="full-option-reference">
-<h3>Full option reference<a class="headerlink" href="#full-option-reference" title="Link to this heading">¶</a></h3>
+<h3>Full option reference<a class="headerlink" href="#full-option-reference" title="Link to this heading">#</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">Model Configuration:
 </span><span data-line="2">  --model                         Model name or path (required)
 </span><span data-line="3">  --device                        cuda or cpu (default: cuda)
@@ -416,7 +418,7 @@ deployment:</p>
 </section>
 </section>
 <section id="programmatic-usage">
-<h2>Programmatic Usage<a class="headerlink" href="#programmatic-usage" title="Link to this heading">¶</a></h2>
+<h2>Programmatic Usage<a class="headerlink" href="#programmatic-usage" title="Link to this heading">#</a></h2>
 <p>Preferred (vLLM-style):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERFactory</span><span class="p">,</span> <span class="n">GLiNERServeConfig</span>
 </span><span data-line="2">
@@ -445,7 +447,7 @@ deployment:</p>
 </div>
 </section>
 <section id="polylora">
-<h2>PolyLoRA<a class="headerlink" href="#polylora" title="Link to this heading">¶</a></h2>
+<h2>PolyLoRA<a class="headerlink" href="#polylora" title="Link to this heading">#</a></h2>
 <p>Install polylora first:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>polylora
 </span></pre></div>
@@ -458,7 +460,7 @@ adapters without starting one replica per adapter. Enable it with
 startup, the server wraps <code class="docutils literal notranslate"><span class="pre">model.model.token_rep_layer.bert_layer.model</span></code> with
 <code class="docutils literal notranslate"><span class="pre">PolyLoraModel</span></code>; architectures without that path raise <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>.</p>
 <section id="start-with-polylora">
-<h3>Start with PolyLoRA<a class="headerlink" href="#start-with-polylora" title="Link to this heading">¶</a></h3>
+<h3>Start with PolyLoRA<a class="headerlink" href="#start-with-polylora" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>gliner.serve<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--model<span class="w"> </span>urchade/gliner_small-v2.1<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--enable-polylora<span class="w"> </span><span class="se">\</span>
@@ -478,7 +480,7 @@ specific set of module names:</p>
 </div>
 </section>
 <section id="select-an-adapter-per-request">
-<h3>Select an adapter per request<a class="headerlink" href="#select-an-adapter-per-request" title="Link to this heading">¶</a></h3>
+<h3>Select an adapter per request<a class="headerlink" href="#select-an-adapter-per-request" title="Link to this heading">#</a></h3>
 <p>Pass <code class="docutils literal notranslate"><span class="pre">adapter_id</span></code> in Python or HTTP requests. If <code class="docutils literal notranslate"><span class="pre">adapter_id</span></code> is omitted while
 PolyLoRA is enabled, the request uses <code class="docutils literal notranslate"><span class="pre">polylora_base_adapter_id</span></code> (default:
 <code class="docutils literal notranslate"><span class="pre">&quot;__base__&quot;</span></code>), which means base-model inference.</p>
@@ -505,7 +507,7 @@ PolyLoRA is enabled, the request uses <code class="docutils literal notranslate"
 reserved base adapter id. Unknown adapter ids return a 404 response.</p>
 </section>
 <section id="adapter-cache-status">
-<h3>Adapter cache status<a class="headerlink" href="#adapter-cache-status" title="Link to this heading">¶</a></h3>
+<h3>Adapter cache status<a class="headerlink" href="#adapter-cache-status" title="Link to this heading">#</a></h3>
 <p>The client exposes the <code class="docutils literal notranslate"><span class="pre">/adapter-cache</span></code> endpoint:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">client</span><span class="o">.</span><span class="n">adapter_cache_status</span><span class="p">()</span>
 </span><span data-line="2"><span class="n">client</span><span class="o">.</span><span class="n">adapter_cache_status</span><span class="p">(</span><span class="s2">"customer-a"</span><span class="p">)</span>
@@ -523,14 +525,14 @@ GPU adapter slots.</p>
 </section>
 </section>
 <section id="relation-extraction">
-<h2>Relation Extraction<a class="headerlink" href="#relation-extraction" title="Link to this heading">¶</a></h2>
+<h2>Relation Extraction<a class="headerlink" href="#relation-extraction" title="Link to this heading">#</a></h2>
 <p>GLiNER-RelEx models (e.g. <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-relex-large-v0.5</span></code>,
 <code class="docutils literal notranslate"><span class="pre">knowledgator/gliner-token-relex-v1.0</span></code>) jointly extract entities and the
 relations between them in a single forward pass. The server auto-detects
 relation support by inspecting <code class="docutils literal notranslate"><span class="pre">model.config.model_type</span></code> and enables the
 relex code path when it contains <code class="docutils literal notranslate"><span class="pre">&quot;relex&quot;</span></code> — no extra flag is needed.</p>
 <section id="start-a-relex-server">
-<h3>Start a RelEx server<a class="headerlink" href="#start-a-relex-server" title="Link to this heading">¶</a></h3>
+<h3>Start a RelEx server<a class="headerlink" href="#start-a-relex-server" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>gliner.serve<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--model<span class="w"> </span>knowledgator/gliner-relex-large-v1.0<span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">    </span>--dtype<span class="w"> </span>bfloat16<span class="w"> </span><span class="se">\</span>
@@ -539,7 +541,7 @@ relex code path when it contains <code class="docutils literal notranslate"><spa
 </div>
 </section>
 <section id="predict-via-the-client">
-<h3>Predict via the client<a class="headerlink" href="#predict-via-the-client" title="Link to this heading">¶</a></h3>
+<h3>Predict via the client<a class="headerlink" href="#predict-via-the-client" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERClient</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">client</span> <span class="o">=</span> <span class="n">GLiNERClient</span><span class="p">()</span>  <span class="c1"># http://localhost:8000/gliner</span>
@@ -578,7 +580,7 @@ request so the server can coalesce them into a single relex forward pass:</p>
 </div>
 </section>
 <section id="in-process-glinerfactory">
-<h3>In-process (GLiNERFactory)<a class="headerlink" href="#in-process-glinerfactory" title="Link to this heading">¶</a></h3>
+<h3>In-process (GLiNERFactory)<a class="headerlink" href="#in-process-glinerfactory" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERFactory</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">with</span> <span class="n">GLiNERFactory</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"knowledgator/gliner-relex-large-v0.5"</span><span class="p">)</span> <span class="k">as</span> <span class="n">llm</span><span class="p">:</span>
@@ -591,7 +593,7 @@ request so the server can coalesce them into a single relex forward pass:</p>
 </div>
 </section>
 <section id="http-curl">
-<h3>HTTP (curl)<a class="headerlink" href="#http-curl" title="Link to this heading">¶</a></h3>
+<h3>HTTP (curl)<a class="headerlink" href="#http-curl" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:8000/gliner<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
@@ -617,7 +619,7 @@ to such a model is a no-op.</p>
 </section>
 </section>
 <section id="analyze-api-v1-analyze">
-<h2>Analyze API (<code class="docutils literal notranslate"><span class="pre">/v1/analyze</span></code>)<a class="headerlink" href="#analyze-api-v1-analyze" title="Link to this heading">¶</a></h2>
+<h2>Analyze API (<code class="docutils literal notranslate"><span class="pre">/v1/analyze</span></code>)<a class="headerlink" href="#analyze-api-v1-analyze" title="Link to this heading">#</a></h2>
 <p>A second HTTP API runs next to the <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/gliner</span></code> endpoint above: <strong>one <code class="docutils literal notranslate"><span class="pre">input</span></code>, many named tasks</strong>. It follows the Knowledgator unified analyze contract, limited to the two task types GLiNER can run: <code class="docutils literal notranslate"><span class="pre">span</span></code> (NER) and, on relation-extraction checkpoints, <code class="docutils literal notranslate"><span class="pre">relation</span></code>. The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/gliner</span></code> endpoint is unchanged.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -656,7 +658,7 @@ to such a model is a no-op.</p>
 </table>
 </div>
 <section id="request">
-<h3>Request<a class="headerlink" href="#request" title="Link to this heading">¶</a></h3>
+<h3>Request<a class="headerlink" href="#request" title="Link to this heading">#</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://localhost:8000/gliner/v1/analyze<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
 </span><span data-line="3"><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{</span>
@@ -694,7 +696,7 @@ to such a model is a no-op.</p>
 <p><code class="docutils literal notranslate"><span class="pre">model</span></code> is required and must be the served id (<code class="docutils literal notranslate"><span class="pre">--model-id</span></code>, default <code class="docutils literal notranslate"><span class="pre">--model</span></code>) or an alias (<code class="docutils literal notranslate"><span class="pre">--model-aliases</span></code>).</p>
 </section>
 <section id="task-fields">
-<h3>Task fields<a class="headerlink" href="#task-fields" title="Link to this heading">¶</a></h3>
+<h3>Task fields<a class="headerlink" href="#task-fields" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -742,7 +744,7 @@ to such a model is a no-op.</p>
 <p>Labels: the model sees the label’s <code class="docutils literal notranslate"><span class="pre">title</span></code> (or its id when there is no title), following <code class="docutils literal notranslate"><span class="pre">--label-template</span></code> (default <code class="docutils literal notranslate"><span class="pre">{title}</span></code>; for example <code class="docutils literal notranslate"><span class="pre">&quot;{title}:</span> <span class="pre">{description}&quot;</span></code>). Results always report the label <strong>id</strong>. <code class="docutils literal notranslate"><span class="pre">metadata</span></code> is never shown to the model; it comes back with <code class="docutils literal notranslate"><span class="pre">include_label_definitions</span></code>.</p>
 </section>
 <section id="structured-input">
-<h3>Structured input<a class="headerlink" href="#structured-input" title="Link to this heading">¶</a></h3>
+<h3>Structured input<a class="headerlink" href="#structured-input" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">input</span></code> can be JSON. It is rendered into one Markdown text, with keys as headings, and every located result reports <code class="docutils literal notranslate"><span class="pre">source</span></code>, the JSON Pointer of the field it came from. Offsets are relative to that field:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"ticket"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Satya Nadella emailed Microsoft support."</span><span class="p">,</span><span class="w"> </span><span class="nt">"customer"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bill Gates"</span><span class="p">}}</span>
 </span></pre></div>
@@ -750,12 +752,12 @@ to such a model is a no-op.</p>
 <p>returns spans such as <code class="docutils literal notranslate"><span class="pre">{&quot;text&quot;:</span> <span class="pre">&quot;Bill</span> <span class="pre">Gates&quot;,</span> <span class="pre">&quot;start&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;end&quot;:</span> <span class="pre">10,</span> <span class="pre">&quot;source&quot;:</span> <span class="pre">&quot;/customer/name&quot;,</span> <span class="pre">...}</span></code>. Spans that overlap a heading or cross two fields are dropped. Media nodes (<code class="docutils literal notranslate"><span class="pre">$type</span></code>) are rejected with <code class="docutils literal notranslate"><span class="pre">UNSUPPORTED_MODALITY</span></code>.</p>
 </section>
 <section id="batching">
-<h3>Batching<a class="headerlink" href="#batching" title="Link to this heading">¶</a></h3>
+<h3>Batching<a class="headerlink" href="#batching" title="Link to this heading">#</a></h3>
 <p>Each task becomes one model row: the input with the task’s own labels, thresholds and flags. Tasks with different label sets are not merged into one row, because GLiNER attends over the labels and the text together, so merging would change predictions. Instead, all rows of a request go through Ray Serve’s dynamic batcher together, alongside the rows of concurrent requests and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/gliner</span></code> calls. A request with three tasks costs three rows of a shared forward pass. Identical rows are run once, both within a request and across the items of a <code class="docutils literal notranslate"><span class="pre">/v1/analyze/batch</span></code> request.</p>
 <p>Inputs longer than the model window (<code class="docutils literal notranslate"><span class="pre">--max-model-len</span></code> words minus the label prompt) run over overlapping windows (<code class="docutils literal notranslate"><span class="pre">--analyze-window-overlap</span></code>, default 0.25), and the results are merged.</p>
 </section>
 <section id="errors">
-<h3>Errors<a class="headerlink" href="#errors" title="Link to this heading">¶</a></h3>
+<h3>Errors<a class="headerlink" href="#errors" title="Link to this heading">#</a></h3>
 <p>Requests are validated in full before anything runs. Errors carry a code and the JSON path of the problem:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"UNSUPPORTED_TASK_TYPE"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GLiNER does not serve 'classify' tasks"</span><span class="p">,</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/tasks/intent/type"</span><span class="p">}}</span>
 </span></pre></div>
@@ -811,7 +813,7 @@ to such a model is a no-op.</p>
 <p>In a batch, each item succeeds or fails on its own, and item error paths are prefixed with <code class="docutils literal notranslate"><span class="pre">/items/{index}</span></code>.</p>
 </section>
 <section id="python">
-<h3>Python<a class="headerlink" href="#python" title="Link to this heading">¶</a></h3>
+<h3>Python<a class="headerlink" href="#python" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNERClient</span><span class="p">,</span> <span class="n">GLiNERAPIError</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">client</span> <span class="o">=</span> <span class="n">GLiNERClient</span><span class="p">()</span>  <span class="c1"># model id is read from /v1/models unless given</span>
@@ -831,7 +833,7 @@ to such a model is a no-op.</p>
 </section>
 </section>
 <section id="docker">
-<h2>Docker<a class="headerlink" href="#docker" title="Link to this heading">¶</a></h2>
+<h2>Docker<a class="headerlink" href="#docker" title="Link to this heading">#</a></h2>
 <p><strong>Build:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>gliner-serve<span class="w"> </span>-f<span class="w"> </span>gliner/serve/Containerfile<span class="w"> </span>.
 </span></pre></div>
@@ -906,7 +908,7 @@ to such a model is a no-op.</p>
 </div>
 </section>
 <section id="shutdown">
-<h2>Shutdown<a class="headerlink" href="#shutdown" title="Link to this heading">¶</a></h2>
+<h2>Shutdown<a class="headerlink" href="#shutdown" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner.serve</span><span class="w"> </span><span class="kn">import</span> <span class="n">shutdown</span>
 </span><span data-line="2"><span class="n">shutdown</span><span class="p">()</span>
 </span></pre></div>
@@ -955,7 +957,7 @@ to such a model is a no-op.</p>
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

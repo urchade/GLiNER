@@ -3,8 +3,8 @@ gliner.modeling.multitask package
 
 .. automodule:: gliner.modeling.multitask
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

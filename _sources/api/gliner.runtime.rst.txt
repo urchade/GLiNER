@@ -3,8 +3,8 @@ gliner.runtime package
 
 .. automodule:: gliner.runtime
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Submodules
 ----------

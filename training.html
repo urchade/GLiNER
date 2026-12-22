@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="Training"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Training"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -194,15 +196,15 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
           <section id="training">
-<h1>Training<a class="headerlink" href="#training" title="Link to this heading">¶</a></h1>
-<p>GLiNER can be easily fine-tuned thanks to its architecture and carefully pre-trained models available on <a class="reference external" href="https://huggingface.co/models?sort=trending&amp;amp;search=gliner">Hugging Face</a>.</p>
+<h1>Training<a class="headerlink" href="#training" title="Link to this heading">#</a></h1>
+<p>GLiNER can be easily fine-tuned thanks to its architecture and carefully pre-trained models available on <a class="reference external" href="https://huggingface.co/models?sort=trending&amp;search=gliner">Hugging Face</a>.</p>
 <section id="quickstart">
-<h2>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h2>
+<h2>Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">#</a></h2>
 <section id="installation">
-<h3>Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h3>
+<h3>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h3>
 <p>To install GLiNER with training dependencies:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Install with training support</span>
 </span><span data-line="2">pip<span class="w"> </span>install<span class="w"> </span>gliner<span class="o">[</span>training<span class="o">]</span>
@@ -210,7 +212,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="simple-training-example">
-<h3>Simple Training Example<a class="headerlink" href="#simple-training-example" title="Link to this heading">¶</a></h3>
+<h3>Simple Training Example<a class="headerlink" href="#simple-training-example" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">gliner</span><span class="w"> </span><span class="kn">import</span> <span class="n">GLiNER</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="c1"># Load a pretrained model</span>
@@ -245,9 +247,9 @@ data-aria-dark="Switch to auto color mode">
 </section>
 </section>
 <section id="dataset-format">
-<h2>Dataset Format<a class="headerlink" href="#dataset-format" title="Link to this heading">¶</a></h2>
+<h2>Dataset Format<a class="headerlink" href="#dataset-format" title="Link to this heading">#</a></h2>
 <section id="basic-format">
-<h3>Basic Format<a class="headerlink" href="#basic-format" title="Link to this heading">¶</a></h3>
+<h3>Basic Format<a class="headerlink" href="#basic-format" title="Link to this heading">#</a></h3>
 <p>GLiNER expects training data as a list of dictionaries with the following structure:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
 </span><span data-line="2">    <span class="s2">"tokenized_text"</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>  <span class="c1"># List of tokens</span>
@@ -264,7 +266,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </section>
 <section id="basic-example">
-<h3>Basic Example<a class="headerlink" href="#basic-example" title="Link to this heading">¶</a></h3>
+<h3>Basic Example<a class="headerlink" href="#basic-example" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="2">    <span class="p">{</span>
 </span><span data-line="3">        <span class="s2">"tokenized_text"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Barack"</span><span class="p">,</span> <span class="s2">"Obama"</span><span class="p">,</span> <span class="s2">"was"</span><span class="p">,</span> <span class="s2">"born"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">,</span> <span class="s2">"Hawaii"</span><span class="p">,</span> <span class="s2">"."</span><span class="p">],</span>
@@ -285,7 +287,7 @@ data-aria-dark="Switch to auto color mode">
 </div>
 </section>
 <section id="advanced-format-explicit-labels-and-negatives">
-<h3>Advanced Format: Explicit Labels and Negatives<a class="headerlink" href="#advanced-format-explicit-labels-and-negatives" title="Link to this heading">¶</a></h3>
+<h3>Advanced Format: Explicit Labels and Negatives<a class="headerlink" href="#advanced-format-explicit-labels-and-negatives" title="Link to this heading">#</a></h3>
 <p>Examples with <code class="docutils literal notranslate"><span class="pre">&quot;ner&quot;:</span> <span class="pre">[]</span></code> are supported. If no candidate entity types are
 available, the processor uses one empty-string label (<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>) with all-zero
 targets. For uni-encoders, this produces an entity marker without label text.
@@ -299,7 +301,7 @@ empty. To train a negative example against specific entity types, supply
 </ol>
 <p>This gives you fine-grained control over the label sampling during training.</p>
 <section id="example-with-explicit-labels">
-<h4>Example with Explicit Labels<a class="headerlink" href="#example-with-explicit-labels" title="Link to this heading">¶</a></h4>
+<h4>Example with Explicit Labels<a class="headerlink" href="#example-with-explicit-labels" title="Link to this heading">#</a></h4>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="2">    <span class="p">{</span>
 </span><span data-line="3">        <span class="s2">"tokenized_text"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Apple"</span><span class="p">,</span> <span class="s2">"Inc."</span><span class="p">,</span> <span class="s2">"hired"</span><span class="p">,</span> <span class="s2">"Tim"</span><span class="p">,</span> <span class="s2">"Cook"</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">,</span> <span class="s2">"1998"</span><span class="p">],</span>
@@ -326,7 +328,7 @@ empty. To train a negative example against specific entity types, supply
 </ul>
 </section>
 <section id="example-with-hard-negatives">
-<h4>Example with Hard Negatives<a class="headerlink" href="#example-with-hard-negatives" title="Link to this heading">¶</a></h4>
+<h4>Example with Hard Negatives<a class="headerlink" href="#example-with-hard-negatives" title="Link to this heading">#</a></h4>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Training example that teaches the model to distinguish between similar types</span>
 </span><span data-line="2"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="3">    <span class="p">{</span>
@@ -353,7 +355,7 @@ empty. To train a negative example against specific entity types, supply
 </section>
 </section>
 <section id="relation-extraction-dataset-format">
-<h3>Relation Extraction Dataset Format<a class="headerlink" href="#relation-extraction-dataset-format" title="Link to this heading">¶</a></h3>
+<h3>Relation Extraction Dataset Format<a class="headerlink" href="#relation-extraction-dataset-format" title="Link to this heading">#</a></h3>
 <p>For relation extraction models (UniEncoderSpanRelex), include relation annotations:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="2">    <span class="p">{</span>
@@ -383,7 +385,7 @@ empty. To train a negative example against specific entity types, supply
 </ul>
 </section>
 <section id="decoder-based-models-dataset-format">
-<h3>Decoder-Based Models Dataset Format<a class="headerlink" href="#decoder-based-models-dataset-format" title="Link to this heading">¶</a></h3>
+<h3>Decoder-Based Models Dataset Format<a class="headerlink" href="#decoder-based-models-dataset-format" title="Link to this heading">#</a></h3>
 <p>For generative decoder models (UniEncoderSpanDecoder), the format is the same, but you can optionally train the decoder:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">train_data</span> <span class="o">=</span> <span class="p">[</span>
 </span><span data-line="2">    <span class="p">{</span>
@@ -401,9 +403,9 @@ empty. To train a negative example against specific entity types, supply
 </section>
 </section>
 <section id="training-configuration">
-<h2>Training Configuration<a class="headerlink" href="#training-configuration" title="Link to this heading">¶</a></h2>
+<h2>Training Configuration<a class="headerlink" href="#training-configuration" title="Link to this heading">#</a></h2>
 <section id="using-configuration-files">
-<h3>Using Configuration Files<a class="headerlink" href="#using-configuration-files" title="Link to this heading">¶</a></h3>
+<h3>Using Configuration Files<a class="headerlink" href="#using-configuration-files" title="Link to this heading">#</a></h3>
 <p>Create a YAML configuration file for reproducible training:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># config.yaml</span>
 </span><span data-line="2">
@@ -455,7 +457,7 @@ empty. To train a negative example against specific entity types, supply
 </div>
 </section>
 <section id="training-script">
-<h3>Training Script<a class="headerlink" href="#training-script" title="Link to this heading">¶</a></h3>
+<h3>Training Script<a class="headerlink" href="#training-script" title="Link to this heading">#</a></h3>
 <p>Save this as <code class="docutils literal notranslate"><span class="pre">train.py</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
@@ -569,7 +571,7 @@ empty. To train a negative example against specific entity types, supply
 </section>
 </section>
 <section id="loss-functions-and-calibration">
-<h2>Loss Functions and Calibration<a class="headerlink" href="#loss-functions-and-calibration" title="Link to this heading">¶</a></h2>
+<h2>Loss Functions and Calibration<a class="headerlink" href="#loss-functions-and-calibration" title="Link to this heading">#</a></h2>
 <p>Pick the loss with <code class="docutils literal notranslate"><span class="pre">loss_type</span></code> (in <code class="docutils literal notranslate"><span class="pre">create_training_args</span></code>, <code class="docutils literal notranslate"><span class="pre">train_model</span></code> kwargs or <code class="docutils literal notranslate"><span class="pre">training.loss_type</span></code> in the YAML config):</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
@@ -608,7 +610,7 @@ empty. To train a negative example against specific entity types, supply
 </span></pre></div>
 </div>
 <section id="post-hoc-calibration-of-a-trained-model">
-<h3>Post-hoc calibration of a trained model<a class="headerlink" href="#post-hoc-calibration-of-a-trained-model" title="Link to this heading">¶</a></h3>
+<h3>Post-hoc calibration of a trained model<a class="headerlink" href="#post-hoc-calibration-of-a-trained-model" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">scripts/calibrate.py</span></code> freezes a trained model and fits a temperature <code class="docutils literal notranslate"><span class="pre">T</span></code> (and, with <code class="docutils literal notranslate"><span class="pre">--fit-bias</span></code>, a bias <code class="docutils literal notranslate"><span class="pre">b</span></code>) on a held-out dataset in GLiNER format, so that <code class="docutils literal notranslate"><span class="pre">sigmoid(logit</span> <span class="pre">/</span> <span class="pre">T</span> <span class="pre">+</span> <span class="pre">b)</span></code> matches how often predictions are correct:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>scripts/calibrate.py<span class="w"> </span>--model<span class="w"> </span>models/checkpoint-1000<span class="w"> </span>--data<span class="w"> </span>dev.json<span class="w"> </span>--output-dir<span class="w"> </span>models/calibrated
 </span></pre></div>
@@ -616,7 +618,7 @@ empty. To train a negative example against specific entity types, supply
 <p>The weights are untouched. The values are stored in the config as <code class="docutils literal notranslate"><span class="pre">logit_temperature</span></code> / <code class="docutils literal notranslate"><span class="pre">logit_bias</span></code> (and <code class="docutils literal notranslate"><span class="pre">rel_logit_temperature</span></code> / <code class="docutils literal notranslate"><span class="pre">rel_logit_bias</span></code> for relations, which can be set by hand), and every decoder applies them. With the temperature alone, predictions at threshold 0.5 stay the same; scores and the meaning of other thresholds change. A bias also moves the 0.5 boundary. The script reports NLL, Brier score, ECE and entry-level precision/recall/F1 before and after, and writes <code class="docutils literal notranslate"><span class="pre">calibration_report.json</span></code> next to the model.</p>
 </section>
 <section id="calibration-head">
-<h3>Calibration head<a class="headerlink" href="#calibration-head" title="Link to this heading">¶</a></h3>
+<h3>Calibration head<a class="headerlink" href="#calibration-head" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">--method</span> <span class="pre">head</span></code> fits a small calibration head, adapted from GLiClass, with the backbone frozen. For every <em>candidate</em> (span, label) pair (raw probability at least <code class="docutils literal notranslate"><span class="pre">--candidate-threshold</span></code>, default 0.01), an MLP looks at:</p>
 <ul class="simple">
 <li><p>the span’s boundary and mean word embeddings,</p></li>
@@ -645,7 +647,7 @@ empty. To train a negative example against specific entity types, supply
 </section>
 </section>
 <section id="best-practices">
-<h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h2>
+<h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p><strong>Start with a pretrained model</strong>: Fine-tuning is almost always better than training from scratch</p></li>
 <li><p><strong>Use validation data</strong>: Monitor overfitting with a separate validation set</p></li>
@@ -702,7 +704,7 @@ empty. To train a negative example against specific entity types, supply
   </div>
 </footer>
       <script src="_static/documentation_options.js?v=dc91f075"></script>
-      <script src="_static/doctools.js?v=9a2dae69"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="_static/shibuya.js?v=50760d75"></script></body>
 </html>

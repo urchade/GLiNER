@@ -6,7 +6,7 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=d140fbf8" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,8 +17,9 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta property="og:type" content="website"/><meta property="og:title" content="gliner.calibration module"/>
-<meta name="twitter:card" content="summary"/>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gliner.calibration module"/>
+    <meta name="twitter:card" content="summary"/>
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -91,6 +92,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.layers.html">gliner.modeling.layers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.loss_functions.html">gliner.modeling.loss_functions module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.outputs.html">gliner.modeling.outputs module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorer_kernels.html">gliner.modeling.scorer_kernels module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.scorers.html">gliner.modeling.scorers module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.span_rep.html">gliner.modeling.span_rep module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gliner.modeling.utils.html">gliner.modeling.utils module</a></li>
@@ -137,7 +139,36 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#gliner.calibration.get_logit_calibration"><code class="docutils literal notranslate"><span class="pre">get_logit_calibration()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.apply_logit_calibration"><code class="docutils literal notranslate"><span class="pre">apply_logit_calibration()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.calibrated_sigmoid"><code class="docutils literal notranslate"><span class="pre">calibrated_sigmoid()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.set_logit_calibration"><code class="docutils literal notranslate"><span class="pre">set_logit_calibration()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.fit_logit_calibration"><code class="docutils literal notranslate"><span class="pre">fit_logit_calibration()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.calibration_metrics"><code class="docutils literal notranslate"><span class="pre">calibration_metrics()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.dataset_entity_types"><code class="docutils literal notranslate"><span class="pre">dataset_entity_types()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.freeze_model"><code class="docutils literal notranslate"><span class="pre">freeze_model()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.collect_entity_logits"><code class="docutils literal notranslate"><span class="pre">collect_entity_logits()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.assign_label_sets"><code class="docutils literal notranslate"><span class="pre">assign_label_sets()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput"><code class="docutils literal notranslate"><span class="pre">CachedOutput</span></code></a><ul>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.words"><code class="docutils literal notranslate"><span class="pre">CachedOutput.words</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.prompts"><code class="docutils literal notranslate"><span class="pre">CachedOutput.prompts</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.logits"><code class="docutils literal notranslate"><span class="pre">CachedOutput.logits</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.targets"><code class="docutils literal notranslate"><span class="pre">CachedOutput.targets</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.mode"><code class="docutils literal notranslate"><span class="pre">CachedOutput.mode</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.CachedOutput.__init__"><code class="docutils literal notranslate"><span class="pre">CachedOutput.__init__()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#gliner.calibration.collect_head_examples"><code class="docutils literal notranslate"><span class="pre">collect_head_examples()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.candidate_cells"><code class="docutils literal notranslate"><span class="pre">candidate_cells()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.candidate_entries"><code class="docutils literal notranslate"><span class="pre">candidate_entries()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.balance_table"><code class="docutils literal notranslate"><span class="pre">balance_table()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.head_loss"><code class="docutils literal notranslate"><span class="pre">head_loss()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.fit_calibrator"><code class="docutils literal notranslate"><span class="pre">fit_calibrator()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.evaluate_head_candidates"><code class="docutils literal notranslate"><span class="pre">evaluate_head_candidates()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.calibration.span_reliability"><code class="docutils literal notranslate"><span class="pre">span_reliability()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -164,10 +195,263 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </div><div class="flex flex-col break-words justify-between">
-      <div class="min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
-        <article class="yue" role="main">
-          <section id="gliner-calibration-module">
-<h1>gliner.calibration module<a class="headerlink" href="#gliner-calibration-module" title="Link to this heading">¶</a></h1>
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="module-gliner.calibration">
+<span id="gliner-calibration-module"></span><h1>gliner.calibration module<a class="headerlink" href="#module-gliner.calibration" title="Link to this heading">#</a></h1>
+<p>Post-hoc probability calibration for GLiNER.</p>
+<p>A trained model’s logits <code class="docutils literal notranslate"><span class="pre">s</span></code> are mapped to probabilities with</p>
+<blockquote>
+<div><p>p = sigmoid(s / T + b)</p>
+</div></blockquote>
+<p>where the temperature <code class="docutils literal notranslate"><span class="pre">T</span></code> and bias <code class="docutils literal notranslate"><span class="pre">b</span></code> live on the model config
+(<code class="docutils literal notranslate"><span class="pre">logit_temperature</span></code> / <code class="docutils literal notranslate"><span class="pre">logit_bias</span></code> for entities and
+<code class="docutils literal notranslate"><span class="pre">rel_logit_temperature</span></code> / <code class="docutils literal notranslate"><span class="pre">rel_logit_bias</span></code> for relations). The defaults
+<code class="docutils literal notranslate"><span class="pre">T=1,</span> <span class="pre">b=0</span></code> leave predictions unchanged. Every decoder goes through
+<a class="reference internal" href="#gliner.calibration.calibrated_sigmoid" title="gliner.calibration.calibrated_sigmoid"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrated_sigmoid()</span></code></a>, so a calibrated config changes the scores (and,
+with <code class="docutils literal notranslate"><span class="pre">b</span> <span class="pre">!=</span> <span class="pre">0</span></code>, which spans pass the threshold) without touching the weights.</p>
+<p><a class="reference internal" href="#gliner.calibration.fit_logit_calibration" title="gliner.calibration.fit_logit_calibration"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_logit_calibration()</span></code></a> fits <code class="docutils literal notranslate"><span class="pre">T</span></code> (and optionally <code class="docutils literal notranslate"><span class="pre">b</span></code>) on held-out
+logits while the model stays frozen; <code class="docutils literal notranslate"><span class="pre">scripts/calibrate.py</span></code> runs it end to end.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.get_logit_calibration">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">get_logit_calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'entity'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#get_logit_calibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.get_logit_calibration" title="Link to this definition">#</a></dt>
+<dd><p>Return <code class="docutils literal notranslate"><span class="pre">(temperature,</span> <span class="pre">bias)</span></code> stored on <code class="docutils literal notranslate"><span class="pre">config</span></code> for <code class="docutils literal notranslate"><span class="pre">kind</span></code> (‘entity’ or ‘relation’).</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.apply_logit_calibration">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">apply_logit_calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'entity'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#apply_logit_calibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.apply_logit_calibration" title="Link to this definition">#</a></dt>
+<dd><p>Return <code class="docutils literal notranslate"><span class="pre">logits</span> <span class="pre">/</span> <span class="pre">T</span> <span class="pre">+</span> <span class="pre">b</span></code>; returns <code class="docutils literal notranslate"><span class="pre">logits</span></code> itself when uncalibrated.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.calibrated_sigmoid">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">calibrated_sigmoid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'entity'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#calibrated_sigmoid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.calibrated_sigmoid" title="Link to this definition">#</a></dt>
+<dd><p>Sigmoid of calibrated logits. Drop-in replacement for <code class="docutils literal notranslate"><span class="pre">torch.sigmoid</span></code> in decoders.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.set_logit_calibration">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">set_logit_calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'entity'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#set_logit_calibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.set_logit_calibration" title="Link to this definition">#</a></dt>
+<dd><p>Store <code class="docutils literal notranslate"><span class="pre">(temperature,</span> <span class="pre">bias)</span></code> on <code class="docutils literal notranslate"><span class="pre">config</span></code> for <code class="docutils literal notranslate"><span class="pre">kind</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.fit_logit_calibration">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">fit_logit_calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#fit_logit_calibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.fit_logit_calibration" title="Link to this definition">#</a></dt>
+<dd><p>Fit temperature (and optionally bias) by minimising weighted BCE on frozen logits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>logits</strong> (<em>Tensor</em>) – 1-D tensor of raw logits for (row, class) entries.</p></li>
+<li><p><strong>labels</strong> (<em>Tensor</em>) – 1-D tensor of {0, 1} targets, same length.</p></li>
+<li><p><strong>weights</strong> (<em>Tensor</em><em> | </em><em>None</em>) – Optional 1-D importance weights (e.g. <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">keep_prob</span></code> for
+subsampled negatives).</p></li>
+<li><p><strong>fit_bias</strong> (<em>bool</em>) – Also fit an additive bias <code class="docutils literal notranslate"><span class="pre">b</span></code>. Changes which entries
+pass a fixed threshold; with <code class="docutils literal notranslate"><span class="pre">False</span></code> only confidence changes.</p></li>
+<li><p><strong>max_iter</strong> (<em>int</em>) – L-BFGS iterations.</p></li>
+<li><p><strong>device</strong> (<em>str</em><em> | </em><em>device</em><em> | </em><em>None</em>) – Device for the optimisation. Defaults to <code class="docutils literal notranslate"><span class="pre">logits.device</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">(temperature,</span> <span class="pre">bias)</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>Tuple</em>[float, float]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.calibration_metrics">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">calibration_metrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_confidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#calibration_metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.calibration_metrics" title="Link to this definition">#</a></dt>
+<dd><p>Calibration and thresholded quality metrics over (row, class) entries.</p>
+<p>Returns NLL, Brier score, expected calibration error (ECE) over all
+entries, ECE restricted to entries with <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">&gt;=</span> <span class="pre">min_confidence</span></code> (the
+region where thresholds act; the full ECE is dominated by easy
+negatives), and entry-level precision / recall / F1 at <code class="docutils literal notranslate"><span class="pre">threshold</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.dataset_entity_types">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">dataset_entity_types</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ner'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#dataset_entity_types"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.dataset_entity_types" title="Link to this definition">#</a></dt>
+<dd><p>Sorted union of entity labels in a GLiNER-format dataset.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.freeze_model">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">freeze_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#freeze_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.freeze_model" title="Link to this definition">#</a></dt>
+<dd><p>Put <code class="docutils literal notranslate"><span class="pre">model</span></code> in eval mode and disable gradients for all its parameters.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.collect_entity_logits">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">collect_entity_logits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entity_types</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels_per_pass</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">neg_keep_prob</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#collect_entity_logits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.collect_entity_logits" title="Link to this definition">#</a></dt>
+<dd><p>Run a frozen GLiNER model over a labelled dataset and gather entity logits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>Any</em>) – A torch-runtime GLiNER model (<code class="docutils literal notranslate"><span class="pre">GLiNER.from_pretrained(...)</span></code>).</p></li>
+<li><p><strong>data</strong> (<em>Sequence</em><em>[</em><em>Dict</em><em>[</em><em>str</em><em>, </em><em>Any</em><em>]</em><em>]</em>) – GLiNER-format examples: <code class="docutils literal notranslate"><span class="pre">{&quot;tokenized_text&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;ner&quot;:</span> <span class="pre">[[start,</span> <span class="pre">end,</span> <span class="pre">label],</span> <span class="pre">...]}</span></code>.</p></li>
+<li><p><strong>batch_size</strong> (<em>int</em>) – Examples per forward pass.</p></li>
+<li><p><strong>entity_types</strong> (<em>Sequence</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>) – Fixed label set given to every example (mirrors
+inference). <code class="docutils literal notranslate"><span class="pre">None</span></code> uses training-style per-example labels
+(gold types plus sampled in-batch negatives).</p></li>
+<li><p><strong>labels_per_pass</strong> (<em>int</em><em> | </em><em>None</em>) – Split <code class="docutils literal notranslate"><span class="pre">entity_types</span></code> into chunks of this size,
+one forward pass per chunk. <code class="docutils literal notranslate"><span class="pre">None</span></code> uses all labels at once.</p></li>
+<li><p><strong>neg_keep_prob</strong> (<em>float</em>) – Keep each negative entry with this probability (to save
+memory); kept negatives get weight <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">neg_keep_prob</span></code>.</p></li>
+<li><p><strong>seed</strong> (<em>int</em>) – Seed for negative subsampling and label sampling.</p></li>
+<li><p><strong>show_progress</strong> (<em>bool</em>) – Log progress at INFO level.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>1-D CPU tensors over valid entries.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">(logits,</span> <span class="pre">labels,</span> <span class="pre">weights)</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.assign_label_sets">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">assign_label_sets</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'example'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">all_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ner'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#assign_label_sets"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.assign_label_sets" title="Link to this definition">#</a></dt>
+<dd><p>Give every example a fixed <code class="docutils literal notranslate"><span class="pre">{key}_labels</span></code> list so collection and evaluation see the same labels.</p>
+<p><code class="docutils literal notranslate"><span class="pre">mode='dataset'</span></code> gives every example <code class="docutils literal notranslate"><span class="pre">all_labels</span></code>. <code class="docutils literal notranslate"><span class="pre">mode='example'</span></code>
+gives an example its gold types plus as many random other types from
+<code class="docutils literal notranslate"><span class="pre">all_labels</span></code> (at least one). Examples that already have <code class="docutils literal notranslate"><span class="pre">{key}_labels</span></code>
+keep them.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">CachedOutput</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">targets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'span'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#CachedOutput"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.CachedOutput" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Frozen-model outputs of one example, trimmed to its words and labels.</p>
+<dl class="field-list simple">
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.words">
+<span class="sig-name descname"><span class="pre">words</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.calibration.CachedOutput.words" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.prompts">
+<span class="sig-name descname"><span class="pre">prompts</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.calibration.CachedOutput.prompts" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.logits">
+<span class="sig-name descname"><span class="pre">logits</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.calibration.CachedOutput.logits" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.targets">
+<span class="sig-name descname"><span class="pre">targets</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tensor</span></span><a class="headerlink" href="#gliner.calibration.CachedOutput.targets" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.mode">
+<span class="sig-name descname"><span class="pre">mode</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'span'</span></span><a class="headerlink" href="#gliner.calibration.CachedOutput.mode" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.calibration.CachedOutput.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">words</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">targets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'span'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#gliner.calibration.CachedOutput.__init__" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.collect_head_examples">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">collect_head_examples</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store_dtype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">torch.float16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#collect_head_examples"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.collect_head_examples" title="Link to this definition">#</a></dt>
+<dd><p>Run the frozen model over labelled data and cache what the calibration head needs.</p>
+<p>Examples should carry <code class="docutils literal notranslate"><span class="pre">ner_labels</span></code> (see <a class="reference internal" href="#gliner.calibration.assign_label_sets" title="gliner.calibration.assign_label_sets"><code class="xref py py-func docutils literal notranslate"><span class="pre">assign_label_sets()</span></code></a>).
+Raw logits are cached even if a head is already attached.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.candidate_cells">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">candidate_cells</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bins</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#candidate_cells"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.candidate_cells" title="Link to this definition">#</a></dt>
+<dd><p>(raw confidence bin over [0.5, 1]) * 2 + (raw decision at 0.5 is correct) per candidate.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.candidate_entries">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">candidate_entries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">calibrator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">examples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#candidate_entries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.candidate_entries" title="Link to this definition">#</a></dt>
+<dd><p>Raw candidate logits and targets (token channels kept as columns), on CPU.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.balance_table">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">balance_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#balance_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.balance_table" title="Link to this definition">#</a></dt>
+<dd><p>Per-cell weights giving every non-empty (confidence bin, correct / wrong) cell equal loss mass.</p>
+<p>Weights are clipped to <code class="docutils literal notranslate"><span class="pre">max_weight</span></code> and renormalised so the total mass is unchanged.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.head_loss">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">head_loss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">targets</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bias_prior_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#head_loss"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.head_loss" title="Link to this definition">#</a></dt>
+<dd><p>Weighted mean over candidates of NLL(sigmoid(beta * z + b)) + priors. Returns (loss, nll).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.fit_calibrator">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">fit_calibrator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">calibrator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">train_examples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eval_examples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bias_prior_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_epochs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weight_decay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">patience</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_base_beta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_fn</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#fit_calibrator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.fit_calibrator" title="Link to this definition">#</a></dt>
+<dd><p>Train the head on cached frozen outputs, keeping the weights with the best held-out NLL.</p>
+<p>The head starts from global scaling (<code class="docutils literal notranslate"><span class="pre">base_beta</span></code>, <code class="docutils literal notranslate"><span class="pre">base_bias</span></code>) and is
+pulled back towards it by the priors. <code class="docutils literal notranslate"><span class="pre">cell_weights</span></code> (from
+<a class="reference internal" href="#gliner.calibration.balance_table" title="gliner.calibration.balance_table"><code class="xref py py-func docutils literal notranslate"><span class="pre">balance_table()</span></code></a>) reweights training candidates by raw confidence
+bin and correctness.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.evaluate_head_candidates">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">evaluate_head_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">calibrator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">examples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_beta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_bias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#evaluate_head_candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.evaluate_head_candidates" title="Link to this definition">#</a></dt>
+<dd><p>Entry-level metrics on candidates for the raw model, global scaling and the head.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.calibration.span_reliability">
+<span class="sig-prename descclassname"><span class="pre">gliner.calibration.</span></span><span class="sig-name descname"><span class="pre">span_reliability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_score</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ner'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/calibration.html#span_reliability"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.calibration.span_reliability" title="Link to this definition">#</a></dt>
+<dd><p>Reliability of decoded spans: of spans with score in a bin, how many are correct.</p>
+<p>Runs normal inference (flat NER) on <code class="docutils literal notranslate"><span class="pre">&quot;</span> <span class="pre">&quot;.join(tokenized_text)</span></code> with each
+example’s <code class="docutils literal notranslate"><span class="pre">{key}_labels</span></code> and a low threshold <code class="docutils literal notranslate"><span class="pre">min_score</span></code>. A span is correct
+when its character offsets and label exactly match a gold entity. ECE is
+<code class="docutils literal notranslate"><span class="pre">sum_b</span> <span class="pre">n_b</span> <span class="pre">/</span> <span class="pre">N</span> <span class="pre">*</span> <span class="pre">|mean</span> <span class="pre">score_b</span> <span class="pre">-</span> <span class="pre">accuracy_b|</span></code> over spans scoring <code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">min_score</span></code>.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -197,7 +481,7 @@ data-aria-dark="Switch to auto color mode">
   </div>
 </footer>
       <script src="../_static/documentation_options.js?v=dc91f075"></script>
-      <script src="../_static/doctools.js?v=9a2dae69"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../_static/shibuya.js?v=9b0e4dde"></script></body>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script></body>
 </html>
