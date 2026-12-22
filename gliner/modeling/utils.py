@@ -6,6 +6,12 @@ import torch.nn.functional as F
 from ..config import SUBTOKEN_POOLING_MODES
 
 
+def _is_compiling() -> bool:
+    """``torch.compiler.is_compiling()``, or False on torch < 2.3 where it does not exist."""
+    is_compiling = getattr(getattr(torch, "compiler", None), "is_compiling", None)
+    return is_compiling() if is_compiling is not None else False
+
+
 def extract_marked_word_embeddings(
     token_embeds: torch.Tensor,
     words_mask: torch.Tensor,
@@ -172,6 +178,7 @@ def extract_prompt_features(
     embed_dim: int,
     embed_ent_token: bool = True,
     prompts_mask: torch.Tensor | None = None,
+    max_num_classes: int | None = None,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Extract prompt/entity type embeddings from special class tokens.
 
@@ -202,6 +209,8 @@ def extract_prompt_features(
         prompts_mask: Optional output of ``extract_prompts_mask``. Only its width is read: it sets the
             number of prompts, so exported graphs take it from an input shape instead of input values.
             Class tokens beyond that width are dropped.
+        max_num_classes: Optional number of prompts, precomputed on CPU to avoid a GPU→CPU sync.
+            Ignored when ``prompts_mask`` is given.
 
     Returns:
         Tuple containing:
@@ -218,7 +227,12 @@ def extract_prompt_features(
     num_class_tokens = torch.sum(class_token_mask, dim=-1, keepdim=True)
 
     # Maximum number of class tokens across batch
-    max_embed_dim = num_class_tokens.max() if prompts_mask is None else prompts_mask.size(1)
+    if prompts_mask is not None:
+        max_embed_dim = prompts_mask.size(1)
+    elif max_num_classes is not None:
+        max_embed_dim = max_num_classes
+    else:
+        max_embed_dim = num_class_tokens.max()
     aranged_class_idx = torch.arange(max_embed_dim, dtype=attention_mask.dtype, device=token_embeds.device).expand(
         batch_size, -1
     )

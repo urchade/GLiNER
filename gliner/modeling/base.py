@@ -63,6 +63,7 @@ ENCODER_KWARGS = (
     "pair_attention_mask",
     "token_lengths",
     "word_lengths",
+    "max_num_classes",
     "adapter_ids",
     "weight_indices",
 )
@@ -493,7 +494,8 @@ class BaseUniEncoderModel(BaseModel):
             attention_mask: Attention mask of shape (B, L).
             text_lengths: Length of each text sequence in batch.
             words_mask: Mask indicating word boundaries.
-            **kwargs: ``max_text_length`` and ``prompts_mask`` for extract_prompt_features_and_word_embeddings.
+            **kwargs: ``max_text_length``, ``prompts_mask`` and ``max_num_classes`` for
+                extract_prompt_features_and_word_embeddings.
 
         Returns:
             Tuple containing:
@@ -536,8 +538,10 @@ class BaseUniEncoderModel(BaseModel):
             Structured prompt and word representations.
         """
         word_lengths = kwargs.pop("word_lengths", None)
-        shape_kwargs = {key: kwargs.pop(key, None) for key in ("max_text_length", "prompts_mask")}
+        shape_kwargs = {key: kwargs.pop(key, None) for key in ("max_text_length", "prompts_mask", "max_num_classes")}
         shape_kwargs = {key: value for key, value in shape_kwargs.items() if value is not None}
+        if "max_text_length" not in shape_kwargs and isinstance(word_lengths, (list, tuple)) and word_lengths:
+            shape_kwargs["max_text_length"] = max(word_lengths)
         token_embeds = self.token_rep_layer(input_ids, attention_mask, **kwargs)
 
         use_precomputed = (
@@ -546,7 +550,9 @@ class BaseUniEncoderModel(BaseModel):
         )
         if use_precomputed:
             batch_size, _, embed_dim = token_embeds.shape
-            max_text_length = shape_kwargs.get("max_text_length", text_lengths.max())
+            max_text_length = shape_kwargs.get("max_text_length")
+            if max_text_length is None:
+                max_text_length = text_lengths.max()
             words_embedding, mask = extract_word_embeddings(
                 token_embeds,
                 words_mask,
@@ -1029,6 +1035,7 @@ class StreamingSpanModel(UniEncoderSpanModel):
             Structured prompt, word, and cache representations.
         """
         word_lengths = kwargs.pop("word_lengths", None)
+        kwargs.pop("max_num_classes", None)
         past_word_length = kwargs.pop("past_word_length", None)
         label_attention_mask = kwargs.pop("label_mask", label_attention_mask)
         if input_ids is None or attention_mask is None:
@@ -1611,9 +1618,8 @@ class BaseBiEncoderModel(BaseModel):
         Returns:
             Structured label and word representations.
         """
-        # word_lengths is only consumed by the RNN path; drop it here so it does
-        # not leak into the label encoder's forward as an unexpected kwarg.
-        kwargs.pop("word_lengths", None)
+        word_lengths = kwargs.pop("word_lengths", None)
+        kwargs.pop("max_num_classes", None)
 
         if labels_embeds is not None:
             token_embeds = self.token_rep_layer.encode_text(input_ids, attention_mask, **kwargs)
@@ -1623,7 +1629,9 @@ class BaseBiEncoderModel(BaseModel):
             )
 
         batch_size, _, embed_dim = token_embeds.shape  # batch size, seq length, embed dim
-        max_text_length = text_lengths.max()
+        max_text_length = (
+            max(word_lengths) if isinstance(word_lengths, (list, tuple)) and word_lengths else text_lengths.max()
+        )
 
         words_embedding, mask = extract_word_embeddings(
             token_embeds,
@@ -3235,8 +3243,11 @@ class UniEncoderSpanRelexModel(UniEncoderSpanModel):
         """
         encoder_kwargs = {key: kwargs[key] for key in ENCODER_KWARGS if key in kwargs}
         word_lengths = encoder_kwargs.pop("word_lengths", None)
+        max_num_classes = encoder_kwargs.pop("max_num_classes", None)
 
         token_embeds = self.token_rep_layer(input_ids, attention_mask, **encoder_kwargs)
+
+        max_text_length = max(word_lengths) if isinstance(word_lengths, (list, tuple)) and word_lengths else None
 
         use_precomputed = (
             getattr(self.config, "precomputed_prompts_mode", False)
@@ -3244,7 +3255,8 @@ class UniEncoderSpanRelexModel(UniEncoderSpanModel):
         )
         if use_precomputed:
             batch_size_e, _, embed_dim_e = token_embeds.shape
-            max_text_length = text_lengths.max()
+            if max_text_length is None:
+                max_text_length = text_lengths.max()
             words_embedding, mask = extract_word_embeddings(
                 token_embeds,
                 words_mask,
@@ -3261,7 +3273,13 @@ class UniEncoderSpanRelexModel(UniEncoderSpanModel):
         else:
             prompts_embedding, prompts_embedding_mask, words_embedding, mask = (
                 self._extract_prompt_features_and_word_embeddings(
-                    token_embeds, input_ids, attention_mask, text_lengths, words_mask
+                    token_embeds,
+                    input_ids,
+                    attention_mask,
+                    text_lengths,
+                    words_mask,
+                    max_text_length=max_text_length,
+                    max_num_classes=max_num_classes,
                 )
             )
 
