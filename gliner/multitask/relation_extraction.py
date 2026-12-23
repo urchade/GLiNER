@@ -132,11 +132,34 @@ class GLiNERRelationExtractor(GLiNERBasePipeline):
         relations: List[str] | None = None,
         entities: List[str] = ["named entity"],
         relation_labels: List[List[str]] | None = None,
-        ner_threshold: float = 0.5,
-        rel_threshold: float = 0.5,
+        ner_threshold: float | None = None,
+        rel_threshold: float | None = None,
         batch_size: int = 8,
+        threshold: float | None = None,
         **kwargs,
     ):
+        """
+        Extracts relations from the texts.
+
+        Args:
+            texts (str|list): Input text or list of texts.
+            relations (list, optional): Relation types. Needed if `relation_labels` is not given.
+            entities (list): Entity types for the entity recognition step.
+            relation_labels (list, optional): Per text "entity <> relation" labels. Skips entity recognition.
+            ner_threshold (float, optional): Entity threshold. Defaults to `threshold`, then to the constructor value.
+            rel_threshold (float, optional): Relation threshold. Defaults to `threshold`, then to the constructor value.
+            batch_size (int): Batch size for processing. Defaults to 8.
+            threshold (float, optional): Threshold for both steps.
+            **kwargs: Additional keyword arguments.
+
+        Returns:
+            list: List of relations for each text.
+        """
+        if ner_threshold is None:
+            ner_threshold = self.ner_threshold if threshold is None else threshold
+        if rel_threshold is None:
+            rel_threshold = self.rel_threshold if threshold is None else threshold
+
         if isinstance(texts, str):
             texts = [texts]
 
