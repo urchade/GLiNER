@@ -2123,31 +2123,25 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
                 - sel_idx: LongTensor of shape (B, M) with original column indices
                   (-1 for padding positions).
         """
-        B, N, D = representations.shape
+        B, _, D = representations.shape
         lengths = rep_mask.sum(dim=-1)
 
-        # Determining ``max_len`` via ``lengths.max().item()`` forces a GPU→CPU sync.
-        # Under ``torch.compile`` with ``capture_scalar_outputs=True`` the ``.item()``
-        # is traced symbolically; in eager execution we fall back to the upper bound
-        # ``N`` so we never block. The mask-based scatter below is correct either way —
-        # padding positions stay zero and are flagged by ``target_mask``/``sel_idx``.
-        if torch.compiler.is_compiling():
-            max_len = lengths.max().item()
-        else:
-            max_len = N
+        # ``N`` is every candidate span (words * max_width), and the decoder input is
+        # allocated per kept row, so padding to ``N`` costs gigabytes per batch. Trimming
+        # to the longest row is worth the one GPU→CPU sync it takes.
+        max_len = int(lengths.max().item())
 
         target_rep = representations.new_zeros(B, max_len, D)
         target_mask = rep_mask.new_zeros(B, max_len)
         sel_idx = rep_mask.new_full((B, max_len), -1)
 
         keep = rep_mask.bool()
-        if keep.any():
-            new_col_idx = (rep_mask.cumsum(dim=1) - 1)[keep]
-            batch_idx, old_col_idx = torch.where(keep)
+        new_col_idx = (rep_mask.cumsum(dim=1) - 1)[keep]
+        batch_idx, old_col_idx = torch.where(keep)
 
-            target_rep[batch_idx, new_col_idx] = representations[batch_idx, old_col_idx]
-            target_mask[batch_idx, new_col_idx] = 1
-            sel_idx[batch_idx, new_col_idx] = old_col_idx
+        target_rep[batch_idx, new_col_idx] = representations[batch_idx, old_col_idx]
+        target_mask[batch_idx, new_col_idx] = 1
+        sel_idx[batch_idx, new_col_idx] = old_col_idx
 
         return target_rep, target_mask, sel_idx
 
@@ -2255,12 +2249,17 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
             **kwargs: Additional generation arguments.
 
         Returns:
-            Generated token IDs of shape (M, L).
+            Generated token IDs of shape (M, L), or (0, 0) if no span is selected.
         """
-        span_tokens, _ = self.get_raw_decoder_inputs(decoder_embedding, decoder_embedding_mask)
+        span_tokens, span_tokens_mask = self.get_raw_decoder_inputs(decoder_embedding, decoder_embedding_mask)
+        if span_tokens.size(0) == 0:
+            return torch.empty(0, 0, dtype=torch.long, device=span_tokens.device)
+
+        # Spans are left-padded to the longest one, so the decoder needs the mask to
+        # ignore the padding.
         results = self.decoder.generate_from_embeds(
             span_tokens,
-            attention_mask=None,
+            attention_mask=span_tokens_mask,
             max_new_tokens=max_new_tokens,
             eos_token_id=eos_token_id,
             pad_token_id=pad_token_id,
@@ -2359,6 +2358,10 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
         token_in_span = (decoder_words_mask.unsqueeze(1) >= span_start.unsqueeze(-1)) & (
             decoder_words_mask.unsqueeze(1) <= span_end.unsqueeze(-1)
         )
+
+        # Padding slots have ``sel_idx == -1``, which maps to a bogus word range that can
+        # cover every padding token of the text and inflate ``max_tokens``.
+        token_in_span = token_in_span & span_msk.bool()
 
         tokens_per_span = token_in_span.sum(-1)
         max_tokens = int(tokens_per_span.max())
@@ -2763,6 +2766,10 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
         token_in_span = (decoder_words_mask.unsqueeze(1) >= span_start.unsqueeze(-1)) & (
             decoder_words_mask.unsqueeze(1) <= span_end.unsqueeze(-1)
         )
+
+        # Padding slots have ``sel_idx == -1``, which maps to a bogus word range that can
+        # cover every padding token of the text and inflate ``max_tokens``.
+        token_in_span = token_in_span & span_msk.bool()
 
         tokens_per_span = token_in_span.sum(-1)
         max_tokens = int(tokens_per_span.max())
