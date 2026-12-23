@@ -103,6 +103,9 @@ class GLiNERRelationExtractor(GLiNERBasePipeline):
         for prediction in predictions:
             curr_relations = []
             for target in prediction:
+                if target.get("start", shift) < shift:  # match inside the prompt
+                    continue
+
                 source, rel_label = target["label"].split("<>")
                 rel = {
                     "source": source.strip(),

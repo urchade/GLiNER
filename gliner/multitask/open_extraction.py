@@ -61,9 +61,20 @@ class GLiNEROpenExtractor(GLiNERBasePipeline):
             **kwargs: Additional keyword arguments.
 
         Returns:
-            list: List of predicted labels for each input.
+            list: List of predicted labels for each input, with `start` and `end` relative to the input text.
+                Matches inside the prompt are dropped.
         """
-        return predictions
+        # prepare_texts puts the prompt and " \n " in front of every text
+        shift = len(self.prompt) + len(" \n ")
+
+        return [
+            [
+                {**pred, "start": pred["start"] - shift, "end": pred["end"] - shift}
+                for pred in prediction
+                if pred["start"] >= shift
+            ]
+            for prediction in predictions
+        ]
 
     def prepare_texts(self, texts: List[str], **kwargs):
         """

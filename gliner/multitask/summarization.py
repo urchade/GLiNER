@@ -64,12 +64,14 @@ class GLiNERSummarizer(GLiNERBasePipeline):
             list: List of predicted labels for each input.
         """
         batch_predicted_labels = []
+        # prepare_texts puts the prompt and " \n " in front of every text
+        shift = len(self.prompt) + len(" \n ")
 
         for prediction in predictions:
             # Sort predictions by score in descending order
             sorted_predictions = sorted(prediction, key=lambda entity: entity["start"], reverse=False)
 
-            extracted_text = [pred["text"] for pred in sorted_predictions]
+            extracted_text = [pred["text"] for pred in sorted_predictions if pred["start"] >= shift]
             batch_predicted_labels.append(" ".join(extracted_text))
 
         return batch_predicted_labels
