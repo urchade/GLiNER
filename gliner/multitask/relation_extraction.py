@@ -1,5 +1,5 @@
 import os
-from typing import List
+from typing import List, Hashable
 
 os.environ["TOKENIZERS_PARALLELISM"] = "true"
 
@@ -263,13 +263,14 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
                 preds.append(result)
         return preds
 
-    def compute_f_score(self, predicts: List[str], true_labels: List[str]):
+    def compute_f_score(self, predicts: List[Hashable], true_labels: List[Hashable]):
         """
         Computes precision, recall, F1 score, and other metrics for the relation extraction task.
 
         Args:
-            predicts (list of str): Predicted relation labels in "source <> relation <> target" format.
-            true_labels (list of str): True relation labels in "source <> relation <> target" format.
+            predicts (list): Predicted relations, such as "source <> relation <> target" strings. Items are
+                compared as a set, so include the document index to score several documents.
+            true_labels (list): True relations in the same format as `predicts`.
 
         Returns:
             tuple: A tuple containing:
@@ -339,6 +340,10 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
             dataset = dataset.shuffle().select(range(min(len(dataset), max_examples)))
 
         test_texts, labels, true_labels = self.prepare_dataset(dataset)
-        predictions = self(test_texts, relation_labels=labels)
-        preds = self.process_results(predictions)
-        return self.compute_f_score(preds, true_labels)
+        predictions = self(test_texts, relation_labels=labels, rel_threshold=threshold)
+
+        # A triple counts once per document. `labels` holds one entry per true label of each document.
+        label_docs = [doc for doc, doc_labels in enumerate(labels) for _ in doc_labels]
+        true_triples = list(zip(label_docs, true_labels, strict=True))
+        preds = [(doc, triple) for doc, pred in enumerate(predictions) for triple in self.process_results([pred])]
+        return self.compute_f_score(preds, true_triples)
