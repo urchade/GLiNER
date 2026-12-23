@@ -120,6 +120,9 @@ class BaseEvaluator(ABC):
             - output_str: Formatted string with P, R, F1 percentages
             - f1: F1 score as a float
 
+        Raises:
+            ValueError: If the ground truth and predictions have different sample counts.
+
         Note:
             This method disables gradient computation with @torch.no_grad()
             for efficiency during evaluation.
@@ -187,7 +190,7 @@ class BaseNEREvaluator(BaseEvaluator):
         """
         all_true_ent = []
         all_outs_ent = []
-        for i, j in zip(self.all_true, self.all_outs, strict=False):
+        for i, j in zip(self.all_true, self.all_outs, strict=True):
             e = self.get_ground_truth(i)
             all_true_ent.append(e)
             e = self.get_predictions(j)
@@ -288,7 +291,7 @@ class BaseRelexEvaluator(BaseEvaluator):
         """
         all_true_rel = []
         all_outs_rel = []
-        for true_item, pred_item in zip(self.all_true, self.all_outs, strict=False):
+        for true_item, pred_item in zip(self.all_true, self.all_outs, strict=True):
             true_ent, true_rel = true_item
             pred_ent, pred_rel = pred_item
             e = self.get_ground_truth(true_ent, true_rel)
