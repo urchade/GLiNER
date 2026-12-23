@@ -369,6 +369,7 @@ def _make_traceable_span_wrapper(model_cls, hidden_size: int, max_width: int, sp
     return _TraceWrapper(model).eval()
 
 
+@pytest.mark.skipif(not hasattr(torch.jit, "trace"), reason="torch.jit.trace was removed in torch 2.16")
 @pytest.mark.parametrize("model_cls", [UniEncoderSpanModel, BiEncoderSpanModel, UniEncoderSpanDecoderModel])
 @pytest.mark.parametrize("span_mode", ["markerV0", "marker"])
 def test_span_models_support_jit_trace(model_cls, span_mode):
