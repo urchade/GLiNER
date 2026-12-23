@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import inspect
 import warnings
 from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 from pathlib import Path
@@ -888,7 +889,15 @@ class Encoder(nn.Module):
         else:
             lengths = attention_mask.sum(dim=-1, dtype=torch.int64).tolist()
         seq_len = int(input_ids.size(1))
-        if not lengths or all(int(ln) == seq_len for ln in lengths):
+
+        model = self.bert_layer.model
+        model = getattr(model, "get_base_model", lambda: model)()  # PEFT hides the wrapped signature
+        embeddings = getattr(model, "embeddings", None)
+        takes_positions = "position_ids" in inspect.signature(model.forward).parameters
+        # Absolute positions must restart in every segment, which needs `position_ids`.
+        cannot_pack = not takes_positions and getattr(embeddings, "position_embeddings", None) is not None
+
+        if cannot_pack or not lengths or all(int(ln) == seq_len for ln in lengths):
             bert_kwargs = dict(kwargs)
             bert_kwargs["attention_mask"] = attention_mask
             if pair_attention_mask is not None:
@@ -923,6 +932,17 @@ class Encoder(nn.Module):
             bert_kwargs["pair_attention_mask"] = packed_mask
         else:
             bert_kwargs["attention_mask"] = attn_to_use
+
+        if takes_positions:
+            position_ids = torch.zeros_like(packed_ids)
+            for row, (offsets, segment_lengths) in enumerate(zip(packed.offsets, packed.lengths, strict=True)):
+                for offset, length in zip(offsets, segment_lengths, strict=True):
+                    position_ids[row, offset : offset + length] = torch.arange(length, device=device)
+            # RoBERTa-style embeddings count positions from padding_idx + 1
+            padding_idx = getattr(embeddings, "padding_idx", None)
+            if padding_idx is not None:
+                position_ids += padding_idx + 1
+            bert_kwargs["position_ids"] = position_ids
 
         token_embeddings = self.bert_layer(
             input_ids=packed_ids,

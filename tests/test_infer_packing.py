@@ -1,9 +1,12 @@
 import random
+from types import SimpleNamespace
 from typing import List
 
 import numpy as np
 import torch
 import pytest
+import transformers
+from transformers import BertConfig, RobertaConfig, DistilBertConfig
 
 from tests.utils_infer import (
     MockEncoder,
@@ -13,6 +16,7 @@ from tests.utils_infer import (
     make_requests,
 )
 from gliner.infer_packing import InferencePackingConfig, pack_requests
+from gliner.modeling.encoder import Encoder
 
 random.seed(1337)
 np.random.seed(1337)
@@ -196,3 +200,46 @@ def test_packed_determinism(model, tokenizer):
         diff = (a - b).abs()
         assert float(diff.max()) == 0.0
 
+
+_TINY = {
+    "vocab_size": 100,
+    "hidden_size": 32,
+    "num_hidden_layers": 2,
+    "num_attention_heads": 4,
+    "intermediate_size": 64,
+}
+
+
+@pytest.mark.parametrize(
+    "encoder_config",
+    [
+        BertConfig(**_TINY),
+        RobertaConfig(**_TINY, pad_token_id=1),
+        DistilBertConfig(vocab_size=100, dim=32, hidden_size=32, n_layers=2, n_heads=4, hidden_dim=64),
+    ],
+    ids=["bert", "roberta", "distilbert"],
+)
+def test_packed_encoding_with_absolute_positions_matches_unpacked(encoder_config):
+    if int(transformers.__version__.split(".")[0]) < 5 and encoder_config.model_type != "distilbert":
+        pytest.skip("transformers 4 rejects the 4D attention mask of packed BERT and RoBERTa inputs")
+    torch.manual_seed(0)
+    config = SimpleNamespace(
+        model_name="none",
+        encoder_config=encoder_config,
+        hidden_size=32,
+        vocab_size=-1,
+        _attn_implementation=None,
+        fuse_layers=False,
+    )
+    encoder = Encoder(config).eval()
+    sequences = [[5, 6, 7, 8, 9, 10], [11, 12, 13, 14], [15, 16, 17]]
+    input_ids = torch.nn.utils.rnn.pad_sequence(
+        [torch.tensor(s) for s in sequences], batch_first=True, padding_value=encoder_config.pad_token_id or 0
+    )
+    attention_mask = torch.nn.utils.rnn.pad_sequence([torch.ones(len(s)) for s in sequences], batch_first=True).long()
+
+    with torch.no_grad():
+        packed = encoder.encode_text(input_ids, attention_mask, packing_config=InferencePackingConfig(max_length=64))
+        for row, sequence in enumerate(sequences):
+            alone = encoder.encode_text(torch.tensor([sequence]), torch.ones(1, len(sequence), dtype=torch.long))
+            torch.testing.assert_close(packed[row, : len(sequence)], alone[0], rtol=1e-4, atol=1e-5)
