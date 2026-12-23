@@ -149,6 +149,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.sort_entities_and_relations"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.sort_entities_and_relations()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.prepare_inputs"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.prepare_inputs()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.prepare_word_mask"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.prepare_word_mask()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.prepare_word_mask_tensor"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.prepare_word_mask_tensor()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.tokenize_inputs"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.tokenize_inputs()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.batch_generate_class_mappings"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.batch_generate_class_mappings()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.processor.BaseProcessor.collate_raw_batch"><code class="docutils literal notranslate"><span class="pre">BaseProcessor.collate_raw_batch()</span></code></a></li>
@@ -430,6 +431,12 @@ independently of the configured pooling strategy.</p></li>
 <dd class="field-even"><p>Word mask array.</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="gliner.data_processing.processor.BaseProcessor.prepare_word_mask_tensor">
+<span class="sig-name descname"><span class="pre">prepare_word_mask_tensor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenized_inputs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_first_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token_level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/data_processing/processor.html#BaseProcessor.prepare_word_mask_tensor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.data_processing.processor.BaseProcessor.prepare_word_mask_tensor" title="Link to this definition">#</a></dt>
+<dd><p>Prepare word-level masks directly as a 2D <code class="docutils literal notranslate"><span class="pre">torch.int64</span></code> tensor.</p>
 </dd></dl>
 
 <dl class="py method">

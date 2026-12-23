@@ -143,6 +143,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#gliner.data_processing.utils.pad_2d_tensor"><code class="docutils literal notranslate"><span class="pre">pad_2d_tensor()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.utils.get_negatives"><code class="docutils literal notranslate"><span class="pre">get_negatives()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.utils.prepare_word_mask"><code class="docutils literal notranslate"><span class="pre">prepare_word_mask()</span></code></a></li>
+<li><a class="reference internal" href="#gliner.data_processing.utils.prepare_word_mask_tensor"><code class="docutils literal notranslate"><span class="pre">prepare_word_mask_tensor()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.utils.make_mapping"><code class="docutils literal notranslate"><span class="pre">make_mapping()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.utils.prepare_span_idx"><code class="docutils literal notranslate"><span class="pre">prepare_span_idx()</span></code></a></li>
 <li><a class="reference internal" href="#gliner.data_processing.utils.prepare_streaming_span_idx"><code class="docutils literal notranslate"><span class="pre">prepare_streaming_span_idx()</span></code></a></li>
@@ -307,6 +308,17 @@ same length as the corresponding tokenized sequence. Values are:</p>
 </span><span data-line="6"><span class="gp">&gt;&gt;&gt; </span><span class="c1">#                   [CLS, Hel, ##lo, world, SEP]</span>
 </span></pre></div>
 </div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gliner.data_processing.utils.prepare_word_mask_tensor">
+<span class="sig-prename descclassname"><span class="pre">gliner.data_processing.utils.</span></span><span class="sig-name descname"><span class="pre">prepare_word_mask_tensor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">texts</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenized_inputs</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_first_words</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token_level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subtoken_pooling</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'first'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gliner/data_processing/utils.html#prepare_word_mask_tensor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gliner.data_processing.utils.prepare_word_mask_tensor" title="Link to this definition">#</a></dt>
+<dd><p>Create a 2D <code class="docutils literal notranslate"><span class="pre">torch.int64</span></code> word-mask tensor directly.</p>
+<p>Uses the C++17 contiguous buffer builder (zero-copy <code class="docutils literal notranslate"><span class="pre">torch.frombuffer</span></code>) when
+available, avoiding intermediate nested Python lists and <code class="docutils literal notranslate"><span class="pre">torch.tensor</span></code>
+boxing overhead. Falls back to <code class="docutils literal notranslate"><span class="pre">torch.tensor(prepare_word_mask(...))</span></code>.</p>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 
 <dl class="py function">
