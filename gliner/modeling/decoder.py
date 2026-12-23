@@ -412,7 +412,7 @@ class Decoder(nn.Module):
         model = self.decoder_layer.model
         inputs_embeds = inputs_embeds.to(dtype=model.dtype)
         if attention_mask is not None:
-            attention_mask = attention_mask.to(dtype=model.dtype)
+            attention_mask = attention_mask.to(dtype=torch.long)
         device, (B, L0, _) = inputs_embeds.device, inputs_embeds.shape
         cfg = model.config
 

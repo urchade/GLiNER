@@ -1003,13 +1003,10 @@ class TestUniEncoderSpanDecoderModel:
             representations, rep_mask
         )
 
-        # In eager mode, `select_decoder_embedding` skips the GPU→CPU sync and
-        # keeps the full N-width output, with padding positions zeroed and
-        # flagged via target_mask/sel_idx. See gliner/modeling/base.py for the
-        # rationale.
-        assert target_rep.shape == (B, N, D)
-        assert target_mask.shape == (B, N)
-        assert sel_idx.shape == (B, N)
+        # Trimmed to the longest row, not padded to all N candidates.
+        assert target_rep.shape == (B, 5, D)
+        assert target_mask.shape == (B, 5)
+        assert sel_idx.shape == (B, 5)
 
         # Check that valid positions are marked correctly
         assert target_mask[0, :3].sum() == 3

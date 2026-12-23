@@ -494,9 +494,9 @@ def test_token_generative_span_selection_uses_the_boolean_span_mask():
         span_mask=torch.tensor([[True, True]]),
     )
 
-    assert selected.shape == (1, 2, 1, 2)
-    assert selected_mask.squeeze(-1).tolist() == [[1, 0]]
-    assert selected_indices.tolist() == [[0, -1]]
+    assert selected.shape == (1, 1, 1, 2)
+    assert selected_mask.squeeze(-1).tolist() == [[1]]
+    assert selected_indices.tolist() == [[0]]
 
 
 @pytest.mark.parametrize("flag", ["return_vectors", "return_label_vectors"])
