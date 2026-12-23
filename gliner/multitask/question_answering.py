@@ -81,22 +81,31 @@ class GLiNERQuestionAnswerer(GLiNERBasePipeline):
 
         Args:
             texts (list): List of input texts.
-            questions (list|str): Question or list of questions.
+            questions (list|str): Question or list of questions. A single question is asked for every text,
+                several questions are all asked for a single text, and otherwise the i-th question is asked
+                for the i-th text. No texts give no prompts.
             **kwargs: Additional keyword arguments.
 
         Returns:
-            list: List of formatted prompts.
-        """
-        prompts = []
+            list: List of formatted prompts, one per pair of text and question.
 
-        for text in texts:
-            if isinstance(questions, str):
-                question = questions
-            else:
-                question = questions[0]
-            prompt = f"{self.prompt.format(question)} \n {text}"
-            prompts.append(prompt)
-        return prompts
+        Raises:
+            ValueError: If there are texts and `questions` is empty or its length does not fit their number.
+        """
+        if len(texts) == 0:
+            return []
+
+        questions = [questions] if isinstance(questions, str) else list(questions)
+
+        if not questions or (len(questions) > 1 and len(texts) not in (1, len(questions))):
+            raise ValueError(f"Cannot match {len(questions)} questions to {len(texts)} texts.")
+
+        if len(questions) == 1:
+            questions = questions * len(texts)
+        elif len(texts) == 1:
+            texts = list(texts) * len(questions)
+
+        return [f"{self.prompt.format(question)} \n {text}" for text, question in zip(texts, questions, strict=True)]
 
     def __call__(
         self,
