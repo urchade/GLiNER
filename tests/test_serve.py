@@ -1,3 +1,6 @@
+import time
+import asyncio
+import threading
 from unittest.mock import Mock
 
 import pytest
@@ -218,6 +221,34 @@ def test_client_rejects_wrong_number_of_per_text_label_sets():
 
     with pytest.raises(ValueError, match="Per-text labels must have length 2, got 1"):
         client.predict(["John", "Paris"], labels=[{"person": "a human individual"}])
+
+
+def test_predict_async_bounds_requests_in_flight():
+    client = GLiNERClient(max_concurrency=1)
+    lock = threading.Lock()
+    running = []
+    peak = []
+
+    def post(payload):
+        with lock:
+            running.append(payload["text"])
+            peak.append(len(running))
+        time.sleep(0.05)
+        with lock:
+            running.remove(payload["text"])
+        return {"text": payload["text"]}
+
+    client._post = post
+    results = asyncio.run(client.predict_async(["a", "b", "c"], ["person"]))
+
+    assert [result["text"] for result in results] == ["a", "b", "c"]
+    assert max(peak) == 1
+
+
+@pytest.mark.parametrize("max_concurrency", [0, -1])
+def test_client_rejects_non_positive_max_concurrency(max_concurrency):
+    with pytest.raises(ValueError, match="max_concurrency must be positive"):
+        GLiNERClient(max_concurrency=max_concurrency)
 
 
 def test_runtime_server_splits_per_text_labels_into_singleton_batches():

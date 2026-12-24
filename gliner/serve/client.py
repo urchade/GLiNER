@@ -85,6 +85,8 @@ class GLiNERClient:
             model: Model id for process requests. Defaults to the first id
                 ``GET /v1/models`` reports.
         """
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be positive")
         self.url = base_url.rstrip("/") + route_prefix
         self.timeout = timeout
         self.max_concurrency = max_concurrency
@@ -209,7 +211,13 @@ class GLiNERClient:
             for t, label_set in zip(items, labels_list, strict=False)
         ]
 
-        results = await asyncio.gather(*(asyncio.to_thread(self._post, p) for p in payloads))
+        semaphore = asyncio.Semaphore(self.max_concurrency)
+
+        async def post(payload: Dict[str, Any]) -> Dict[str, Any]:
+            async with semaphore:
+                return await asyncio.to_thread(self._post, payload)
+
+        results = await asyncio.gather(*(post(p) for p in payloads))
 
         return results[0] if single else list(results)
 
