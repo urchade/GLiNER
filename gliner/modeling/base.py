@@ -1327,10 +1327,16 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
                 context_encoder_config=getattr(config, "span_encoder_config", None),
             )
 
-    def get_span_representations(self, scores, span_idx, span_mask, words_embedding, labels, threshold):
+    def get_span_representations(
+        self, scores, span_idx, span_mask, words_embedding, labels, threshold, words_mask=None, prompts_mask=None
+    ):
         if span_idx is None:
             span_idx, span_mask = extract_spans_from_tokens(
-                apply_logit_calibration(scores, self.config), labels, threshold
+                apply_logit_calibration(scores, self.config),
+                labels,
+                threshold,
+                word_mask=words_mask,
+                class_mask=prompts_mask,
             )
             span_idx = span_idx * span_mask.unsqueeze(-1).long()
 
@@ -1415,7 +1421,14 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
 
         if getattr(self.config, "represent_spans", False):
             span_rep, span_idx, span_mask = self.get_span_representations(
-                scores, span_idx, span_mask, words_embedding, labels, threshold
+                scores,
+                span_idx,
+                span_mask,
+                words_embedding,
+                labels,
+                threshold,
+                words_mask=mask,
+                prompts_mask=prompts_embedding_mask,
             )
             span_logits = torch.einsum("BND,BCD->BNC", span_rep, prompts_embedding)
         else:
@@ -2034,7 +2047,14 @@ class BiEncoderTokenModel(BaseBiEncoderModel, UniEncoderTokenModel):
 
         if getattr(self.config, "represent_spans", False):
             span_rep, span_idx, span_mask = self.get_span_representations(
-                scores, span_idx, span_mask, words_embedding, labels, threshold
+                scores,
+                span_idx,
+                span_mask,
+                words_embedding,
+                labels,
+                threshold,
+                words_mask=mask,
+                prompts_mask=prompts_embedding_mask,
             )
             span_logits = torch.einsum("BND,BCD->BNC", span_rep, prompts_embedding)
         else:
@@ -2873,7 +2893,14 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
 
         # Get span representations and logits if represent_spans is enabled
         span_rep, span_idx, span_mask = self.get_span_representations(
-            scores, span_idx, span_mask, words_embedding, labels, threshold
+            scores,
+            span_idx,
+            span_mask,
+            words_embedding,
+            labels,
+            threshold,
+            words_mask=mask,
+            prompts_mask=prompts_embedding_mask,
         )
         span_logits = torch.einsum("BND,BCD->BNC", span_rep, prompts_embedding)
 
