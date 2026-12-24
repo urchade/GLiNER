@@ -869,108 +869,110 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="626">            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Stanza model for '</span><span class="si">{</span><span class="n">lang</span><span class="si">}</span><span class="s2">' and fallback '</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">default_lang</span><span class="si">}</span><span class="s2">' could not be loaded."</span><span class="p">)</span>
 </span><span data-line="627">
 </span><span data-line="628">        <span class="k">for</span> <span class="n">sentence</span> <span class="ow">in</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">sentences</span><span class="p">:</span>
-</span><span data-line="629">            <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">sentence</span><span class="o">.</span><span class="n">words</span><span class="p">:</span>
-</span><span data-line="630">                <span class="k">yield</span> <span class="n">word</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">word</span><span class="o">.</span><span class="n">start_char</span><span class="p">,</span> <span class="n">word</span><span class="o">.</span><span class="n">end_char</span></div>
+</span><span data-line="629">            <span class="c1"># Tokens are the pieces of the text itself. A token such as the French "du" can</span>
+</span><span data-line="630">            <span class="c1"># expand to several words ("de", "le"), and those have no offsets.</span>
+</span><span data-line="631">            <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">sentence</span><span class="o">.</span><span class="n">tokens</span><span class="p">:</span>
+</span><span data-line="632">                <span class="k">yield</span> <span class="n">token</span><span class="o">.</span><span class="n">text</span><span class="p">,</span> <span class="n">token</span><span class="o">.</span><span class="n">start_char</span><span class="p">,</span> <span class="n">token</span><span class="o">.</span><span class="n">end_char</span></div>
 
-</span><span data-line="631">
-</span><span data-line="632">
+</span><span data-line="633">
+</span><span data-line="634">
 <div class="viewcode-block" id="WordsSplitter">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.tokenizer.html#gliner.data_processing.tokenizer.WordsSplitter">[docs]</a>
-</span><span data-line="633"><span class="k">class</span><span class="w"> </span><span class="nc">WordsSplitter</span><span class="p">(</span><span class="n">TokenSplitterBase</span><span class="p">):</span>
-</span><span data-line="634"><span class="w">    </span><span class="sd">"""Universal token splitter with multiple backend options.</span>
-</span><span data-line="635">
-</span><span data-line="636"><span class="sd">    Factory class that creates the appropriate token splitter based on the</span>
-</span><span data-line="637"><span class="sd">    specified splitter type. Supports various language-specific and universal</span>
-</span><span data-line="638"><span class="sd">    tokenization strategies.</span>
-</span><span data-line="639"><span class="sd">    """</span>
-</span><span data-line="640">
+</span><span data-line="635"><span class="k">class</span><span class="w"> </span><span class="nc">WordsSplitter</span><span class="p">(</span><span class="n">TokenSplitterBase</span><span class="p">):</span>
+</span><span data-line="636"><span class="w">    </span><span class="sd">"""Universal token splitter with multiple backend options.</span>
+</span><span data-line="637">
+</span><span data-line="638"><span class="sd">    Factory class that creates the appropriate token splitter based on the</span>
+</span><span data-line="639"><span class="sd">    specified splitter type. Supports various language-specific and universal</span>
+</span><span data-line="640"><span class="sd">    tokenization strategies.</span>
+</span><span data-line="641"><span class="sd">    """</span>
+</span><span data-line="642">
 <div class="viewcode-block" id="WordsSplitter.__init__">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.tokenizer.html#gliner.data_processing.tokenizer.WordsSplitter.__init__">[docs]</a>
-</span><span data-line="641">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">splitter_type</span><span class="o">=</span><span class="s2">"whitespace"</span><span class="p">):</span>
-</span><span data-line="642"><span class="w">        </span><span class="sd">"""Initialize the words splitter with the specified backend.</span>
-</span><span data-line="643">
-</span><span data-line="644"><span class="sd">        Args:</span>
-</span><span data-line="645"><span class="sd">            splitter_type: Type of splitter to use. Options are:</span>
-</span><span data-line="646"><span class="sd">                - 'universal': Multi-language with auto-detection</span>
-</span><span data-line="647"><span class="sd">                - 'whitespace': Simple whitespace-based splitting</span>
-</span><span data-line="648"><span class="sd">                - 'spacy': spaCy-based tokenization</span>
-</span><span data-line="649"><span class="sd">                - 'mecab': MeCab for Korean</span>
-</span><span data-line="650"><span class="sd">                - 'jieba': Jieba for Chinese</span>
-</span><span data-line="651"><span class="sd">                - 'hanlp': HanLP for Chinese</span>
-</span><span data-line="652"><span class="sd">                - 'janome': Janome for Japanese</span>
-</span><span data-line="653"><span class="sd">                - 'camel': CAMeL Tools for Arabic</span>
-</span><span data-line="654"><span class="sd">                - 'hindi': Indic NLP for Hindi</span>
-</span><span data-line="655"><span class="sd">                - 'stanza': Stanza multi-language tokenization</span>
-</span><span data-line="656"><span class="sd">                Default is 'whitespace'.</span>
-</span><span data-line="657">
-</span><span data-line="658"><span class="sd">        Raises:</span>
-</span><span data-line="659"><span class="sd">            ValueError: If the specified splitter_type is not implemented.</span>
-</span><span data-line="660"><span class="sd">        """</span>
-</span><span data-line="661">        <span class="k">if</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"universal"</span><span class="p">:</span>
-</span><span data-line="662">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">MultiLangWordsSplitter</span><span class="p">()</span>
-</span><span data-line="663">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"whitespace"</span><span class="p">:</span>
-</span><span data-line="664">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">WhitespaceTokenSplitter</span><span class="p">()</span>
-</span><span data-line="665">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"spacy"</span><span class="p">:</span>
-</span><span data-line="666">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">SpaCyTokenSplitter</span><span class="p">()</span>
-</span><span data-line="667">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"mecab"</span><span class="p">:</span>
-</span><span data-line="668">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">MecabKoTokenSplitter</span><span class="p">()</span>
-</span><span data-line="669">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"jieba"</span><span class="p">:</span>
-</span><span data-line="670">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">JiebaTokenSplitter</span><span class="p">()</span>
-</span><span data-line="671">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"hanlp"</span><span class="p">:</span>
-</span><span data-line="672">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">HanLPTokenSplitter</span><span class="p">()</span>
-</span><span data-line="673">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"janome"</span><span class="p">:</span>
-</span><span data-line="674">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">JanomeJaTokenSplitter</span><span class="p">()</span>
-</span><span data-line="675">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"camel"</span><span class="p">:</span>
-</span><span data-line="676">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">CamelArabicSplitter</span><span class="p">()</span>
-</span><span data-line="677">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"hindi"</span><span class="p">:</span>
-</span><span data-line="678">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">HindiSplitter</span><span class="p">()</span>
-</span><span data-line="679">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"stanza"</span><span class="p">:</span>
-</span><span data-line="680">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">StanzaWordsSplitter</span><span class="p">()</span>
-</span><span data-line="681">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="682">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="683">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">splitter_type</span><span class="si">}</span><span class="s2"> is not implemented, choose between "</span>
-</span><span data-line="684">                <span class="s2">"'whitespace', 'spacy', 'jieba', 'hanlp' and 'mecab'"</span>
-</span><span data-line="685">            <span class="p">)</span></div>
+</span><span data-line="643">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">splitter_type</span><span class="o">=</span><span class="s2">"whitespace"</span><span class="p">):</span>
+</span><span data-line="644"><span class="w">        </span><span class="sd">"""Initialize the words splitter with the specified backend.</span>
+</span><span data-line="645">
+</span><span data-line="646"><span class="sd">        Args:</span>
+</span><span data-line="647"><span class="sd">            splitter_type: Type of splitter to use. Options are:</span>
+</span><span data-line="648"><span class="sd">                - 'universal': Multi-language with auto-detection</span>
+</span><span data-line="649"><span class="sd">                - 'whitespace': Simple whitespace-based splitting</span>
+</span><span data-line="650"><span class="sd">                - 'spacy': spaCy-based tokenization</span>
+</span><span data-line="651"><span class="sd">                - 'mecab': MeCab for Korean</span>
+</span><span data-line="652"><span class="sd">                - 'jieba': Jieba for Chinese</span>
+</span><span data-line="653"><span class="sd">                - 'hanlp': HanLP for Chinese</span>
+</span><span data-line="654"><span class="sd">                - 'janome': Janome for Japanese</span>
+</span><span data-line="655"><span class="sd">                - 'camel': CAMeL Tools for Arabic</span>
+</span><span data-line="656"><span class="sd">                - 'hindi': Indic NLP for Hindi</span>
+</span><span data-line="657"><span class="sd">                - 'stanza': Stanza multi-language tokenization</span>
+</span><span data-line="658"><span class="sd">                Default is 'whitespace'.</span>
+</span><span data-line="659">
+</span><span data-line="660"><span class="sd">        Raises:</span>
+</span><span data-line="661"><span class="sd">            ValueError: If the specified splitter_type is not implemented.</span>
+</span><span data-line="662"><span class="sd">        """</span>
+</span><span data-line="663">        <span class="k">if</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"universal"</span><span class="p">:</span>
+</span><span data-line="664">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">MultiLangWordsSplitter</span><span class="p">()</span>
+</span><span data-line="665">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"whitespace"</span><span class="p">:</span>
+</span><span data-line="666">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">WhitespaceTokenSplitter</span><span class="p">()</span>
+</span><span data-line="667">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"spacy"</span><span class="p">:</span>
+</span><span data-line="668">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">SpaCyTokenSplitter</span><span class="p">()</span>
+</span><span data-line="669">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"mecab"</span><span class="p">:</span>
+</span><span data-line="670">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">MecabKoTokenSplitter</span><span class="p">()</span>
+</span><span data-line="671">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"jieba"</span><span class="p">:</span>
+</span><span data-line="672">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">JiebaTokenSplitter</span><span class="p">()</span>
+</span><span data-line="673">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"hanlp"</span><span class="p">:</span>
+</span><span data-line="674">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">HanLPTokenSplitter</span><span class="p">()</span>
+</span><span data-line="675">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"janome"</span><span class="p">:</span>
+</span><span data-line="676">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">JanomeJaTokenSplitter</span><span class="p">()</span>
+</span><span data-line="677">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"camel"</span><span class="p">:</span>
+</span><span data-line="678">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">CamelArabicSplitter</span><span class="p">()</span>
+</span><span data-line="679">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"hindi"</span><span class="p">:</span>
+</span><span data-line="680">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">HindiSplitter</span><span class="p">()</span>
+</span><span data-line="681">        <span class="k">elif</span> <span class="n">splitter_type</span> <span class="o">==</span> <span class="s2">"stanza"</span><span class="p">:</span>
+</span><span data-line="682">            <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span> <span class="o">=</span> <span class="n">StanzaWordsSplitter</span><span class="p">()</span>
+</span><span data-line="683">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="684">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="685">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">splitter_type</span><span class="si">}</span><span class="s2"> is not implemented, choose between "</span>
+</span><span data-line="686">                <span class="s2">"'whitespace', 'spacy', 'jieba', 'hanlp' and 'mecab'"</span>
+</span><span data-line="687">            <span class="p">)</span></div>
 
-</span><span data-line="686">
-</span><span data-line="687">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
-</span><span data-line="688"><span class="w">        </span><span class="sd">"""Split text into tokens using the configured splitter.</span>
-</span><span data-line="689">
-</span><span data-line="690"><span class="sd">        Args:</span>
-</span><span data-line="691"><span class="sd">            text: The input text to tokenize.</span>
-</span><span data-line="692">
-</span><span data-line="693"><span class="sd">        Yields:</span>
-</span><span data-line="694"><span class="sd">            tuple: A tuple of (token, start_index, end_index).</span>
-</span><span data-line="695"><span class="sd">        """</span>
-</span><span data-line="696">        <span class="k">yield from</span> <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span data-line="697">
+</span><span data-line="688">
+</span><span data-line="689">    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+</span><span data-line="690"><span class="w">        </span><span class="sd">"""Split text into tokens using the configured splitter.</span>
+</span><span data-line="691">
+</span><span data-line="692"><span class="sd">        Args:</span>
+</span><span data-line="693"><span class="sd">            text: The input text to tokenize.</span>
+</span><span data-line="694">
+</span><span data-line="695"><span class="sd">        Yields:</span>
+</span><span data-line="696"><span class="sd">            tuple: A tuple of (token, start_index, end_index).</span>
+</span><span data-line="697"><span class="sd">        """</span>
+</span><span data-line="698">        <span class="k">yield from</span> <span class="bp">self</span><span class="o">.</span><span class="n">splitter</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="699">
 <div class="viewcode-block" id="WordsSplitter.split_batch">
 <a class="viewcode-back" href="../../../api/gliner.data_processing.tokenizer.html#gliner.data_processing.tokenizer.WordsSplitter.split_batch">[docs]</a>
-</span><span data-line="698">    <span class="k">def</span><span class="w"> </span><span class="nf">split_batch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">texts</span><span class="p">):</span>
-</span><span data-line="699"><span class="w">        </span><span class="sd">"""Split a batch of texts, delegating to the backend's batch method if available.</span>
-</span><span data-line="700">
-</span><span data-line="701"><span class="sd">        Args:</span>
-</span><span data-line="702"><span class="sd">            texts: Sequence of input strings.</span>
-</span><span data-line="703">
-</span><span data-line="704"><span class="sd">        Returns:</span>
-</span><span data-line="705"><span class="sd">            Tuple of ``(all_tokens, all_starts, all_ends)`` lists.</span>
-</span><span data-line="706"><span class="sd">        """</span>
-</span><span data-line="707">        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__call__</span> <span class="ow">is</span> <span class="n">WordsSplitter</span><span class="o">.</span><span class="fm">__call__</span><span class="p">:</span>
-</span><span data-line="708">            <span class="n">backend_split_batch</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">splitter</span><span class="p">,</span> <span class="s2">"split_batch"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span data-line="709">            <span class="k">if</span> <span class="n">backend_split_batch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="710">                <span class="k">return</span> <span class="n">backend_split_batch</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
-</span><span data-line="711">
-</span><span data-line="712">        <span class="n">all_tokens</span><span class="p">,</span> <span class="n">all_starts</span><span class="p">,</span> <span class="n">all_ends</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
-</span><span data-line="713">        <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">texts</span><span class="p">:</span>
-</span><span data-line="714">            <span class="n">t_list</span><span class="p">,</span> <span class="n">s_list</span><span class="p">,</span> <span class="n">e_list</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
-</span><span data-line="715">            <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
-</span><span data-line="716">                <span class="n">t_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
-</span><span data-line="717">                <span class="n">s_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
-</span><span data-line="718">                <span class="n">e_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
-</span><span data-line="719">            <span class="n">all_tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t_list</span><span class="p">)</span>
-</span><span data-line="720">            <span class="n">all_starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s_list</span><span class="p">)</span>
-</span><span data-line="721">            <span class="n">all_ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e_list</span><span class="p">)</span>
-</span><span data-line="722">        <span class="k">return</span> <span class="n">all_tokens</span><span class="p">,</span> <span class="n">all_starts</span><span class="p">,</span> <span class="n">all_ends</span></div>
+</span><span data-line="700">    <span class="k">def</span><span class="w"> </span><span class="nf">split_batch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">texts</span><span class="p">):</span>
+</span><span data-line="701"><span class="w">        </span><span class="sd">"""Split a batch of texts, delegating to the backend's batch method if available.</span>
+</span><span data-line="702">
+</span><span data-line="703"><span class="sd">        Args:</span>
+</span><span data-line="704"><span class="sd">            texts: Sequence of input strings.</span>
+</span><span data-line="705">
+</span><span data-line="706"><span class="sd">        Returns:</span>
+</span><span data-line="707"><span class="sd">            Tuple of ``(all_tokens, all_starts, all_ends)`` lists.</span>
+</span><span data-line="708"><span class="sd">        """</span>
+</span><span data-line="709">        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__call__</span> <span class="ow">is</span> <span class="n">WordsSplitter</span><span class="o">.</span><span class="fm">__call__</span><span class="p">:</span>
+</span><span data-line="710">            <span class="n">backend_split_batch</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">splitter</span><span class="p">,</span> <span class="s2">"split_batch"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span data-line="711">            <span class="k">if</span> <span class="n">backend_split_batch</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="712">                <span class="k">return</span> <span class="n">backend_split_batch</span><span class="p">(</span><span class="n">texts</span><span class="p">)</span>
+</span><span data-line="713">
+</span><span data-line="714">        <span class="n">all_tokens</span><span class="p">,</span> <span class="n">all_starts</span><span class="p">,</span> <span class="n">all_ends</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span data-line="715">        <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">texts</span><span class="p">:</span>
+</span><span data-line="716">            <span class="n">t_list</span><span class="p">,</span> <span class="n">s_list</span><span class="p">,</span> <span class="n">e_list</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span data-line="717">            <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="ow">in</span> <span class="bp">self</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
+</span><span data-line="718">                <span class="n">t_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+</span><span data-line="719">                <span class="n">s_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+</span><span data-line="720">                <span class="n">e_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+</span><span data-line="721">            <span class="n">all_tokens</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">t_list</span><span class="p">)</span>
+</span><span data-line="722">            <span class="n">all_starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">s_list</span><span class="p">)</span>
+</span><span data-line="723">            <span class="n">all_ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e_list</span><span class="p">)</span>
+</span><span data-line="724">        <span class="k">return</span> <span class="n">all_tokens</span><span class="p">,</span> <span class="n">all_starts</span><span class="p">,</span> <span class="n">all_ends</span></div>
 </div>
 
 </span></pre></div>
