@@ -3690,7 +3690,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
             end_to_widx.setdefault(end, index)
         ner = []
         for pred in preds:
-            start, end, label = pred["start"], pred["end"], pred["label"].lower()
+            start, end, label = pred["start"], pred["end"], pred["label"]
             span_text = text[start:end]
             start += len(span_text) - len(span_text.lstrip())
             end -= len(span_text) - len(span_text.rstrip())

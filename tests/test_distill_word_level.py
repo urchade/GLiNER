@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from gliner.model import BaseEncoderGLiNER
+from gliner.data_processing.processor import BaseProcessor
 from gliner.data_processing.tokenizer import WhitespaceTokenSplitter
 
 
@@ -25,7 +26,7 @@ def test_punctuation_neighbors_stay_in_the_distillation_set():
     )
 
     assert sample["tokenized_text"] == ["Born", "in", "Honolulu", ",", "Hawaii", "."]
-    assert sample["ner"] == [(2, 2, "location"), (4, 4, "location")]
+    assert sample["ner"] == [(2, 2, "Location"), (4, 4, "Location")]
 
 
 def test_multiword_span_ending_before_a_comma_keeps_both_words():
@@ -35,5 +36,12 @@ def test_multiword_span_ending_before_a_comma_keeps_both_words():
         [{"start": 0, "end": text.index(","), "label": "Location"}],
     )
 
-    assert sample["ner"] == [(0, 1, "location")]
+    assert sample["ner"] == [(0, 1, "Location")]
     assert sample["tokenized_text"][:2] == ["New", "York"]
+
+
+def test_capitalized_labels_stay_training_targets():
+    sample = _model()._predictions_to_word_level("Alice visited Paris", [{"start": 0, "end": 5, "label": "Person"}])
+
+    # The class ids are built from the labels as the caller wrote them.
+    assert BaseProcessor.get_dict(sample["ner"], {"Person": 1}) == {(0, 0): 1}
