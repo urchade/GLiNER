@@ -626,8 +626,10 @@ class StanzaWordsSplitter(TokenSplitterBase):
             raise RuntimeError(f"Stanza model for '{lang}' and fallback '{self.default_lang}' could not be loaded.")
 
         for sentence in pipeline(text).sentences:
-            for word in sentence.words:
-                yield word.text, word.start_char, word.end_char
+            # Tokens are the pieces of the text itself. A token such as the French "du" can
+            # expand to several words ("de", "le"), and those have no offsets.
+            for token in sentence.tokens:
+                yield token.text, token.start_char, token.end_char
 
 
 class WordsSplitter(TokenSplitterBase):
