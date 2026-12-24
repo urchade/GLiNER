@@ -1825,7 +1825,8 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
             max_neg_type_ratio = int(self.config.max_neg_type_ratio)
             neg_type_ratio = random.randint(0, max_neg_type_ratio) if max_neg_type_ratio else 0
 
-            # Augmentation metadata (set by augment_example)
+            # Augmentation metadata (set by augment_example). The annotations of a dropped type are
+            # gone, so prompting it, also as a negative, would train the model to reject it.
             dropped_ent_types = b.get("_dropped_ent_types", set())
             dropped_rel_types = b.get("_dropped_rel_types", set())
 
@@ -1833,11 +1834,13 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
             if "ner_negatives" in b:
                 negs_i = b["ner_negatives"]
             else:
-                negs_i = ner_negatives[: len(b["ner"]) * neg_type_ratio] if neg_type_ratio else []
+                candidates = [t for t in ner_negatives if t not in dropped_ent_types]
+                negs_i = candidates[: len(b["ner"]) * neg_type_ratio] if neg_type_ratio else []
 
             if "ner_labels" in b:
                 explicit_negatives = b.get("ner_negatives", [])
                 types = _types_with_explicit_negatives(b["ner_labels"], explicit_negatives)
+                types = [t for t in types if t not in dropped_ent_types]
             else:
                 # Exclude dropped entity types ("other" replacements are already in ner)
                 ent_types = [el[-1] for el in b["ner"] if el[-1] not in dropped_ent_types]
@@ -1845,7 +1848,7 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
                 random.shuffle(types)
                 types = types[: int(self.config.max_types)]
 
-            if not b["ner"] and not types:
+            if not types:
                 # Supply an unnamed NER candidate without inventing relation types.
                 types = [""]
 
@@ -1858,11 +1861,13 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
             if "rel_negatives" in b:
                 rel_negs_i = b["rel_negatives"]
             else:
-                rel_negs_i = rel_negatives[: len(b.get("relations", [])) * neg_type_ratio] if neg_type_ratio else []
+                rel_candidates = [t for t in rel_negatives if t not in dropped_rel_types]
+                rel_negs_i = rel_candidates[: len(b.get("relations", [])) * neg_type_ratio] if neg_type_ratio else []
 
             if "rel_labels" in b:
                 explicit_rel_negatives = b.get("rel_negatives", [])
                 rel_types = _types_with_explicit_negatives(b["rel_labels"], explicit_rel_negatives)
+                rel_types = [t for t in rel_types if t not in dropped_rel_types]
             else:
                 # Exclude dropped relation types
                 active_rel_types = [el[-1] for el in b.get("relations", []) if el[-1] not in dropped_rel_types]
