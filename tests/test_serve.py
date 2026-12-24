@@ -251,6 +251,13 @@ def test_client_rejects_non_positive_max_concurrency(max_concurrency):
         GLiNERClient(max_concurrency=max_concurrency)
 
 
+def test_client_returns_no_results_for_an_empty_text_list():
+    client = GLiNERClient()
+    client._post = lambda payload: pytest.fail("no request expected")
+
+    assert client.predict([], ["person"]) == []
+
+
 def test_runtime_server_splits_per_text_labels_into_singleton_batches():
     server = GLiNERServer.__new__(GLiNERServer)
     server.model = Mock(is_runtime_model=True)

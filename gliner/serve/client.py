@@ -168,8 +168,8 @@ class GLiNERClient:
             for t, label_set in zip(items, labels_list, strict=False)
         ]
 
-        if len(payloads) == 1:
-            results = [self._post(payloads[0])]
+        if len(payloads) <= 1:
+            results = [self._post(p) for p in payloads]
         else:
             from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
 
