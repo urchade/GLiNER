@@ -4,6 +4,7 @@ import torch
 import pytest
 
 from gliner.model import UniEncoderTokenGLiNER
+from gliner.modeling.base import BiEncoderTokenModel, UniEncoderTokenModel, UniEncoderTokenDecoderModel
 from gliner.decoding.decoder import TokenDecoder
 from gliner.modeling.outputs import GLiNERBaseOutput
 from gliner.data_processing.tokenizer import WordsSplitter
@@ -72,3 +73,48 @@ def test_low_threshold_token_inference_maps_only_real_words():
     assert [[entity["text"] for entity in entities] for entities in results] == [["Alice"], [], ["Paris"]]
     assert (results[0][0]["start"], results[0][0]["end"]) == (0, 5)
     assert (results[2][0]["start"], results[2][0]["end"]) == (9, 14)
+
+
+@pytest.mark.parametrize("cls", [UniEncoderTokenModel, BiEncoderTokenModel, UniEncoderTokenDecoderModel])
+def test_span_level_token_models_ignore_padding(cls):
+    """With ``represent_spans``, a text gets the same entities in a padded batch as on its own."""
+    config = SimpleNamespace(represent_spans=True)
+    tokens = [["Alice", "works", "in", "Paris"], ["Bob", "left"]]
+    mappings = [{1: "person", 2: "location"}, {1: "person"}]
+    scores = torch.full((2, 4, 2, 3), -10.0)
+    scores[0, 0, 0] = scores[0, 3, 1] = 5.0
+    scores[1, 0, 0] = 5.0
+    scores[1, 2:] = 5.0  # padded words
+    scores[1, :, 1] = 5.0  # padded label
+    word_mask = torch.tensor([[1, 1, 1, 1], [1, 1, 0, 0]])
+    label_mask = torch.tensor([[1, 1], [1, 0]])
+
+    def predict(row, num_words, num_labels):
+        model = cls.__new__(cls)
+        torch.nn.Module.__init__(model)
+        model.config = config
+        rows = scores[row, :num_words, :num_labels]
+        model.get_representations = lambda *_, **__: SimpleNamespace(
+            prompts_embedding=torch.ones(len(rows), num_labels, 1),
+            prompts_embedding_mask=label_mask[row, :num_labels],
+            words_embedding=torch.ones(len(rows), num_words, 1),
+            mask=word_mask[row, :num_words],
+        )
+        model.scorer = lambda *_, **__: rows
+        model.span_rep_layer = lambda _, span_idx: torch.ones(*span_idx.shape[:2], 1)
+        output = model(threshold=0.5)
+        return TokenDecoder(config).decode(
+            tokens[row],
+            mappings[row],
+            output.logits,
+            span_logits=output.span_logits,
+            span_idx=output.span_idx,
+            span_mask=output.span_mask,
+            flat_ner=False,
+            threshold=0.5,
+        )
+
+    batched = predict(slice(0, 2), num_words=4, num_labels=2)
+
+    assert batched == predict(slice(0, 1), 4, 2) + predict(slice(1, 2), 2, 1)
+    assert [(span.start, span.end, span.entity_type) for span in batched[1]] == [(0, 0, "person")]
