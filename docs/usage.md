@@ -1816,6 +1816,9 @@ model.compress_prompt_embeddings(
 )
 ```
 
+For relex models, pass `rel_labels` as well. The pseudo-labels then contain
+relations, and `distill_threshold` applies to entities and relations.
+
 Relevant knobs:
 
 - `distill_threshold`: confidence cutoff used when the raw model produces

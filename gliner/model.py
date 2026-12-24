@@ -3634,16 +3634,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
         if distill:
             self.eval()
             with torch.no_grad():
-                preds = self.inference(
-                    texts,
-                    labels,
-                    flat_ner=True,
-                    threshold=distill_threshold,
-                    batch_size=batch_size,
-                )
-            distill_data = [self._predictions_to_word_level(t, p) for t, p in zip(texts, preds, strict=False)]
-            for sample in distill_data:
-                sample["ner_labels"] = labels
+                distill_data = self._pseudo_label(texts, labels, rel_labels, distill_threshold, batch_size)
 
         self._compute_prompt_embeddings(
             texts=texts,
@@ -3673,13 +3664,28 @@ class BaseEncoderGLiNER(BaseGLiNER):
             )
             self.eval()
 
-    def _predictions_to_word_level(self, text: str, preds: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _pseudo_label(
+        self, texts: List[str], labels: List[str], rel_labels: List[str] | None, threshold: float, batch_size: int
+    ) -> List[Dict[str, Any]]:
+        """Return ``texts`` as training samples annotated with the model's own predictions."""
+        preds = self.inference(texts, labels, flat_ner=True, threshold=threshold, batch_size=batch_size)
+        samples = [self._predictions_to_word_level(t, p) for t, p in zip(texts, preds, strict=False)]
+        for sample in samples:
+            sample["ner_labels"] = labels
+        return samples
+
+    def _predictions_to_word_level(
+        self, text: str, preds: List[Dict[str, Any]], relations: List[Dict[str, Any]] | None = None
+    ) -> Dict[str, Any]:
         """Convert char-offset predictions to the model's word-level NER format.
 
         Word boundaries come from the same splitter used at inference. Splitting
         on whitespace keeps punctuation attached to the previous word, so a
         predicted span such as ``Honolulu`` in ``Honolulu,`` matches neither
         word and is dropped from the distillation set.
+
+        Relations refer to their head and tail by position in ``ner``. A relation
+        is dropped if its head or tail is dropped.
         """
         pieces = list(self.data_processor.words_splitter(text))
         words = [token for token, _, _ in pieces]
@@ -3689,6 +3695,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
             start_to_widx.setdefault(start, index)
             end_to_widx.setdefault(end, index)
         ner = []
+        ner_index = {}
         for pred in preds:
             start, end, label = pred["start"], pred["end"], pred["label"].lower()
             span_text = text[start:end]
@@ -3697,8 +3704,18 @@ class BaseEncoderGLiNER(BaseGLiNER):
             word_start = start_to_widx.get(start)
             word_end = end_to_widx.get(end)
             if word_start is not None and word_end is not None and word_end >= word_start:
+                ner_index[pred["start"], pred["end"]] = len(ner)
                 ner.append((word_start, word_end, label))
-        return {"tokenized_text": words, "ner": ner}
+        sample = {"tokenized_text": words, "ner": ner}
+        if relations is not None:
+            sample["relations"] = []
+            for relation in relations:
+                head, tail = (
+                    ner_index.get((relation[role]["start"], relation[role]["end"])) for role in ("head", "tail")
+                )
+                if head is not None and tail is not None:
+                    sample["relations"].append((head, tail, relation["relation"]))
+        return sample
 
     @torch.no_grad()
     def _compute_prompt_embeddings(
@@ -6634,6 +6651,19 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             return all_entities, all_relations
 
         return all_entities
+
+    def _pseudo_label(
+        self, texts: List[str], labels: List[str], rel_labels: List[str] | None, threshold: float, batch_size: int
+    ) -> List[Dict[str, Any]]:
+        """Return ``texts`` as training samples annotated with predicted entities and relations."""
+        rel_labels = rel_labels or []
+        preds = self.inference(
+            texts, labels, relations=rel_labels, flat_ner=True, threshold=threshold, batch_size=batch_size
+        )
+        samples = [self._predictions_to_word_level(*sample) for sample in zip(texts, *preds, strict=False)]
+        for sample in samples:
+            sample.update(ner_labels=labels, rel_labels=rel_labels)
+        return samples
 
     def predict_entities(
         self,
