@@ -312,7 +312,7 @@ class AsyncStreamingEngine:
                 break
             try:
                 item = await asyncio.wait_for(self._queue.get(), timeout=remaining)
-            except TimeoutError:
+            except asyncio.TimeoutError:  # not the builtin TimeoutError before Python 3.11
                 break
             if item is self._STOP:
                 self._queue.task_done()
