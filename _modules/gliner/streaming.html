@@ -519,7 +519,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="312">                <span class="k">break</span>
 </span><span data-line="313">            <span class="k">try</span><span class="p">:</span>
 </span><span data-line="314">                <span class="n">item</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">wait_for</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_queue</span><span class="o">.</span><span class="n">get</span><span class="p">(),</span> <span class="n">timeout</span><span class="o">=</span><span class="n">remaining</span><span class="p">)</span>
-</span><span data-line="315">            <span class="k">except</span> <span class="ne">TimeoutError</span><span class="p">:</span>
+</span><span data-line="315">            <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">:</span>  <span class="c1"># not the builtin TimeoutError before Python 3.11</span>
 </span><span data-line="316">                <span class="k">break</span>
 </span><span data-line="317">            <span class="k">if</span> <span class="n">item</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">_STOP</span><span class="p">:</span>
 </span><span data-line="318">                <span class="bp">self</span><span class="o">.</span><span class="n">_queue</span><span class="o">.</span><span class="n">task_done</span><span class="p">()</span>
