@@ -178,7 +178,7 @@ class MyCustomProcessor(BaseProcessor):
 The decoder converts model outputs to predictions:
 
 ```python
-from gliner.decoding import BaseDecoder
+from gliner.decoding.decoder import BaseDecoder
 
 class MyCustomDecoder(BaseDecoder):
     """Custom decoder for model outputs."""
@@ -212,7 +212,7 @@ class MyCustomDecoder(BaseDecoder):
 The wrapper ties everything together:
 
 ```python
-from gliner import BaseGLiNER
+from gliner.model import BaseGLiNER
 
 class MyCustomGLiNER(BaseGLiNER):
     """High-level wrapper for custom GLiNER architecture."""
