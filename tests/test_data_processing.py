@@ -1511,6 +1511,46 @@ class TestRelationExtractionSpanProcessor:
         assert result["rel_label"].tolist() == [[1], [1]]
         assert result["rel_id_to_classes"] == [{1: "WORKS_FOR"}, {1: "LOCATED_IN"}]
 
+    @pytest.mark.parametrize("predefined", [False, True])
+    def test_dropped_types_are_not_prompted(self, processor, monkeypatch, predefined):
+        """A type dropped by augment_example must not come back as a negative or a predefined label."""
+        monkeypatch.setattr("gliner.data_processing.processor.random.randint", lambda _low, high: high)
+        augmented = {
+            "tokenized_text": ["Alice", "joined", "Acme", "in", "Kyiv"],
+            "ner": [(2, 2, "ORG"), (4, 4, "LOC")],
+            "relations": [(0, 1, "BASED_IN")],
+            "_dropped_ent_types": {"PER"},
+            "_dropped_rel_types": {"WORKS_FOR"},
+        }
+        if predefined:
+            augmented["ner_labels"] = ["PER", "ORG", "LOC", "DATE"]
+            augmented["rel_labels"] = ["WORKS_FOR", "BASED_IN", "FOUNDED"]
+        other = {
+            "tokenized_text": ["Bob", "left", "Initech", "today"],
+            "ner": [(0, 0, "PER"), (2, 2, "ORG"), (3, 3, "DATE")],
+            "relations": [(0, 1, "WORKS_FOR"), (0, 1, "FOUNDED")],
+        }
+
+        class_to_ids, _, rel_class_to_ids, _ = processor.batch_generate_class_mappings([augmented, other])
+
+        assert set(class_to_ids[0]) == {"ORG", "LOC", "DATE"}
+        assert set(rel_class_to_ids[0]) == {"BASED_IN", "FOUNDED"}
+        # Other examples still get these types.
+        assert set(class_to_ids[1]) == {"PER", "ORG", "LOC", "DATE"}
+        assert set(rel_class_to_ids[1]) == {"WORKS_FOR", "BASED_IN", "FOUNDED"}
+
+    def test_dropping_every_predefined_type_keeps_one_candidate(self, processor):
+        """The prompt needs an entity marker also when no predefined label is left."""
+        processor.config.max_neg_type_ratio = 0
+        processor.config.augment_ent_drop_prob = (1.0, 1.0)
+        processor.config.augment_rel_drop_prob = (0.0, 0.0)
+        processor.config.augment_add_other_prob = 1.0
+        example = {"tokenized_text": ["Alice"], "ner": [(0, 0, "PER")], "relations": [], "ner_labels": ["PER"]}
+
+        class_to_ids, *_ = processor.batch_generate_class_mappings([processor.augment_example(example)])
+
+        assert class_to_ids == [{"": 1}]
+
     def test_prepare_inputs_with_relations(self, processor):
         """Should add relation tokens to input."""
         texts = [["word1", "word2"]]
