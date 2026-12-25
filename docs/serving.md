@@ -441,14 +441,14 @@ curl -X POST http://localhost:8000/gliner \
 For NER-only models the `"relations"` key is omitted; passing `relations=`
 to such a model is a no-op.
 
-## Analyze API (`/v1/analyze`)
+## Process API (`/v1/process`)
 
-A second HTTP API runs next to the `POST /gliner` endpoint above: **one `input`, many named tasks**. It follows the Knowledgator unified analyze contract, limited to the two task types GLiNER can run: `span` (NER) and, on relation-extraction checkpoints, `relation`. The `POST /gliner` endpoint is unchanged.
+A second HTTP API runs next to the `POST /gliner` endpoint above: **one `input`, many named tasks**. It follows the Knowledgator unified analyze contract (served as `process`), limited to the two task types GLiNER can run: `span` (NER) and, on relation-extraction checkpoints, `relation`. The `POST /gliner` endpoint is unchanged.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/gliner/v1/analyze` | One input, many tasks |
-| `POST` | `/gliner/v1/analyze/batch` | Many independent items |
+| `POST` | `/gliner/v1/process` | One input, many tasks |
+| `POST` | `/gliner/v1/process/batch` | Many independent items |
 | `GET` | `/gliner/v1/models` | Served model id and aliases |
 | `GET` | `/gliner/v1/models/{model_id}/capabilities` | Task types, default thresholds, limits |
 | `GET` | `/gliner/v1/health`, `/gliner/v1/ready` | Liveness and readiness |
@@ -457,7 +457,7 @@ A second HTTP API runs next to the `POST /gliner` endpoint above: **one `input`,
 ### Request
 
 ```bash
-curl -X POST http://localhost:8000/gliner/v1/analyze \
+curl -X POST http://localhost:8000/gliner/v1/process \
   -H "Content-Type: application/json" \
   -d '{
         "model": "knowledgator/gliner-relex-base-v1.0",
@@ -521,9 +521,9 @@ returns spans such as `{"text": "Bill Gates", "start": 0, "end": 10, "source": "
 
 ### Batching
 
-Each task becomes one model row: the input with the task's own labels, thresholds and flags. Tasks with different label sets are not merged into one row, because GLiNER attends over the labels and the text together, so merging would change predictions. Instead, all rows of a request go through Ray Serve's dynamic batcher together, alongside the rows of concurrent requests and `POST /gliner` calls. A request with three tasks costs three rows of a shared forward pass. Identical rows are run once, both within a request and across the items of a `/v1/analyze/batch` request.
+Each task becomes one model row: the input with the task's own labels, thresholds and flags. Tasks with different label sets are not merged into one row, because GLiNER attends over the labels and the text together, so merging would change predictions. Instead, all rows of a request go through Ray Serve's dynamic batcher together, alongside the rows of concurrent requests and `POST /gliner` calls. A request with three tasks costs three rows of a shared forward pass. Identical rows are run once, both within a request and across the items of a `/v1/process/batch` request.
 
-Inputs longer than the model window (`--max-model-len` words minus the label prompt) run over overlapping windows (`--analyze-window-overlap`, default 0.25), and the results are merged.
+Inputs longer than the model window (`--max-model-len` words minus the label prompt) run over overlapping windows (`--process-window-overlap`, default 0.25), and the results are merged.
 
 ### Errors
 
@@ -553,19 +553,19 @@ In a batch, each item succeeds or fails on its own, and item error paths are pre
 from gliner.serve import GLiNERClient, GLiNERAPIError
 
 client = GLiNERClient()  # model id is read from /v1/models unless given
-response = client.analyze(
+response = client.process(
     {"title": "Satya Nadella", "body": "He leads Microsoft."},
     tasks={"ents": {"type": "span", "labels": ["person", "organization"], "threshold": 0.4}},
 )
 response["results"]["ents"]["value"]
 
-client.analyze_batch([{"id": "a", "input": "...", "tasks": {...}}, ...])
+client.process_batch([{"id": "a", "input": "...", "tasks": {...}}, ...])
 client.extract_spans("Alice works at Acme", ["person", "organization"], threshold=0.4)
 client.extract_relations("Alice works at Acme", ["works at"], ["person", "organization"])
 client.capabilities()
 ```
 
-`GLiNERFactory` (in-process deployment) has the same `analyze`, `analyze_batch`, their `*_async` variants, and `capabilities`. `GLiNERServer.analyze` runs the API without Ray.
+`GLiNERFactory` (in-process deployment) has the same `process`, `process_batch`, their `*_async` variants, and `capabilities`. `GLiNERServer.process` runs the API without Ray.
 
 ## Docker
 

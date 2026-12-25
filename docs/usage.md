@@ -1650,6 +1650,7 @@ train_data = [
 # Fine-tune — even 50–200 examples can yield strong results
 model.train_model(
     train_dataset=train_data,
+    eval_dataset=None,
     output_dir="models/bio-gliner",
     max_steps=500,
     per_device_train_batch_size=8,
