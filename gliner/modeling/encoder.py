@@ -638,10 +638,18 @@ class Transformer(nn.Module):
         if input_ids is None or kw_input_ids is not None:
             input_ids = kw_input_ids
 
+        # T5 encoders do not use decoder caches. The cache argument on individual
+        # blocks changed names across Transformers 4 releases, so omit it entirely.
+        model_kwargs.pop("past_key_values", None)
+        model_kwargs.pop("use_cache", None)
+
+        # Transformers 5 removed get_head_mask and accepts an additive 4D mask
+        # directly. Older stacks expand a 2D mask and need the block loop below.
+        if not hasattr(stack, "get_head_mask"):
+            return stack(input_ids=input_ids, attention_mask=mask_info["extended_mask"], **model_kwargs)
+
         inputs_embeds = model_kwargs.pop("inputs_embeds", None)
         head_mask = model_kwargs.pop("head_mask", None)
-        past_key_values = model_kwargs.pop("past_key_values", None)
-        use_cache = model_kwargs.pop("use_cache", stack.config.use_cache)
         output_attentions = model_kwargs.pop("output_attentions")
         output_hidden_states = model_kwargs.pop("output_hidden_states")
         return_dict = model_kwargs.pop("return_dict")
@@ -697,7 +705,6 @@ class Transformer(nn.Module):
                 encoder_decoder_position_bias=None,
                 layer_head_mask=layer_head_mask,
                 cross_attn_layer_head_mask=None,
-                past_key_values=None if not use_cache else past_key_values,
                 use_cache=False,
                 output_attentions=output_attentions,
                 return_dict=True,

@@ -6,7 +6,7 @@ import numpy as np
 import torch
 import pytest
 import transformers
-from transformers import BertConfig, RobertaConfig, DistilBertConfig
+from transformers import T5Config, MT5Config, BertConfig, RobertaConfig, DistilBertConfig
 
 from tests.utils_infer import (
     MockEncoder,
@@ -216,11 +216,13 @@ _TINY = {
         BertConfig(**_TINY),
         RobertaConfig(**_TINY, pad_token_id=1),
         DistilBertConfig(vocab_size=100, dim=32, hidden_size=32, n_layers=2, n_heads=4, hidden_dim=64),
+        T5Config(vocab_size=100, d_model=32, d_ff=64, d_kv=8, num_layers=2, num_heads=4),
+        MT5Config(vocab_size=100, d_model=32, d_ff=64, d_kv=8, num_layers=2, num_heads=4),
     ],
-    ids=["bert", "roberta", "distilbert"],
+    ids=["bert", "roberta", "distilbert", "t5", "mt5"],
 )
-def test_packed_encoding_with_absolute_positions_matches_unpacked(encoder_config):
-    if int(transformers.__version__.split(".")[0]) < 5 and encoder_config.model_type != "distilbert":
+def test_packed_encoding_matches_unpacked(encoder_config):
+    if int(transformers.__version__.split(".")[0]) < 5 and encoder_config.model_type in {"bert", "roberta"}:
         pytest.skip("transformers 4 rejects the 4D attention mask of packed BERT and RoBERTa inputs")
     torch.manual_seed(0)
     config = SimpleNamespace(
