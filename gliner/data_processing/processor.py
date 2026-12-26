@@ -1998,18 +1998,18 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
         # Process entity labels
         span_label, spans_idx = self.prepare_span_labels(ner, classes_to_id, num_tokens, spans_idx)
 
-        # Create entity index mapping (from original entity list to span indices)
-        # and compact indices (0, 1, 2, ...) matching target_span_rep ordering
-        entity_to_span_idx = {}
+        # Map each entity to its compact index (0, 1, 2, ...) in target_span_rep, which holds every
+        # labeled span once: entities on the same span share an index, and entities whose type is
+        # not in classes_to_id have none.
         entity_to_compact_idx = {}
-        compact_idx = 0
+        span_to_compact_idx = {}
         if ner is not None:
             for ent_idx, span in enumerate(ner):  # (start, end, label, ...)
-                start, end = span[0], span[1]
-                if 0 <= start <= end < num_tokens and (end - start) < max_width:
-                    entity_to_span_idx[ent_idx] = start * max_width + (end - start)
-                    entity_to_compact_idx[ent_idx] = compact_idx
-                    compact_idx += 1
+                start, end, label = span[0], span[1], span[2]
+                if label in classes_to_id and 0 <= start <= end < num_tokens and (end - start) < max_width:
+                    entity_to_compact_idx[ent_idx] = span_to_compact_idx.setdefault(
+                        (start, end), len(span_to_compact_idx)
+                    )
 
         # Process relations
         rel_idx_list = []
@@ -2165,7 +2165,9 @@ class RelationExtractionSpanProcessor(UniEncoderSpanProcessor):
                     e1 = rel_idx_i[k][0]
                     e2 = rel_idx_i[k][1]
 
-                    if e1 < N and e2 < N:
+                    # build_entity_pairs never returns self-pairs, so a label row for one would
+                    # shift the rows after it
+                    if e1 != e2 and e1 < N and e2 < N:
                         pair_key = (e1, e2)
                         positive_pairs.add(pair_key)
                         if pair_key not in pair_to_relations:
