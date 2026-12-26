@@ -159,3 +159,30 @@ def test_compressed_prompts_are_evaluated_in_their_stored_order(cls):
     entities, relations = _candidates(model, EXAMPLES, batch_size=2)
     assert entities == [stored] * 3
     assert relations == ([stored_relations] * 3 if cls in RELEX else [])
+
+
+@pytest.mark.parametrize("cls", NER + RELEX)
+def test_requested_types_are_not_penalised_for_other_gold_annotations(cls):
+    model = _build(cls)
+
+    def predict_gold(tokens, id_to_classes, *args, **kwargs):
+        entities = [[(s, e, label) for s, e, label in x["ner"] if label == "person"] for x in EXAMPLES]
+        if kwargs.get("rel_id_to_classes") is None:
+            return entities
+        return entities, [[] for _ in EXAMPLES]
+
+    model.decoder.decode = predict_gold
+    result = model.evaluate(EXAMPLES, entity_types=["person"])
+    _, f1 = result[0] if cls in RELEX else result
+    assert f1 == 1.0
+
+
+@pytest.mark.parametrize("cls", RELEX)
+def test_requested_relation_types_are_not_penalised_for_other_gold_relations(cls):
+    model = _build(cls)
+    entities = [[tuple(entity) for entity in x["ner"]] for x in EXAMPLES]
+    model.decoder.decode = lambda *args, **kwargs: (entities, [[(0, "works at", 1, 1.0)], [], []])
+
+    _, (_, f1) = model.evaluate(EXAMPLES, relation_types=["works at"])
+
+    assert f1 == 1.0

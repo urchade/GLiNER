@@ -207,6 +207,15 @@ def _labels_for_batch(labels, indices):
     return labels
 
 
+def _keep_evaluated(annotations, labels):
+    """Keep the gold annotations whose type, their last element, is among the evaluated ``labels``."""
+    per_example = bool(labels) and isinstance(labels[0], list)
+    return [
+        [annotation for annotation in example if annotation[-1] in (labels[index] if per_example else labels)]
+        for index, example in enumerate(annotations)
+    ]
+
+
 def _model_output_tensor(model_output, name: str) -> torch.Tensor | None:
     """Return an optional model-output value as a torch tensor."""
     value = getattr(model_output, name, None)
@@ -3558,6 +3567,7 @@ class BaseEncoderGLiNER(BaseGLiNER):
             Tuple containing the evaluation output and the F1 score.
         """
         self.eval()
+        evaluated_types = entity_types
         if entity_types is None:
             entity_types = self._evaluation_labels(test_data)
 
@@ -3578,6 +3588,8 @@ class BaseEncoderGLiNER(BaseGLiNER):
         # Iterate over data batches
         for batch in data_loader:
             all_trues.extend(batch["entities"])
+        if evaluated_types is not None:
+            all_trues = _keep_evaluated(all_trues, evaluated_types)
 
         # Evaluate the predictions
         evaluator = BaseNEREvaluator(all_trues, all_preds)
@@ -6873,6 +6885,7 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
         if adjacency_threshold is None:
             adjacency_threshold = threshold
 
+        evaluated_types, evaluated_relations = entity_types, relation_types
         if entity_types is None:
             entity_types = self._evaluation_labels(test_data)
         if relation_types is None:
@@ -6967,10 +6980,16 @@ class UniEncoderSpanRelexGLiNER(BaseEncoderGLiNER):
             all_true_relations.extend(batch.get("relations", [[] for _ in range(len(batch["entities"]))]))
 
         # Evaluate NER
-        ner_evaluator = BaseNEREvaluator(all_true_entities, all_entity_preds)
+        ner_trues = all_true_entities
+        if evaluated_types is not None:
+            ner_trues = _keep_evaluated(all_true_entities, evaluated_types)
+        ner_evaluator = BaseNEREvaluator(ner_trues, all_entity_preds)
         ner_output, ner_f1 = ner_evaluator.evaluate()
 
         # Evaluate Relations
+        # relations index into all gold entities, so only the relations are filtered here
+        if evaluated_relations is not None:
+            all_true_relations = _keep_evaluated(all_true_relations, evaluated_relations)
         # Format data for relation evaluator: list of (entities, relations) tuples
         all_true_rel_data = list(zip(all_true_entities, all_true_relations, strict=False))
         all_pred_rel_data = list(zip(all_entity_preds, all_relation_preds, strict=False))
