@@ -2779,8 +2779,9 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
         batch_indices = torch.arange(B, device=span_idx.device).unsqueeze(1).expand(B, S_kept)
         selected_spans = span_idx[batch_indices, span_sel_idx]  # (B, S_kept, 2)
 
-        span_start = selected_spans[:, :, 0]  # (B, S_kept)
-        span_end = selected_spans[:, :, 1]  # (B, S_kept)
+        # Words are numbered from 1 in ``decoder_words_mask``
+        span_start = selected_spans[:, :, 0] + 1  # (B, S_kept)
+        span_end = selected_spans[:, :, 1] + 1  # (B, S_kept)
 
         # Determine which decoder tokens belong to each span
         token_in_span = (decoder_words_mask.unsqueeze(1) >= span_start.unsqueeze(-1)) & (
