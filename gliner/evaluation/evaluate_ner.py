@@ -1,4 +1,5 @@
 import os
+import re
 import glob
 import json
 import random
@@ -70,34 +71,20 @@ def process(data):
         This function assumes whitespace-separated words and that character
         positions align exactly with word boundaries (including spaces).
     """
-    words = data["sentence"].split()
-    entities = []  # List of entities (start, end, type)
+    words = []
+    word_starts = {}
+    word_ends = {}
+    for i, match in enumerate(re.finditer(r"\S+", data["sentence"])):
+        words.append(match.group())
+        word_starts[match.start()] = i
+        word_ends[match.end()] = i
 
+    entities = []
     for entity in data["entities"]:
         start_char, end_char = entity["pos"]
+        entities.append((word_starts.get(start_char), word_ends.get(end_char), entity["type"].lower()))
 
-        # Initialize variables to keep track of word positions
-        start_word = None
-        end_word = None
-
-        # Iterate through words and find the word positions
-        char_count = 0
-        for i, word in enumerate(words):
-            word_length = len(word)
-            if char_count == start_char:
-                start_word = i
-            if char_count + word_length == end_char:
-                end_word = i
-                break
-            char_count += word_length + 1  # Add 1 for the space
-
-        # Append the word positions to the list
-        entities.append((start_word, end_word, entity["type"].lower()))
-
-    # Create a list of word positions for each entity
-    sample = {"tokenized_text": words, "ner": entities}
-
-    return sample
+    return {"tokenized_text": words, "ner": entities}
 
 
 def create_dataset(path):
