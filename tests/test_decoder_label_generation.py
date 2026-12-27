@@ -76,7 +76,7 @@ def _select(model, texts):
             prompts_mask,
             span_logits=logits.view(B, -1, 1),
             span_rep=rep.view(B, -1, DIM),
-            span_idx=span_idx + 1,
+            span_idx=span_idx,
             span_mask=span_mask.view(B, -1),
             decoder_text_embeds=embeds,
             decoder_words_mask=words_mask,
@@ -117,6 +117,16 @@ def test_decoder_input_is_sized_by_selected_spans(cls):
     assert embedding.shape == (2, 2, 7, DIM)
     assert mask.sum(-1).tolist() == [[3, 7], [3, 0]]
     assert sel_idx.tolist() == [[0, 5 * MAX_WIDTH + 2], [MAX_WIDTH, -1]]
+
+
+@MODELS
+def test_decoder_reads_the_words_of_the_span(cls):
+    text = _text(6, [(0, 1), (3, 0)], 1)
+    embedding, mask, _ = _select(_model(cls), [text])
+
+    # Two subtokens per word, after the span representation.
+    assert torch.equal(embedding[0, 0][mask[0, 0]][1:], text["embeds"][:4])
+    assert torch.equal(embedding[0, 1][mask[0, 1]][1:], text["embeds"][6:8])
 
 
 @MODELS
