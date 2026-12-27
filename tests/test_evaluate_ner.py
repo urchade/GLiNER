@@ -2,7 +2,7 @@ import json
 
 import torch
 
-from gliner.evaluation.evaluate_ner import create_dataset, get_for_all_path
+from gliner.evaluation.evaluate_ner import process, create_dataset, get_for_all_path
 
 
 class _ConstantModel(torch.nn.Module):
@@ -20,6 +20,22 @@ def _write_dataset(path):
     for split in ("train", "dev", "test"):
         (path / f"{split}.json").write_text(json.dumps(sample))
     (path / "labels.json").write_text(json.dumps(["LOC"]))
+
+
+def test_process_maps_entities_using_original_whitespace():
+    sample = {
+        "sentence": "  Ada\tmet  Ada in New\n York",
+        "entities": [
+            {"pos": [2, 5], "type": "PER"},
+            {"pos": [11, 14], "type": "PER"},
+            {"pos": [18, 27], "type": "LOC"},
+        ],
+    }
+
+    result = process(sample)
+
+    assert result["tokenized_text"] == ["Ada", "met", "Ada", "in", "New", "York"]
+    assert result["ner"] == [(0, 0, "per"), (2, 2, "per"), (4, 5, "loc")]
 
 
 def test_create_dataset_matches_split_names_on_file_name(tmp_path):
