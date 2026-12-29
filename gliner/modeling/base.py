@@ -3017,8 +3017,12 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
             **kwargs,
         )
 
-        # Combine with span loss if available
-        if span_logits is not None and span_labels is not None and span_mask is not None:
+        has_span_loss = span_logits is not None and span_labels is not None and span_mask is not None
+        if not has_span_loss and decoder_loss is None:
+            return token_loss
+
+        total_loss = token_loss * getattr(self.config, "token_loss_coef", 1.0)
+        if has_span_loss:
             span_loss = UniEncoderTokenModel.loss(
                 self,
                 span_logits,
@@ -3033,16 +3037,12 @@ class UniEncoderTokenDecoderModel(UniEncoderTokenModel, UniEncoderSpanDecoderMod
                 negatives,
                 **kwargs,
             )
-            token_loss = self.config.token_loss_coef * token_loss + self.config.span_loss_coef * span_loss
+            total_loss = total_loss + self.config.span_loss_coef * span_loss
 
-        # Combine with decoder loss if available
         if decoder_loss is not None:
-            total_loss = decoder_loss * self.config.decoder_loss_coef + token_loss * getattr(
-                self.config, "token_loss_coef", 1.0
-            )
-            return total_loss
+            total_loss = total_loss + self.config.decoder_loss_coef * decoder_loss
 
-        return token_loss
+        return total_loss
 
 
 class UniEncoderSpanRelexModel(UniEncoderSpanModel):
