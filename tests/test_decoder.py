@@ -135,6 +135,24 @@ class TestSpanDecoder:
                 # Start should be valid
                 assert span.start >= 0
 
+    @pytest.mark.parametrize("multi_label", [False, True])
+    def test_python_flat_search_checks_both_neighbors(self, basic_config, monkeypatch, multi_label):
+        monkeypatch.setattr("gliner.decoding.decoder._cpp_greedy_search_spans", None)
+        right = Span(7, 10, "A", 0.9)
+        left = Span(1, 3, "B", 0.8)
+        same = Span(1, 3, "C", 0.7)
+        middle = Span(4, 6, "D", 0.4)
+        spans = [
+            right,
+            left,
+            same,
+            Span(3, 4, "E", 0.6),  # touches the left endpoint
+            Span(5, 7, "F", 0.5),  # touches the right endpoint
+            middle,
+        ]
+        result = SpanDecoder(basic_config).greedy_search(spans, flat_ner=True, multi_label=multi_label)
+        assert result == ([left, same, middle, right] if multi_label else [left, middle, right])
+
     def test_flat_ner_removes_overlaps(self, basic_config):
         """Should remove overlapping spans when flat_ner=True."""
         decoder = SpanDecoder(basic_config)

@@ -1,5 +1,6 @@
 import math
 from abc import ABC, abstractmethod
+from bisect import bisect_left
 from typing import Any, Dict, List, Tuple
 from functools import partial
 from dataclasses import field, dataclass
@@ -307,14 +308,18 @@ class BaseDecoder(ABC):
         for span in span_prob:
             # Convert to tuple (start, end, entity_type) for overlap checker
             span_tuple = (span.start, span.end, span.entity_type)
-            overlap_detected = False
-            for existing_tuple in selected_tuples:
-                if has_ov(span_tuple, existing_tuple):
-                    overlap_detected = True
-                    break
-            if not overlap_detected:
-                new_list.append(span)
-                selected_tuples.append(span_tuple)
+            # Flat spans are disjoint, so only the neighbors in start order
+            # can overlap. Nested spans can extend past either neighbor.
+            if flat_ner:
+                pos = bisect_left(selected_tuples, (span.start,))
+                candidates = selected_tuples[max(0, pos - 1) : pos + 1]
+            else:
+                pos = len(selected_tuples)
+                candidates = selected_tuples
+            if any(has_ov(span_tuple, other) for other in candidates):
+                continue
+            new_list.append(span)
+            selected_tuples.insert(pos, span_tuple)
 
         # Sort by start position (in-place)
         new_list.sort(key=lambda x: x.start)
