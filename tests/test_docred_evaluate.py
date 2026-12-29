@@ -56,3 +56,49 @@ def test_docred_evaluate_scores_each_document_separately():
         "false negatives": 1,
     }
     assert model.thresholds == [0.9]
+
+
+def test_docred_filters_both_prompts_and_gold_by_relation():
+    ignored = {
+        "sents": [["Ada", "lives", "in", "London"]],
+        "vertexSet": [[{"name": "Ada"}], [{"name": "London"}]],
+        "labels": {"head": [0], "tail": [1], "relation_text": ["lives in"]},
+    }
+    mixed = {
+        "sents": [["Musk", "founded", "SpaceX", "in", "California"]],
+        "vertexSet": [[{"name": "Musk"}], [{"name": "SpaceX"}], [{"name": "California"}]],
+        "labels": {"head": [1, 0], "tail": [2, 1], "relation_text": ["located in", "founded"]},
+    }
+    model = _PredictFirstDocument()
+    evaluator = relation_extraction.GLiNERDocREDEvaluator(model=model, device="cpu")
+
+    with (
+        patch.object(relation_extraction, "Dataset", list),
+        patch.object(model, "inference", wraps=model.inference) as inference,
+    ):
+        metrics = evaluator.evaluate(dataset=[ignored, mixed, mixed], labels=["founded"])
+
+    texts, prompts = inference.call_args.args
+    assert len(texts) == 2
+    assert prompts == [["Musk <> founded"], ["Musk <> founded"]]
+    assert metrics["true positives"] == 1
+    assert metrics["false positives"] == 0
+    assert metrics["false negatives"] == 1
+    assert metrics["f1"] == pytest.approx(2 / 3)
+
+
+@pytest.mark.parametrize("labels", [[], ["founded"]])
+def test_docred_no_matching_relations_skips_inference(labels):
+    document = {
+        "sents": [["Ada", "lives", "in", "London"]],
+        "vertexSet": [[{"name": "Ada"}], [{"name": "London"}]],
+        "labels": {"head": [0], "tail": [1], "relation_text": ["lives in"]},
+    }
+    model = _PredictFirstDocument()
+    evaluator = relation_extraction.GLiNERDocREDEvaluator(model=model, device="cpu")
+
+    with patch.object(relation_extraction, "Dataset", list):
+        metrics = evaluator.evaluate(dataset=[document], labels=labels)
+
+    assert model.thresholds == []
+    assert all(value == 0 for value in metrics.values())
