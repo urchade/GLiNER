@@ -215,7 +215,9 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
     and evaluating the model's performance on document-level relation extraction tasks such as DocRED.
     """
 
-    def prepare_dataset(self, raw_data: Dataset, text_column="sents", rel_column="labels", *args, **kwargs):
+    def prepare_dataset(
+        self, raw_data: Dataset, text_column="sents", rel_column="labels", *args, relation_types=None, **kwargs
+    ):
         """
         Prepares the dataset for evaluation by extracting labeled relations and corresponding text.
 
@@ -224,6 +226,7 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
                             entity mentions, and relation annotations.
             text_column (str, optional): Column name in the dataset containing sentences. Defaults to 'sents'.
             rel_column (str, optional): Column name in the dataset containing relation labels. Defaults to 'labels'.
+            relation_types (list of str, optional): Keep only annotations with these relation names.
             *args: Additional positional arguments.
             **kwargs: Additional keyword arguments.
 
@@ -236,6 +239,7 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
         grouped_labels = []
         true_labels = []
         texts_by_line = []
+        allowed = set(relation_types) if relation_types is not None else None
 
         for item in raw_data:
             vertex_set = item.get("vertexSet")
@@ -247,6 +251,8 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
             for head_id, tail_id, relation in zip(
                 labels["head"], labels["tail"], labels["relation_text"], strict=False
             ):
+                if allowed is not None and relation not in allowed:
+                    continue
                 current_index = 0
                 head_data = None
                 tail_data = None
@@ -265,6 +271,9 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
                 true_labels.append(f"{head_name} <> {relation} <> {tail_name}")
                 current_labels.append(f"{head_name} <> {relation}")
 
+            # A filtered document with no queries contributes neither predictions nor gold triples.
+            if allowed is not None and not current_labels:
+                continue
             grouped_labels.append(current_labels)
             result = " ".join(string for sublist in sents for string in sublist)
             texts_by_line.append(result)
@@ -365,11 +374,13 @@ class GLiNERDocREDEvaluator(GLiNERRelationExtractor):
         if max_examples > 0:
             dataset = dataset.shuffle().select(range(min(len(dataset), max_examples)))
 
-        test_texts, labels, true_labels = self.prepare_dataset(dataset)
-        predictions = self(test_texts, relation_labels=labels, rel_threshold=threshold)
+        test_texts, prompts, true_labels = self.prepare_dataset(dataset, relation_types=labels)
+        if not test_texts:
+            return self.compute_f_score([], [])
+        predictions = self(test_texts, relation_labels=prompts, rel_threshold=threshold)
 
-        # A triple counts once per document. `labels` holds one entry per true label of each document.
-        label_docs = [doc for doc, doc_labels in enumerate(labels) for _ in doc_labels]
+        # A triple counts once per document. Each prompt corresponds to one gold triple.
+        label_docs = [doc for doc, doc_labels in enumerate(prompts) for _ in doc_labels]
         true_triples = list(zip(label_docs, true_labels, strict=True))
         preds = [(doc, triple) for doc, pred in enumerate(predictions) for triple in self.process_results([pred])]
         return self.compute_f_score(preds, true_triples)
