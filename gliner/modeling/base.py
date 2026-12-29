@@ -1466,6 +1466,7 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
         label_smoothing: float = 0.0,
         reduction: str = "sum",
         negatives: float = 1.0,
+        masking: str = "none",
         **kwargs: Any,
     ) -> torch.Tensor:
         """Compute token- or span-level classification loss.
@@ -1486,7 +1487,8 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
             label_smoothing: Amount of label smoothing applied to targets.
             reduction: Reduction method applied to the final loss. One of
                 ``"none"``, ``"mean"``, or ``"sum"``.
-            negatives: Weighting factor for negative examples.
+            negatives: Negative sampling probability.
+            masking: Masking strategy for negative sampling.
             **kwargs: Additional unused keyword arguments for API compatibility.
 
         Returns:
@@ -1504,10 +1506,13 @@ class UniEncoderTokenModel(BaseUniEncoderModel):
                 label_smoothing=label_smoothing,
                 reduction=reduction,
                 negatives=negatives,
+                masking=masking,
                 **kwargs,
             )
 
-        all_losses = self._loss(scores, labels, alpha, gamma, prob_margin, label_smoothing, negatives)
+        all_losses = self._loss(
+            scores, labels, alpha, gamma, prob_margin, label_smoothing, negatives=negatives, masking=masking
+        )
 
         # Base mask: (B, W/N, C)
         mask = word_mask.unsqueeze(-1) * prompts_embedding_mask.unsqueeze(1)
@@ -1852,6 +1857,7 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
         mask_label: torch.Tensor,
         alpha: float = -1.0,
         gamma: float = 0.0,
+        prob_margin: float = 0.0,
         label_smoothing: float = 0.0,
         reduction: str = "sum",
         negatives: float = 1.0,
@@ -1869,6 +1875,7 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
             mask_label: Mask for valid spans of shape (B, L, K).
             alpha: Focal loss alpha parameter.
             gamma: Focal loss gamma parameter.
+            prob_margin: Margin for probability adjustment.
             label_smoothing: Label smoothing factor.
             reduction: Loss reduction method ('sum' or 'mean').
             negatives: Negative sampling probability.
@@ -1901,6 +1908,7 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
                 loss_type=loss_type,
                 alpha=alpha,
                 gamma=gamma,
+                prob_margin=prob_margin,
                 label_smoothing=label_smoothing,
                 **kwargs,
             )
@@ -1910,6 +1918,7 @@ class BiEncoderSpanModel(BaseBiEncoderModel):
             labels,
             alpha,
             gamma,
+            prob_margin,
             label_smoothing=label_smoothing,
             negatives=negatives,
             masking=masking,
@@ -2555,6 +2564,7 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
         mask_label: torch.Tensor,
         alpha: float = -1.0,
         gamma: float = 0.0,
+        prob_margin: float = 0.0,
         label_smoothing: float = 0.0,
         reduction: str = "sum",
         negatives: float = 1.0,
@@ -2573,6 +2583,7 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
             mask_label: Mask for valid spans of shape (B, L, K).
             alpha: Focal loss alpha parameter.
             gamma: Focal loss gamma parameter.
+            prob_margin: Margin for probability adjustment.
             label_smoothing: Label smoothing factor.
             reduction: Loss reduction method ('sum' or 'mean').
             negatives: Negative sampling probability.
@@ -2605,6 +2616,7 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
                 loss_type=loss_type,
                 alpha=alpha,
                 gamma=gamma,
+                prob_margin=prob_margin,
                 label_smoothing=label_smoothing,
                 **kwargs,
             )
@@ -2617,6 +2629,7 @@ class UniEncoderSpanDecoderModel(UniEncoderSpanModel):
             labels,
             alpha,
             gamma,
+            prob_margin,
             label_smoothing=label_smoothing,
             negatives=negatives,
             masking=masking,
@@ -3691,6 +3704,7 @@ class UniEncoderTokenRelexModel(UniEncoderSpanRelexModel):
         label_smoothing: float = 0.0,
         reduction: str = "sum",
         negatives: float = 1.0,
+        masking: str = "none",
         **kwargs: Any,
     ) -> torch.Tensor:
         """Compute token classification loss.
@@ -3706,6 +3720,7 @@ class UniEncoderTokenRelexModel(UniEncoderSpanRelexModel):
             label_smoothing: Label smoothing factor.
             reduction: Loss reduction method ('sum' or 'mean').
             negatives: Negative sampling probability.
+            masking: Masking strategy for negative sampling.
             **kwargs: Additional arguments.
 
         Returns:
@@ -3723,10 +3738,13 @@ class UniEncoderTokenRelexModel(UniEncoderSpanRelexModel):
                 label_smoothing=label_smoothing,
                 reduction=reduction,
                 negatives=negatives,
+                masking=masking,
                 **kwargs,
             )
 
-        all_losses = self._loss(scores, labels, alpha, gamma, prob_margin, label_smoothing, negatives)
+        all_losses = self._loss(
+            scores, labels, alpha, gamma, prob_margin, label_smoothing, negatives=negatives, masking=masking
+        )
 
         masked_loss = all_losses * (word_mask.unsqueeze(-1) * prompts_embedding_mask.unsqueeze(1)).unsqueeze(-1)
 
