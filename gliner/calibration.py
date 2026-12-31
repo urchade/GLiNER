@@ -148,7 +148,11 @@ def calibration_metrics(
     entries, ECE restricted to entries with ``p >= min_confidence`` (the
     region where thresholds act; the full ECE is dominated by easy
     negatives), and entry-level precision / recall / F1 at ``threshold``.
+    ``n_bins`` must be positive.
     """
+    if n_bins <= 0:
+        raise ValueError("n_bins must be positive")
+
     x = logits.detach().double()
     y = labels.detach().double()
     w = torch.ones_like(x) if weights is None else weights.detach().double()
@@ -186,17 +190,12 @@ def _ece(p: torch.Tensor, y: torch.Tensor, w: torch.Tensor, n_bins: int) -> floa
     total = w.sum()
     if p.numel() == 0 or total <= 0:
         return float("nan")
-    bins = torch.clamp((p * n_bins).long(), max=n_bins - 1)
-    ece = torch.zeros((), dtype=torch.float64)
-    for b in range(n_bins):
-        in_bin = bins == b
-        bw = w[in_bin].sum()
-        if bw <= 0:
-            continue
-        conf = (p[in_bin] * w[in_bin]).sum() / bw
-        acc = (y[in_bin] * w[in_bin]).sum() / bw
-        ece += bw / total * (conf - acc).abs()
-    return float(ece)
+    # Bin weight cancels the denominator in each pair of weighted means.
+    # Sum signed errors per bin before taking the absolute value.
+    bins = (p * n_bins).long().clamp_(0, n_bins - 1).flatten()
+    mass = w.new_zeros(n_bins).scatter_add_(0, bins, w.flatten())
+    errors = w.new_zeros(n_bins).scatter_add_(0, bins, ((p - y) * w).flatten())
+    return float(errors.masked_fill_(mass <= 0, 0).abs().sum() / total)
 
 
 # ---------------------------------------------------------------------------
