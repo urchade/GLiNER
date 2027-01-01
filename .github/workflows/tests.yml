@@ -56,7 +56,7 @@ jobs:
         run: pytest -q --tb=short
 
   lint:
-    name: ruff
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -67,8 +67,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install ruff
-        run: pip install ruff
+      - name: Install linters
+        run: pip install ruff codespell
 
       - name: ruff check
         run: ruff check gliner
+
+      - name: codespell
+        run: codespell

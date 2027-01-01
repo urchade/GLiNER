@@ -339,7 +339,7 @@ def create_parser():
     parser.add_argument('--allow_distributed', type=bool, default=False,
                         help='Whether to allow distributed training if there are more than one GPU available')
     parser.add_argument('--compile_model', type=bool, default=False,
-                        help='Whether to apply torch.compile to a modell or not')
+                        help='Whether to apply torch.compile to a model or not')
     return parser
 
 

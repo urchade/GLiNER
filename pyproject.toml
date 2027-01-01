@@ -76,6 +76,7 @@ serve = [
 [dependency-groups]
 # version pins are in uv.lock
 dev = [
+    "codespell",
     "pytest",
     "pytest-asyncio",
     "ruff"
@@ -197,14 +198,14 @@ ignore = [
     # Deprecated typing imports
     "UP035",
     "UP006",
-    # Exceptions message formating
+    # Exceptions message formatting
     "EM101",
     "EM102",
     # Prefer absolute imports
     "TID252",
     # Unused method arguments
     "ARG002",
-    # Ambiguos symbols in docstring, we may ned them for scientific notations
+    # Ambiguous symbols in docstring, we may need them for scientific notations
     "RUF002"
 ]
 
@@ -264,6 +265,12 @@ max-statements = 60
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`
 keep-runtime-typing = true
+
+[tool.codespell]
+skip = ".git,.venv,.ruff_cache,build,dist,*.egg-info,*.lock,uv.lock,*.ipynb,*.json,*.svg,*.png,*.jpg,*.pt,*.safetensors,gliner/decoding/trie/labels_trie.cpp"
+# `hel`: WordPiece subtoken example ("Hel", "##lo") in gliner/data_processing/utils.py
+# `instalation`: existing published filename docs/instalation.md
+ignore-words-list = "hel,instalation"
 
 [project.urls]
 Homepage = "https://github.com/urchade/GLiNER"
