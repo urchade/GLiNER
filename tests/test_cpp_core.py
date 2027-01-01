@@ -5,7 +5,9 @@ import re
 import sys
 import random
 import subprocess
+import importlib.util
 from types import SimpleNamespace
+from pathlib import Path
 
 import torch
 import pytest
@@ -249,3 +251,43 @@ def test_disable_cpp_env_var_forces_python_fallback():
         check=True,
     )
     assert proc.stdout.strip() == "False"
+
+
+def _load_setup_module():
+    setup_path = Path(__file__).resolve().parents[1] / "setup.py"
+    spec = importlib.util.spec_from_file_location("gliner_setup_module", setup_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    ("platform", "expected_warnings", "expected_werror"),
+    [
+        ("linux", ["-Wall", "-Wextra", "-Wpedantic"], "-Werror"),
+        ("darwin", ["-Wall", "-Wextra", "-Wpedantic"], "-Werror"),
+        ("win32", ["/W4", "/external:anglebrackets", "/external:W0"], "/WX"),
+    ],
+)
+def test_setup_extensions_warning_flags_and_werror(monkeypatch, platform, expected_warnings, expected_werror):
+    setup_mod = _load_setup_module()
+    monkeypatch.delenv("GLINER_NO_CPP", raising=False)
+    monkeypatch.delenv("GLINER_WERROR", raising=False)
+    monkeypatch.setattr(setup_mod.sys, "platform", platform)
+
+    exts = setup_mod._get_extensions()
+    assert len(exts) == 1
+    args = exts[0].extra_compile_args
+    for flag in expected_warnings:
+        assert flag in args
+    assert expected_werror in args
+
+    for disable_val in ("0", "false", "no", "FALSE", " 0 "):
+        monkeypatch.setenv("GLINER_WERROR", disable_val)
+        exts_no_werror = setup_mod._get_extensions()
+        assert len(exts_no_werror) == 1
+        args_no_werror = exts_no_werror[0].extra_compile_args
+        for flag in expected_warnings:
+            assert flag in args_no_werror
+        assert expected_werror not in args_no_werror
