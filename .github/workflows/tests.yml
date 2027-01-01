@@ -45,6 +45,13 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pytest-asyncio sentencepiece onnxruntime
 
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: gliner-py${{ matrix.python-version }}
+          variant: ccache
+          prepend-to-path: true
+
       - name: Build C++17 core extension
         env:
           GLINER_REQUIRE_CPP: "1"

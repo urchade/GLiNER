@@ -3,19 +3,61 @@
 Compiles ``gliner._core`` when a C++17 compiler is available and falls back
 gracefully to pure Python otherwise (or when ``GLINER_NO_CPP=1`` is set).
 Set ``GLINER_REQUIRE_CPP=1`` (e.g. in release wheel builds) to treat a
-compilation failure as an error.
+compilation failure as an error. Automatically uses ``ccache``/``sccache`` when
+available unless disabled with ``GLINER_NO_CCACHE=1`` or ``GLINER_CCACHE=0``
+(or overridden via ``GLINER_COMPILER_LAUNCHER``).
 """
 
 import os
 import sys
+import shutil
 import warnings
 
 from setuptools import Extension, setup
 from setuptools.command.build_ext import build_ext
 
+_KNOWN_COMPILER_LAUNCHERS = frozenset({"ccache", "sccache", "distcc", "buildcache"})
+
 
 def _env_flag(name: str) -> bool:
     return os.environ.get(name, "0").strip().lower() in {"1", "true", "yes"}
+
+
+def _normalize_exe_name(executable: str) -> str:
+    name = os.path.basename(executable).lower()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    return name
+
+
+def _find_compiler_launcher() -> str | None:
+    if _env_flag("GLINER_NO_CCACHE"):
+        return None
+    if os.environ.get("GLINER_CCACHE", "").strip().lower() in {"0", "false", "no"}:
+        return None
+
+    explicit = os.environ.get("GLINER_COMPILER_LAUNCHER", "").strip()
+    if explicit:
+        return shutil.which(explicit)
+
+    candidates = ("sccache",) if sys.platform == "win32" else ("ccache", "sccache")
+    for candidate in candidates:
+        resolved = shutil.which(candidate)
+        if resolved:
+            return resolved
+    return None
+
+
+def _apply_compiler_launcher(compiler, launcher: str) -> None:
+    launcher_name = _normalize_exe_name(launcher)
+    for attr in ("compiler", "compiler_so", "compiler_cxx", "compiler_so_cxx"):
+        cmd = getattr(compiler, attr, None)
+        if not isinstance(cmd, list) or not cmd:
+            continue
+        first = _normalize_exe_name(cmd[0])
+        if first in _KNOWN_COMPILER_LAUNCHERS or first == launcher_name:
+            continue
+        setattr(compiler, attr, [launcher, *cmd])
 
 
 class OptionalBuildExt(build_ext):
@@ -48,6 +90,12 @@ class OptionalBuildExt(build_ext):
                 if self.distribution.ext_modules:
                     self.distribution.ext_modules = [ext for ext in self.distribution.ext_modules if ext not in failed]
         self._mark_pure_if_no_extensions()
+
+    def build_extensions(self):
+        launcher = _find_compiler_launcher()
+        if launcher:
+            _apply_compiler_launcher(self.compiler, launcher)
+        super().build_extensions()
 
     def build_extension(self, ext):
         try:
@@ -83,7 +131,8 @@ def _get_extensions():
     ]
 
 
-setup(
-    ext_modules=_get_extensions(),
-    cmdclass={"build_ext": OptionalBuildExt},
-)
+if __name__ == "__main__":
+    setup(
+        ext_modules=_get_extensions(),
+        cmdclass={"build_ext": OptionalBuildExt},
+    )
