@@ -3,7 +3,8 @@
 Compiles ``gliner._core`` when a C++17 compiler is available and falls back
 gracefully to pure Python otherwise (or when ``GLINER_NO_CPP=1`` is set).
 Set ``GLINER_REQUIRE_CPP=1`` (e.g. in release wheel builds) to treat a
-compilation failure as an error.
+compilation failure as an error, and ``GLINER_WERROR=0`` to disable treating
+C++ compiler warnings as errors.
 """
 
 import os
@@ -16,6 +17,10 @@ from setuptools.command.build_ext import build_ext
 
 def _env_flag(name: str) -> bool:
     return os.environ.get(name, "0").strip().lower() in {"1", "true", "yes"}
+
+
+def _werror_enabled() -> bool:
+    return os.environ.get("GLINER_WERROR", "1").strip().lower() not in {"0", "false", "no"}
 
 
 class OptionalBuildExt(build_ext):
@@ -67,10 +72,15 @@ def _get_extensions():
     if _env_flag("GLINER_NO_CPP"):
         return []
 
+    werror = _werror_enabled()
     if sys.platform == "win32":
-        compile_args = ["/O2", "/std:c++17"]
+        compile_args = ["/O2", "/std:c++17", "/W4", "/external:anglebrackets", "/external:W0"]
+        if werror:
+            compile_args.append("/WX")
     else:
-        compile_args = ["-O3", "-std=c++17", "-fvisibility=hidden"]
+        compile_args = ["-O3", "-std=c++17", "-fvisibility=hidden", "-Wall", "-Wextra", "-Wpedantic"]
+        if werror:
+            compile_args.append("-Werror")
 
     return [
         Extension(
@@ -83,7 +93,8 @@ def _get_extensions():
     ]
 
 
-setup(
-    ext_modules=_get_extensions(),
-    cmdclass={"build_ext": OptionalBuildExt},
-)
+if __name__ == "__main__":
+    setup(
+        ext_modules=_get_extensions(),
+        cmdclass={"build_ext": OptionalBuildExt},
+    )

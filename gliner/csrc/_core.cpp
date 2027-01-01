@@ -97,8 +97,9 @@ bool split_ascii_single(PyObject* text, PyObject** out_tokens, PyObject** out_st
 
     const char* cdata = reinterpret_cast<const char*>(data);
     for (Py_ssize_t idx = 0; idx < count; ++idx) {
-        const Py_ssize_t s = spans[idx].first;
-        const Py_ssize_t e = spans[idx].second;
+        const auto& span = spans[static_cast<size_t>(idx)];
+        const Py_ssize_t s = span.first;
+        const Py_ssize_t e = span.second;
         PyObject* tok = PyUnicode_FromStringAndSize(cdata + s, e - s);
         PyObject* ps = PyLong_FromSsize_t(s);
         PyObject* pe = PyLong_FromSsize_t(e);
@@ -250,24 +251,26 @@ bool fill_word_mask_row(PyObject* word_ids_seq, int64_t skip, int mode, int64_t*
         std::vector<int64_t> wids(static_cast<size_t>(m));
         std::vector<uint8_t> valid(static_cast<size_t>(m));
         for (Py_ssize_t t = 0; t < m; ++t) {
+            const size_t idx = static_cast<size_t>(t);
             PyObject* obj = items[t];
             if (obj == Py_None) {
-                valid[t] = 0;
+                valid[idx] = 0;
             } else {
                 int64_t wid = PyLong_AsLongLong(obj);
                 if (wid == -1 && PyErr_Occurred()) {
                     Py_DECREF(fast);
                     return false;
                 }
-                wids[t] = wid;
-                valid[t] = 1;
+                wids[idx] = wid;
+                valid[idx] = 1;
             }
         }
         for (Py_ssize_t t = 0; t < m; ++t) {
-            if (!valid[t] || wids[t] < skip) {
+            const size_t idx = static_cast<size_t>(t);
+            if (!valid[idx] || wids[idx] < skip) {
                 dst[t] = 0;
-            } else if (t + 1 == m || !valid[t + 1] || wids[t + 1] != wids[t]) {
-                dst[t] = wids[t] - skip + 1;
+            } else if (t + 1 == m || !valid[idx + 1] || wids[idx + 1] != wids[idx]) {
+                dst[t] = wids[idx] - skip + 1;
             } else {
                 dst[t] = 0;
             }
@@ -436,7 +439,7 @@ PyObject* py_prepare_word_mask_lists(PyObject* /*self*/, PyObject* args) {
             return nullptr;
         }
         for (Py_ssize_t t = 0; t < m; ++t) {
-            PyObject* val = PyLong_FromLongLong(row_buf[t]);
+            PyObject* val = PyLong_FromLongLong(row_buf[static_cast<size_t>(t)]);
             if (!val) {
                 Py_DECREF(py_row);
                 Py_DECREF(result);
@@ -683,7 +686,7 @@ PyObject* py_greedy_search_spans(PyObject* /*self*/, PyObject* args) {
         return nullptr;
     }
     for (Py_ssize_t i = 0; i < k; ++i) {
-        PyObject* sp = items[kept[i].orig_idx];
+        PyObject* sp = items[kept[static_cast<size_t>(i)].orig_idx];
         Py_INCREF(sp);
         PyList_SET_ITEM(out, i, sp);
     }
@@ -773,7 +776,7 @@ PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
     }
 
     for (Py_ssize_t s = 0; s < num_streams; ++s) {
-        const auto& st = streams[s];
+        const auto& st = streams[static_cast<size_t>(s)];
         const Py_ssize_t m = static_cast<Py_ssize_t>(st.map_out.size());
         PyObject* l_map = PyList_New(m);
         PyObject* l_off = PyList_New(m);
@@ -791,9 +794,10 @@ PyObject* py_pack_first_fit(PyObject* /*self*/, PyObject* args) {
             return nullptr;
         }
         for (Py_ssize_t j = 0; j < m; ++j) {
-            PyObject* o_map = PyLong_FromSsize_t(st.map_out[j]);
-            PyObject* o_off = PyLong_FromLongLong(st.offsets[j]);
-            PyObject* o_len = PyLong_FromLongLong(st.lengths[j]);
+            const size_t uj = static_cast<size_t>(j);
+            PyObject* o_map = PyLong_FromSsize_t(st.map_out[uj]);
+            PyObject* o_off = PyLong_FromLongLong(st.offsets[uj]);
+            PyObject* o_len = PyLong_FromLongLong(st.lengths[uj]);
             if (!o_map || !o_off || !o_len) {
                 Py_XDECREF(o_map);
                 Py_XDECREF(o_off);
