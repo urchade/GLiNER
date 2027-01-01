@@ -50,18 +50,18 @@ class TestExtractWordEmbeddings:
         words_mask[0, 3] = 2  # Second word at position 3
         words_mask[1, 2] = 1  # First word in second batch at position 2
 
-        max_text_length=torch.count_nonzero(words_mask, dim=1).max().item()
+        max_text_length = torch.count_nonzero(words_mask, dim=1).max().item()
         attention_mask = torch.ones(batch_size, seq_length, dtype=torch.long)
         text_lengths = torch.tensor([2, 1], dtype=torch.long).unsqueeze(-1)
 
         return {
-            'token_embeds': token_embeds,
-            'words_mask': words_mask,
-            'attention_mask': attention_mask,
-            'batch_size': batch_size,
-            'max_text_length': max_text_length,
-            'embed_dim': embed_dim,
-            'text_lengths': text_lengths
+            "token_embeds": token_embeds,
+            "words_mask": words_mask,
+            "attention_mask": attention_mask,
+            "batch_size": batch_size,
+            "max_text_length": max_text_length,
+            "embed_dim": embed_dim,
+            "text_lengths": text_lengths,
         }
 
     def test_output_shape(self, basic_setup):
@@ -69,54 +69,45 @@ class TestExtractWordEmbeddings:
         words_embedding, mask = extract_word_embeddings(**basic_setup)
 
         assert words_embedding.shape == (
-            basic_setup['batch_size'],
-            basic_setup['max_text_length'],
-            basic_setup['embed_dim']
+            basic_setup["batch_size"],
+            basic_setup["max_text_length"],
+            basic_setup["embed_dim"],
         )
-        assert mask.shape == (basic_setup['batch_size'], basic_setup['max_text_length'])
+        assert mask.shape == (basic_setup["batch_size"], basic_setup["max_text_length"])
 
     def test_extracts_correct_embeddings(self, basic_setup):
         """Should place token embeddings at correct word positions."""
-        words_embedding, mask = extract_word_embeddings(**basic_setup)
+        words_embedding, _mask = extract_word_embeddings(**basic_setup)
 
         # Check that embeddings were copied correctly
         # words_mask[0, 1] = 1 means token at position 1 goes to word position 0
-        assert torch.allclose(
-            words_embedding[0, 0],
-            basic_setup['token_embeds'][0, 1]
-        )
+        assert torch.allclose(words_embedding[0, 0], basic_setup["token_embeds"][0, 1])
 
         # words_mask[0, 3] = 2 means token at position 3 goes to word position 1
-        assert torch.allclose(
-            words_embedding[0, 1],
-            basic_setup['token_embeds'][0, 3]
-        )
+        assert torch.allclose(words_embedding[0, 1], basic_setup["token_embeds"][0, 3])
 
         # words_mask[1, 2] = 1 means token at position 2 goes to word position 0
-        assert torch.allclose(
-            words_embedding[1, 0],
-            basic_setup['token_embeds'][1, 2]
-        )
+        assert torch.allclose(words_embedding[1, 0], basic_setup["token_embeds"][1, 2])
 
     def test_creates_valid_mask(self, basic_setup):
         """Should create mask based on text_lengths."""
-        words_embedding, mask = extract_word_embeddings(**basic_setup)
+        _words_embedding, mask = extract_word_embeddings(**basic_setup)
 
         # First batch has text_length=2, so first 2 positions should be True
-        assert mask[0, 0] == True
-        assert mask[0, 1] == True
+        assert mask[0, 0]
+        assert mask[0, 1]
 
         # Second batch has text_length=1, so only first position should be True
-        assert mask[1, 0] == True
-        if basic_setup['max_text_length'] > 1:
-            assert mask[1, 1] == False
+        assert mask[1, 0]
+        if basic_setup["max_text_length"] > 1:
+            assert not mask[1, 1]
 
     def test_preserves_dtype_and_device(self, basic_setup):
         """Should preserve dtype and device of input tensors."""
-        words_embedding, mask = extract_word_embeddings(**basic_setup)
+        words_embedding, _mask = extract_word_embeddings(**basic_setup)
 
-        assert words_embedding.dtype == basic_setup['token_embeds'].dtype
-        assert words_embedding.device == basic_setup['token_embeds'].device
+        assert words_embedding.dtype == basic_setup["token_embeds"].dtype
+        assert words_embedding.device == basic_setup["token_embeds"].device
 
     def test_handles_empty_words_mask(self):
         """Should handle case with no words marked."""
@@ -131,13 +122,12 @@ class TestExtractWordEmbeddings:
         text_lengths = torch.tensor([0], dtype=torch.long).unsqueeze(-1)
 
         words_embedding, mask = extract_word_embeddings(
-            token_embeds, words_mask, attention_mask,
-            batch_size, max_text_length, embed_dim, text_lengths
+            token_embeds, words_mask, attention_mask, batch_size, max_text_length, embed_dim, text_lengths
         )
 
         # Should return all zeros
         assert torch.allclose(words_embedding, torch.zeros_like(words_embedding))
-        assert torch.all(mask == False)
+        assert not mask.any()
 
 
 class TestExtractPromptFeatures:
@@ -164,12 +154,12 @@ class TestExtractPromptFeatures:
         attention_mask = torch.ones(batch_size, seq_length, dtype=torch.long)
 
         return {
-            'class_token_index': class_token_index,
-            'token_embeds': token_embeds,
-            'input_ids': input_ids,
-            'attention_mask': attention_mask,
-            'batch_size': batch_size,
-            'embed_dim': embed_dim
+            "class_token_index": class_token_index,
+            "token_embeds": token_embeds,
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "batch_size": batch_size,
+            "embed_dim": embed_dim,
         }
 
     def test_output_shape(self, prompt_setup):
@@ -177,52 +167,30 @@ class TestExtractPromptFeatures:
         prompts_embedding, prompts_mask = extract_prompt_features(**prompt_setup)
 
         # Max class tokens is 3 (from first batch)
-        assert prompts_embedding.shape == (prompt_setup['batch_size'], 3, prompt_setup['embed_dim'])
-        assert prompts_mask.shape == (prompt_setup['batch_size'], 3)
+        assert prompts_embedding.shape == (prompt_setup["batch_size"], 3, prompt_setup["embed_dim"])
+        assert prompts_mask.shape == (prompt_setup["batch_size"], 3)
 
     def test_extracts_class_token_embeddings(self, prompt_setup):
         """Should extract embeddings at class token positions when embed_ent_token=True."""
-        prompts_embedding, prompts_mask = extract_prompt_features(
-            **prompt_setup, embed_ent_token=True
-        )
+        prompts_embedding, _prompts_mask = extract_prompt_features(**prompt_setup, embed_ent_token=True)
 
         # First batch has class tokens at positions 2, 5, 8
-        assert torch.allclose(
-            prompts_embedding[0, 0],
-            prompt_setup['token_embeds'][0, 2]
-        )
-        assert torch.allclose(
-            prompts_embedding[0, 1],
-            prompt_setup['token_embeds'][0, 5]
-        )
-        assert torch.allclose(
-            prompts_embedding[0, 2],
-            prompt_setup['token_embeds'][0, 8]
-        )
+        assert torch.allclose(prompts_embedding[0, 0], prompt_setup["token_embeds"][0, 2])
+        assert torch.allclose(prompts_embedding[0, 1], prompt_setup["token_embeds"][0, 5])
+        assert torch.allclose(prompts_embedding[0, 2], prompt_setup["token_embeds"][0, 8])
 
     def test_extracts_next_token_when_embed_ent_token_false(self, prompt_setup):
         """Should extract embeddings after class tokens when embed_ent_token=False."""
-        prompts_embedding, prompts_mask = extract_prompt_features(
-            **prompt_setup, embed_ent_token=False
-        )
+        prompts_embedding, _prompts_mask = extract_prompt_features(**prompt_setup, embed_ent_token=False)
 
         # Should extract from positions 3, 6, 9 (one after class tokens)
-        assert torch.allclose(
-            prompts_embedding[0, 0],
-            prompt_setup['token_embeds'][0, 3]
-        )
-        assert torch.allclose(
-            prompts_embedding[0, 1],
-            prompt_setup['token_embeds'][0, 6]
-        )
-        assert torch.allclose(
-            prompts_embedding[0, 2],
-            prompt_setup['token_embeds'][0, 9]
-        )
+        assert torch.allclose(prompts_embedding[0, 0], prompt_setup["token_embeds"][0, 3])
+        assert torch.allclose(prompts_embedding[0, 1], prompt_setup["token_embeds"][0, 6])
+        assert torch.allclose(prompts_embedding[0, 2], prompt_setup["token_embeds"][0, 9])
 
     def test_creates_valid_mask(self, prompt_setup):
         """Should create mask indicating valid prompt positions."""
-        prompts_embedding, prompts_mask = extract_prompt_features(**prompt_setup)
+        _prompts_embedding, prompts_mask = extract_prompt_features(**prompt_setup)
 
         # First batch has 3 class tokens
         assert prompts_mask[0, 0] == 1
@@ -236,13 +204,10 @@ class TestExtractPromptFeatures:
 
     def test_pads_with_zeros(self, prompt_setup):
         """Should pad unused positions with zeros."""
-        prompts_embedding, prompts_mask = extract_prompt_features(**prompt_setup)
+        prompts_embedding, _prompts_mask = extract_prompt_features(**prompt_setup)
 
         # Second batch only has 2 class tokens, third position should be zero
-        assert torch.allclose(
-            prompts_embedding[1, 2],
-            torch.zeros(prompt_setup['embed_dim'])
-        )
+        assert torch.allclose(prompts_embedding[1, 2], torch.zeros(prompt_setup["embed_dim"]))
 
     def test_handles_no_class_tokens(self):
         """Should handle case with no class tokens."""
@@ -255,9 +220,8 @@ class TestExtractPromptFeatures:
         input_ids = torch.randint(0, 49, (batch_size, seq_length))  # No class tokens
         attention_mask = torch.ones(batch_size, seq_length, dtype=torch.long)
 
-        prompts_embedding, prompts_mask = extract_prompt_features(
-            class_token_index, token_embeds, input_ids, attention_mask,
-            batch_size, embed_dim
+        prompts_embedding, _prompts_mask = extract_prompt_features(
+            class_token_index, token_embeds, input_ids, attention_mask, batch_size, embed_dim
         )
 
         # Should have at least shape (1, 0, embed_dim) or handle gracefully
@@ -266,10 +230,10 @@ class TestExtractPromptFeatures:
 
     def test_preserves_dtype_and_device(self, prompt_setup):
         """Should preserve dtype and device of input tensors."""
-        prompts_embedding, prompts_mask = extract_prompt_features(**prompt_setup)
+        prompts_embedding, _prompts_mask = extract_prompt_features(**prompt_setup)
 
-        assert prompts_embedding.dtype == prompt_setup['token_embeds'].dtype
-        assert prompts_embedding.device == prompt_setup['token_embeds'].device
+        assert prompts_embedding.dtype == prompt_setup["token_embeds"].dtype
+        assert prompts_embedding.device == prompt_setup["token_embeds"].device
 
 
 class TestExtractPromptFeaturesAndWordEmbeddings:
@@ -301,13 +265,13 @@ class TestExtractPromptFeaturesAndWordEmbeddings:
         text_lengths = torch.tensor([2, 1], dtype=torch.long).unsqueeze(-1)
 
         return {
-            'class_token_index': class_token_index,
-            'token_embeds': token_embeds,
-            'input_ids': input_ids,
-            'attention_mask': attention_mask,
-            'text_lengths': text_lengths,
-            'words_mask': words_mask,
-            'embed_ent_token': True
+            "class_token_index": class_token_index,
+            "token_embeds": token_embeds,
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "text_lengths": text_lengths,
+            "words_mask": words_mask,
+            "embed_ent_token": True,
         }
 
     def test_returns_four_outputs(self, combined_setup):
@@ -324,12 +288,13 @@ class TestExtractPromptFeaturesAndWordEmbeddings:
 
     def test_output_shapes(self, combined_setup):
         """Should return tensors with correct shapes."""
-        prompts_embedding, prompts_mask, words_embedding, word_mask = \
-            extract_prompt_features_and_word_embeddings(**combined_setup)
+        prompts_embedding, _prompts_mask, words_embedding, word_mask = extract_prompt_features_and_word_embeddings(
+            **combined_setup
+        )
 
-        batch_size = combined_setup['token_embeds'].shape[0]
-        embed_dim = combined_setup['token_embeds'].shape[2]
-        max_text_length = combined_setup['text_lengths'].max().item()
+        batch_size = combined_setup["token_embeds"].shape[0]
+        embed_dim = combined_setup["token_embeds"].shape[2]
+        max_text_length = combined_setup["text_lengths"].max().item()
 
         assert prompts_embedding.shape[0] == batch_size
         assert prompts_embedding.shape[2] == embed_dim
@@ -342,28 +307,16 @@ class TestExtractPromptFeaturesAndWordEmbeddings:
         prompts_embedding, _, _, _ = extract_prompt_features_and_word_embeddings(**combined_setup)
 
         # Verify prompt embeddings match expected positions
-        assert torch.allclose(
-            prompts_embedding[0, 0],
-            combined_setup['token_embeds'][0, 1]
-        )
-        assert torch.allclose(
-            prompts_embedding[1, 0],
-            combined_setup['token_embeds'][1, 2]
-        )
+        assert torch.allclose(prompts_embedding[0, 0], combined_setup["token_embeds"][0, 1])
+        assert torch.allclose(prompts_embedding[1, 0], combined_setup["token_embeds"][1, 2])
 
     def test_word_embeddings_correct(self, combined_setup):
         """Should correctly extract word embeddings."""
         _, _, words_embedding, _ = extract_prompt_features_and_word_embeddings(**combined_setup)
 
         # Verify word embeddings match expected positions
-        assert torch.allclose(
-            words_embedding[0, 0],
-            combined_setup['token_embeds'][0, 3]
-        )
-        assert torch.allclose(
-            words_embedding[0, 1],
-            combined_setup['token_embeds'][0, 7]
-        )
+        assert torch.allclose(words_embedding[0, 0], combined_setup["token_embeds"][0, 3])
+        assert torch.allclose(words_embedding[0, 1], combined_setup["token_embeds"][0, 7])
 
     def test_both_masks_correct(self, combined_setup):
         """Should create correct masks for both prompts and words."""
@@ -374,16 +327,17 @@ class TestExtractPromptFeaturesAndWordEmbeddings:
         assert prompts_mask[0, 1] == 1
 
         # First batch has text_length=2
-        assert word_mask[0, 0] == True
-        assert word_mask[0, 1] == True
+        assert word_mask[0, 0]
+        assert word_mask[0, 1]
 
     def test_preserves_dtype_and_device(self, combined_setup):
         """Should preserve dtype and device throughout."""
-        prompts_embedding, prompts_mask, words_embedding, word_mask = \
-            extract_prompt_features_and_word_embeddings(**combined_setup)
+        prompts_embedding, _prompts_mask, words_embedding, _word_mask = extract_prompt_features_and_word_embeddings(
+            **combined_setup
+        )
 
-        original_dtype = combined_setup['token_embeds'].dtype
-        original_device = combined_setup['token_embeds'].device
+        original_dtype = combined_setup["token_embeds"].dtype
+        original_device = combined_setup["token_embeds"].device
 
         assert prompts_embedding.dtype == original_dtype
         assert words_embedding.dtype == original_dtype
@@ -416,21 +370,12 @@ class TestBuildEntityPairs:
 
         span_rep = torch.randn(B, E, D)
 
-        return {
-            'adj': adj,
-            'span_rep': span_rep,
-            'threshold': 0.5,
-            'B': B,
-            'E': E,
-            'D': D
-        }
+        return {"adj": adj, "span_rep": span_rep, "threshold": 0.5, "B": B, "E": E, "D": D}
 
     def test_returns_four_tensors(self, basic_pairs_setup):
         """Should return four tensors: pair_idx, pair_mask, head_rep, tail_rep."""
         result = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
         assert len(result) == 4
@@ -444,13 +389,11 @@ class TestBuildEntityPairs:
     def test_output_shapes(self, basic_pairs_setup):
         """Should return tensors with correct shapes."""
         pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
-        B = basic_pairs_setup['B']
-        D = basic_pairs_setup['D']
+        B = basic_pairs_setup["B"]
+        D = basic_pairs_setup["D"]
 
         assert pair_idx.shape[0] == B
         assert pair_idx.shape[2] == 2  # (head, tail) indices
@@ -462,9 +405,7 @@ class TestBuildEntityPairs:
     def test_extracts_correct_pairs_above_threshold(self, basic_pairs_setup):
         """Should extract all directed pairs (both directions) with scores above threshold."""
         pair_idx, pair_mask, _, _ = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
         # Get valid pairs from first batch
@@ -477,13 +418,11 @@ class TestBuildEntityPairs:
     def test_pads_with_minus_one(self, basic_pairs_setup):
         """Should pad unused pair positions with -1."""
         pair_idx, pair_mask, _, _ = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
         # Find padded positions
-        for b in range(basic_pairs_setup['B']):
+        for b in range(basic_pairs_setup["B"]):
             padded_positions = ~pair_mask[b]
             if padded_positions.any():
                 assert torch.all(pair_idx[b, padded_positions] == -1)
@@ -491,13 +430,11 @@ class TestBuildEntityPairs:
     def test_mask_indicates_valid_pairs(self, basic_pairs_setup):
         """Should have True in mask for valid pairs, False for padding."""
         pair_idx, pair_mask, _, _ = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
         # All valid pairs should have mask=True
-        for b in range(basic_pairs_setup['B']):
+        for b in range(basic_pairs_setup["B"]):
             valid_indices = pair_idx[b][pair_mask[b]]
             # All valid indices should be >= 0
             assert torch.all(valid_indices >= 0)
@@ -505,12 +442,10 @@ class TestBuildEntityPairs:
     def test_head_tail_representations_match_pairs(self, basic_pairs_setup):
         """Should extract correct head and tail representations."""
         pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
-        span_rep = basic_pairs_setup['span_rep']
+        span_rep = basic_pairs_setup["span_rep"]
 
         # Check first valid pair in first batch
         if pair_mask[0, 0]:
@@ -524,17 +459,13 @@ class TestBuildEntityPairs:
     def test_respects_threshold(self, basic_pairs_setup):
         """Should exclude pairs below threshold."""
         # Test with high threshold
-        pair_idx_high, pair_mask_high, _, _ = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            threshold=0.85
+        _pair_idx_high, pair_mask_high, _, _ = build_entity_pairs(
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], threshold=0.85
         )
 
         # Test with low threshold
-        pair_idx_low, pair_mask_low, _, _ = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            threshold=0.3
+        _pair_idx_low, pair_mask_low, _, _ = build_entity_pairs(
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], threshold=0.3
         )
 
         # High threshold should result in fewer or equal pairs
@@ -549,14 +480,12 @@ class TestBuildEntityPairs:
         adj = torch.zeros(B, E, E) + 0.1  # All scores below threshold
         span_rep = torch.randn(B, E, D)
 
-        pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(
-            adj, span_rep, threshold=0.5
-        )
+        pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(adj, span_rep, threshold=0.5)
 
         # Should return tensors with at least one position for padding
         assert pair_idx.shape == (B, 1, 2)
         assert torch.all(pair_idx == -1)
-        assert torch.all(pair_mask == False)
+        assert not pair_mask.any()
         assert head_rep.shape == (B, 1, D)
         assert tail_rep.shape == (B, 1, D)
 
@@ -606,13 +535,11 @@ class TestBuildEntityPairs:
     def test_preserves_dtype_and_device(self, basic_pairs_setup):
         """Should preserve device of input tensors."""
         pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(
-            basic_pairs_setup['adj'],
-            basic_pairs_setup['span_rep'],
-            basic_pairs_setup['threshold']
+            basic_pairs_setup["adj"], basic_pairs_setup["span_rep"], basic_pairs_setup["threshold"]
         )
 
-        device = basic_pairs_setup['adj'].device
-        dtype = basic_pairs_setup['span_rep'].dtype
+        device = basic_pairs_setup["adj"].device
+        dtype = basic_pairs_setup["span_rep"].dtype
 
         assert pair_idx.device == device
         assert pair_mask.device == device
@@ -628,15 +555,14 @@ class TestBuildEntityPairs:
         adj = torch.rand(B, E, E)
         span_rep = torch.randn(B, E, D)
 
-        pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(
-            adj, span_rep, threshold=threshold
-        )
+        pair_idx, pair_mask, head_rep, tail_rep = build_entity_pairs(adj, span_rep, threshold=threshold)
 
         # Should return valid tensors regardless of threshold
         assert pair_idx.shape[0] == B
         assert pair_mask.shape[0] == B
         assert head_rep.shape[0] == B
         assert tail_rep.shape[0] == B
+
 
 class TestBaseModel:
     """Test suite for BaseModel functionality."""
@@ -645,15 +571,15 @@ class TestBaseModel:
     def mock_config(self):
         """Fixture providing actual configuration."""
         return BaseGLiNERConfig(
-            model_name='bert-base-uncased',
+            model_name="bert-base-uncased",
             hidden_size=128,
             dropout=0.1,
             max_width=12,
-            span_mode='markerV0',
+            span_mode="markerV0",
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
-            embed_ent_token=True
+            post_fusion_schema="",
+            embed_ent_token=True,
         )
 
     def test_fit_length_no_change(self):
@@ -708,10 +634,16 @@ class TestBaseModel:
 
     def test_loss_basic_computation(self, mock_config):
         """Should compute focal loss with basic parameters."""
+
         class ConcreteModel(BaseModel):
-            def get_representations(self): pass
-            def forward(self, x): pass
-            def loss(self, x): pass
+            def get_representations(self):
+                pass
+
+            def forward(self, x):
+                pass
+
+            def loss(self, x):
+                pass
 
         model = ConcreteModel(mock_config)
 
@@ -720,17 +652,23 @@ class TestBaseModel:
         labels = torch.zeros(B, N, C)
         labels[0, 0, 0] = 1.0  # One positive example
 
-        losses = model._loss(logits, labels, alpha=-1., gamma=0.0)
+        losses = model._loss(logits, labels, alpha=-1.0, gamma=0.0)
 
         assert losses.shape == (B, N, C)
         assert torch.all(losses >= 0)  # Losses should be non-negative
 
     def test_loss_masking_none(self, mock_config):
         """Should not mask any losses when masking='none'."""
+
         class ConcreteModel(BaseModel):
-            def get_representations(self): pass
-            def forward(self, x): pass
-            def loss(self, x): pass
+            def get_representations(self):
+                pass
+
+            def forward(self, x):
+                pass
+
+            def loss(self, x):
+                pass
 
         model = ConcreteModel(mock_config)
 
@@ -817,15 +755,15 @@ class TestUniEncoderSpanModel:
     def mock_config(self):
         """Fixture providing actual configuration for UniEncoderSpanModel."""
         return UniEncoderSpanConfig(
-            model_name='bert-base-uncased',
+            model_name="bert-base-uncased",
             hidden_size=64,
             dropout=0.1,
             max_width=12,
-            span_mode='markerV0',
+            span_mode="markerV0",
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
-            embed_ent_token=True
+            post_fusion_schema="",
+            embed_ent_token=True,
         )
 
     @pytest.fixture
@@ -835,20 +773,20 @@ class TestUniEncoderSpanModel:
         max_width = 12
 
         return {
-            'input_ids': torch.randint(0, 1000, (B, L)),
-            'attention_mask': torch.ones(B, L, dtype=torch.long),
-            'words_mask': torch.randint(0, W, (B, L)),
-            'text_lengths': torch.tensor([W, W-2]).unsqueeze(-1),
-            'span_idx': torch.randint(0, W, (B, L*max_width, 2)),
-            'span_mask': torch.randint(0, 2, (B, L*max_width)),
-            'labels': torch.zeros(B, L*max_width, C),
+            "input_ids": torch.randint(0, 1000, (B, L)),
+            "attention_mask": torch.ones(B, L, dtype=torch.long),
+            "words_mask": torch.randint(0, W, (B, L)),
+            "text_lengths": torch.tensor([W, W - 2]).unsqueeze(-1),
+            "span_idx": torch.randint(0, W, (B, L * max_width, 2)),
+            "span_mask": torch.randint(0, 2, (B, L * max_width)),
+            "labels": torch.zeros(B, L * max_width, C),
         }
 
     def test_forward_output_shape_without_labels(self, mock_config, model_inputs):
         """Should return output with correct logits shape without labels."""
 
         # Remove labels to test inference mode
-        model_inputs_no_labels = {k: v for k, v in model_inputs.items() if k != 'labels'}
+        model_inputs_no_labels = {k: v for k, v in model_inputs.items() if k != "labels"}
 
         # Mock the model components
         model = UniEncoderSpanModel(mock_config, from_pretrained=False)
@@ -856,12 +794,12 @@ class TestUniEncoderSpanModel:
         with torch.no_grad():
             output = model(**model_inputs_no_labels)
 
-        B = model_inputs['input_ids'].shape[0]
-        L = model_inputs['span_idx'].shape[1] // mock_config.max_width
+        B = model_inputs["input_ids"].shape[0]
+        L = model_inputs["span_idx"].shape[1] // mock_config.max_width
 
         # Check output structure
-        assert hasattr(output, 'logits')
-        assert hasattr(output, 'loss')
+        assert hasattr(output, "logits")
+        assert hasattr(output, "loss")
         assert output.loss is None  # No loss without labels
         assert output.logits.shape[0] == B  # Batch dimension
         assert output.logits.shape[1] == L  # Sequence dimension
@@ -878,10 +816,7 @@ class TestUniEncoderSpanModel:
         prompts_embedding_mask = torch.ones(B, C)
         span_mask = torch.ones(B, L, K)
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            alpha=-1., gamma=0.0, reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, alpha=-1.0, gamma=0.0, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0  # Scalar loss
@@ -899,10 +834,7 @@ class TestUniEncoderSpanModel:
         span_mask = torch.zeros(B, L, K)
         span_mask[0, 0, 0] = 1  # Only one valid span
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, reduction="sum")
 
         # Loss should be computed (even if small due to masking)
         assert isinstance(loss, torch.Tensor)
@@ -916,13 +848,13 @@ class TestUniEncoderTokenModel:
     def mock_config(self):
         """Fixture providing actual configuration for UniEncoderTokenModel."""
         return UniEncoderTokenConfig(
-            model_name='bert-base-uncased',
+            model_name="bert-base-uncased",
             hidden_size=64,
             dropout=0.1,
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
-            embed_ent_token=True
+            post_fusion_schema="",
+            embed_ent_token=True,
         )
 
     def test_loss_computation(self, mock_config):
@@ -937,10 +869,7 @@ class TestUniEncoderTokenModel:
         prompts_embedding_mask = torch.ones(B, C)
         mask = torch.ones(B, W)
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, mask,
-            alpha=-1., gamma=0.0, reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, mask, alpha=-1.0, gamma=0.0, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
@@ -958,10 +887,7 @@ class TestUniEncoderTokenModel:
         mask = torch.zeros(B, W)
         mask[0, :5] = 1  # Only first 5 tokens valid in first batch
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, mask,
-            reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, mask, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
@@ -974,19 +900,19 @@ class TestUniEncoderSpanDecoderModel:
     def mock_config(self):
         """Fixture providing actual configuration for decoder model."""
         return UniEncoderSpanDecoderConfig(
-            model_name='bert-base-uncased',
+            model_name="bert-base-uncased",
             hidden_size=64,
             dropout=0.1,
             max_width=12,
-            span_mode='markerV0',
+            span_mode="markerV0",
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
+            post_fusion_schema="",
             embed_ent_token=True,
-            labels_decoder='gpt2',
-            decoder_mode='span',
+            labels_decoder="gpt2",
+            decoder_mode="span",
             full_decoder_context=True,
-            blank_entity_prob=0.1
+            blank_entity_prob=0.1,
         )
 
     def test_select_decoder_embedding_shape(self, mock_config):
@@ -999,9 +925,7 @@ class TestUniEncoderSpanDecoderModel:
         rep_mask[0, :3] = 1  # First batch has 3 valid representations
         rep_mask[1, :5] = 1  # Second batch has 5 valid representations
 
-        target_rep, target_mask, sel_idx = model.select_decoder_embedding(
-            representations, rep_mask
-        )
+        target_rep, target_mask, sel_idx = model.select_decoder_embedding(representations, rep_mask)
 
         # Trimmed to the longest row, not padded to all N candidates.
         assert target_rep.shape == (B, 5, D)
@@ -1025,9 +949,7 @@ class TestUniEncoderSpanDecoderModel:
         rep_mask[0, :3, :] = 1  # First batch has 3 valid spans
         rep_mask[1, :2, :] = 1  # Second batch has 2 valid spans
 
-        span_tokens, span_tokens_mask = model.get_raw_decoder_inputs(
-            representations, rep_mask
-        )
+        span_tokens, span_tokens_mask = model.get_raw_decoder_inputs(representations, rep_mask)
 
         # Should flatten and keep only valid spans
         total_valid = (rep_mask.any(-1)).sum().item()
@@ -1051,8 +973,7 @@ class TestUniEncoderSpanDecoderModel:
         decoder_loss = torch.tensor(5.0)
 
         total_loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            decoder_loss=decoder_loss, reduction='sum'
+            scores, labels, prompts_embedding_mask, span_mask, decoder_loss=decoder_loss, reduction="sum"
         )
 
         assert isinstance(total_loss, torch.Tensor)
@@ -1068,20 +989,20 @@ class TestUniEncoderSpanRelexModel:
     def mock_config(self):
         """Fixture providing actual configuration for relation extraction model."""
         return UniEncoderSpanRelexConfig(
-            model_name='bert-base-uncased',
+            model_name="bert-base-uncased",
             hidden_size=64,
             dropout=0.1,
             max_width=12,
-            span_mode='markerV0',
+            span_mode="markerV0",
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
+            post_fusion_schema="",
             embed_ent_token=True,
-            relations_layer='mlp',
+            relations_layer="mlp",
             triples_layer=None,
             embed_rel_token=True,
             rel_token_index=104,
-            rel_token='<<REL>>'
+            rel_token="<<REL>>",
         )
 
     def test_select_target_embedding(self, mock_config):
@@ -1092,11 +1013,9 @@ class TestUniEncoderSpanRelexModel:
         representations = torch.randn(B, N, D)
         rep_mask = torch.zeros(B, N, dtype=torch.long)
         rep_mask[0, [1, 3, 5]] = 1  # 3 valid positions in first batch
-        rep_mask[1, [0, 2]] = 1     # 2 valid positions in second batch
+        rep_mask[1, [0, 2]] = 1  # 2 valid positions in second batch
 
-        target_rep, target_mask = model.select_target_embedding(
-            representations, rep_mask
-        )
+        target_rep, target_mask = model.select_target_embedding(representations, rep_mask)
 
         max_len = rep_mask.sum(dim=-1).max().item()
 
@@ -1116,10 +1035,7 @@ class TestUniEncoderSpanRelexModel:
 
         adj_mask = torch.ones(B, E, E)
 
-        loss = model.adj_loss(
-            logits, labels, adj_mask,
-            alpha=-1., gamma=0.0, reduction='sum'
-        )
+        loss = model.adj_loss(logits, labels, adj_mask, alpha=-1.0, gamma=0.0, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
@@ -1138,10 +1054,7 @@ class TestUniEncoderSpanRelexModel:
         pair_mask = torch.ones(B, P, C)
         class_mask = torch.ones(B, P, C)
 
-        loss = model.rel_loss(
-            logits, labels, pair_mask, class_mask,
-            alpha=-1., gamma=0.0, reduction='sum'
-        )
+        loss = model.rel_loss(logits, labels, pair_mask, class_mask, alpha=-1.0, gamma=0.0, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
@@ -1155,16 +1068,16 @@ class TestBiEncoderSpanModel:
     def mock_config(self):
         """Fixture providing actual configuration for BiEncoderSpanModel."""
         return BiEncoderSpanConfig(
-            model_name='bert-base-uncased',
-            labels_encoder='bert-base-uncased',
+            model_name="bert-base-uncased",
+            labels_encoder="bert-base-uncased",
             hidden_size=64,
             dropout=0.1,
             max_width=12,
-            span_mode='markerV0',
+            span_mode="markerV0",
             class_token_index=103,
             has_rnn=False,
-            post_fusion_schema='',
-            embed_ent_token=True
+            post_fusion_schema="",
+            embed_ent_token=True,
         )
 
     @pytest.fixture
@@ -1174,22 +1087,22 @@ class TestBiEncoderSpanModel:
         max_width = 12
 
         return {
-            'input_ids': torch.randint(0, 1000, (B, L)),
-            'attention_mask': torch.ones(B, L, dtype=torch.long),
-            'labels_input_ids': torch.randint(0, 1000, (C, 10)),
-            'labels_attention_mask': torch.ones(C, 10, dtype=torch.long),
-            'words_mask': torch.randint(0, W, (B, L)),
-            'text_lengths': torch.tensor([W, W-2]).unsqueeze(-1),
-            'span_idx': torch.randint(0, W, (B, L*max_width, 2)),
-            'span_mask': torch.randint(0, 2, (B, L*max_width)),
-            'labels': torch.zeros(B, L*max_width, C),
+            "input_ids": torch.randint(0, 1000, (B, L)),
+            "attention_mask": torch.ones(B, L, dtype=torch.long),
+            "labels_input_ids": torch.randint(0, 1000, (C, 10)),
+            "labels_attention_mask": torch.ones(C, 10, dtype=torch.long),
+            "words_mask": torch.randint(0, W, (B, L)),
+            "text_lengths": torch.tensor([W, W - 2]).unsqueeze(-1),
+            "span_idx": torch.randint(0, W, (B, L * max_width, 2)),
+            "span_mask": torch.randint(0, 2, (B, L * max_width)),
+            "labels": torch.zeros(B, L * max_width, C),
         }
 
     def test_forward_output_shape_without_labels(self, mock_config, model_inputs):
         """Should return output with correct logits shape without labels."""
 
         # Remove labels to test inference mode
-        model_inputs_no_labels = {k: v for k, v in model_inputs.items() if k != 'labels'}
+        model_inputs_no_labels = {k: v for k, v in model_inputs.items() if k != "labels"}
 
         # Mock the model components
         model = BiEncoderSpanModel(mock_config, from_pretrained=False)
@@ -1197,12 +1110,12 @@ class TestBiEncoderSpanModel:
         with torch.no_grad():
             output = model(**model_inputs_no_labels)
 
-        B = model_inputs['input_ids'].shape[0]
-        L = model_inputs['span_idx'].shape[1] // mock_config.max_width
+        B = model_inputs["input_ids"].shape[0]
+        L = model_inputs["span_idx"].shape[1] // mock_config.max_width
 
         # Check output structure
-        assert hasattr(output, 'logits')
-        assert hasattr(output, 'loss')
+        assert hasattr(output, "logits")
+        assert hasattr(output, "loss")
         assert output.loss is None  # No loss without labels
         assert output.logits.shape[0] == B  # Batch dimension
         assert output.logits.shape[1] == L  # Sequence dimension
@@ -1225,25 +1138,24 @@ class TestBiEncoderSpanModel:
 
         # Replace labels_input_ids with labels_embeds
         C, D = 5, 64
-        model_inputs_with_embeds = {k: v for k, v in model_inputs.items()
-                                    if k not in ['labels_input_ids', 'labels_attention_mask', 'labels']}
-        model_inputs_with_embeds['labels_embeds'] = torch.randn(C, D)
+        model_inputs_with_embeds = {
+            k: v for k, v in model_inputs.items() if k not in ["labels_input_ids", "labels_attention_mask", "labels"]
+        }
+        model_inputs_with_embeds["labels_embeds"] = torch.randn(C, D)
 
         model = BiEncoderSpanModel(mock_config, from_pretrained=False)
 
         # Mock encode_text method
         model.token_rep_layer.encode_text = Mock()
         model.token_rep_layer.encode_text.return_value = torch.randn(
-            model_inputs['input_ids'].shape[0],
-            model_inputs['input_ids'].shape[1],
-            mock_config.hidden_size
+            model_inputs["input_ids"].shape[0], model_inputs["input_ids"].shape[1], mock_config.hidden_size
         )
 
         with torch.no_grad():
             output = model(**model_inputs_with_embeds)
 
         # Should successfully process with precomputed embeddings
-        assert hasattr(output, 'logits')
+        assert hasattr(output, "logits")
         assert output.loss is None
 
     def test_loss_computation(self, mock_config):
@@ -1258,10 +1170,7 @@ class TestBiEncoderSpanModel:
         prompts_embedding_mask = torch.ones(B, C)
         span_mask = torch.ones(B, L, K)
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            alpha=-1., gamma=0.0, reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, alpha=-1.0, gamma=0.0, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0  # Scalar loss
@@ -1279,10 +1188,7 @@ class TestBiEncoderSpanModel:
         span_mask = torch.zeros(B, L, K)
         span_mask[0, 0, 0] = 1  # Only one valid span
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, reduction="sum")
 
         # Loss should be computed (even if small due to masking)
         assert isinstance(loss, torch.Tensor)
@@ -1302,10 +1208,7 @@ class TestBiEncoderSpanModel:
 
         span_mask = torch.ones(B, L, K)
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            reduction='sum'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, reduction="sum")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0
@@ -1321,10 +1224,7 @@ class TestBiEncoderSpanModel:
         prompts_embedding_mask = torch.ones(B, C)
         span_mask = torch.ones(B, L, K)
 
-        loss = model.loss(
-            scores, labels, prompts_embedding_mask, span_mask,
-            reduction='mean'
-        )
+        loss = model.loss(scores, labels, prompts_embedding_mask, span_mask, reduction="mean")
 
         assert isinstance(loss, torch.Tensor)
         assert loss.ndim == 0

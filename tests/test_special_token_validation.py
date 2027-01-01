@@ -6,6 +6,8 @@ runs with ``loss=0``. These tests cover the fail-fast validation that replaces
 that silent failure.
 """
 
+import warnings
+
 import pytest
 
 from gliner.model import BaseGLiNER
@@ -78,10 +80,8 @@ def test_consistent_config_passes_silently():
     tokenizer = _FakeTokenizer(vocab)
     config = _FakeConfig(class_token_index=11, vocab_size=13)
 
-    import warnings as _warnings
-
-    with _warnings.catch_warnings():
-        _warnings.simplefilter("error")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
         BaseGLiNER.validate_special_token_config(config, tokenizer)
 
 

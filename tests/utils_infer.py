@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-from typing import Any, Dict, List, Iterable, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Iterable
 from dataclasses import dataclass
 
 import torch
@@ -16,11 +15,14 @@ from gliner.infer_packing import (
     pack_requests,
 )
 
+if TYPE_CHECKING:
+    from types import SimpleNamespace
+
 
 @dataclass
 class DummyTokenizer:
     pad_token_id: int = 0
-    sep_token_id: Optional[int] = None
+    sep_token_id: int | None = None
 
 
 class MockEncoder(nn.Module):
@@ -34,8 +36,8 @@ class MockEncoder(nn.Module):
     def forward(
         self,
         input_ids: torch.LongTensor,
-        attention_mask: Optional[torch.Tensor] = None,
-        pair_attention_mask: Optional[torch.Tensor] = None,
+        attention_mask: torch.Tensor | None = None,
+        pair_attention_mask: torch.Tensor | None = None,
     ) -> torch.Tensor:
         embeddings = self.embedding(input_ids)
 
@@ -85,7 +87,7 @@ def run_baseline(
     tokenizer: SimpleNamespace,
     requests: List[Dict[str, Any]],
     *,
-    max_length: Optional[int] = None,
+    max_length: int | None = None,
 ) -> List[torch.Tensor]:
     device = next(model.parameters()).device
     trimmed: List[List[int]] = []
@@ -100,9 +102,7 @@ def run_baseline(
 
     max_len = max(len(tokens) for tokens in trimmed)
     pad_id = getattr(tokenizer, "pad_token_id", 0)
-    input_rows = [
-        _pad_sequence(tokens, pad_id, max_len) for tokens in trimmed
-    ]
+    input_rows = [_pad_sequence(tokens, pad_id, max_len) for tokens in trimmed]
     mask_rows = []
     for tokens in trimmed:
         mask = torch.zeros(max_len, dtype=torch.long)
@@ -118,7 +118,7 @@ def run_baseline(
         outputs = model(input_ids=input_ids, attention_mask=attention_mask)
 
     per_request: List[torch.Tensor] = []
-    for tensor, tokens in zip(outputs, trimmed):
+    for tensor, tokens in zip(outputs, trimmed, strict=True):
         per_request.append(tensor[: len(tokens)].detach().cpu())
     return per_request
 
@@ -129,7 +129,7 @@ def run_packed(
     requests: List[Dict[str, Any]],
     cfg: InferencePackingConfig,
     *,
-    max_length: Optional[int] = None,
+    max_length: int | None = None,
     return_packed: bool = False,
 ) -> List[torch.Tensor] | tuple[List[torch.Tensor], PackedBatch]:
     pad_id = getattr(tokenizer, "pad_token_id", 0)

@@ -48,7 +48,7 @@ def tokenizer() -> DummyTokenizer:
 
 def _assert_close_lists(actual, expected, *, rtol=1e-4, atol=1e-5):
     assert len(actual) == len(expected)
-    for act, exp in zip(actual, expected):
+    for act, exp in zip(actual, expected, strict=True):
         torch.testing.assert_close(act, exp, rtol=rtol, atol=atol)
 
 
@@ -196,7 +196,7 @@ def test_packed_determinism(model, tokenizer):
     )
     second = run_packed(model, tokenizer, requests, cfg)
 
-    for a, b in zip(first, second):
+    for a, b in zip(first, second, strict=True):
         diff = (a - b).abs()
         assert float(diff.max()) == 0.0
 

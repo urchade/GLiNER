@@ -324,7 +324,7 @@ def test_focal_path_unchanged_by_default():
 
 def test_training_args_accept_ce_and_reject_unknown(tmp_path):
     pytest.importorskip("accelerate")
-    from gliner.training import TrainingArguments
+    from gliner.training import TrainingArguments  # noqa: PLC0415  # gated on accelerate
 
     args = TrainingArguments(output_dir=str(tmp_path), loss_type="ce_calibrated", ce_calib_weight=0.25)
     assert args.loss_type == "ce_calibrated" and args.ce_calib_weight == 0.25
@@ -396,7 +396,7 @@ class TestLogitCalibration:
         tokens = [["a", "b", "c"]]
         raw = SpanDecoder(UniEncoderSpanConfig(max_width=2))
         calibrated = SpanDecoder(UniEncoderSpanConfig(max_width=2, logit_temperature=2.0))
-        kwargs = dict(tokens=tokens, id_to_classes={1: "X"}, model_output=logits, threshold=0.5)
+        kwargs = {"tokens": tokens, "id_to_classes": {1: "X"}, "model_output": logits, "threshold": 0.5}
         (raw_span,) = raw.decode(**kwargs)[0]
         (cal_span,) = calibrated.decode(**kwargs)[0]
         assert raw_span.score == pytest.approx(torch.sigmoid(torch.tensor(2.0)).item(), abs=1e-5)
@@ -409,7 +409,7 @@ class TestLogitCalibration:
     def test_token_decoder_uses_calibrated_scores(self):
         logits = torch.full((1, 3, 1, 3), -10.0)
         logits[0, 1, 0, :] = 3.0  # start, end, inside at word 1
-        kwargs = dict(tokens=[["a", "b", "c"]], id_to_classes={1: "X"}, model_output=logits, threshold=0.5)
+        kwargs = {"tokens": [["a", "b", "c"]], "id_to_classes": {1: "X"}, "model_output": logits, "threshold": 0.5}
         raw = TokenDecoder(UniEncoderTokenConfig()).decode(**kwargs)[0]
         cal = TokenDecoder(UniEncoderTokenConfig(logit_temperature=3.0)).decode(**kwargs)[0]
         assert len(raw) == len(cal) == 1

@@ -71,4 +71,7 @@ jobs:
         run: pip install ruff
 
       - name: ruff check
-        run: ruff check gliner
+        run: ruff check gliner tests setup.py
+
+      - name: ruff format check
+        run: ruff format --check gliner tests setup.py
