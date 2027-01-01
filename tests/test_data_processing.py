@@ -7,7 +7,15 @@ import torch
 import pytest
 from transformers import AutoTokenizer
 
-from gliner.data_processing import BiEncoderSpanProcessor, BiEncoderTokenProcessor
+from gliner.data_processing import (
+    BaseProcessor,
+    BiEncoderSpanProcessor,
+    BiEncoderTokenProcessor,
+    UniEncoderSpanProcessor,
+    UniEncoderTokenProcessor,
+    UniEncoderSpanDecoderProcessor,
+    RelationExtractionSpanProcessor,
+)
 from gliner.data_processing.utils import make_mapping, get_negatives, pad_2d_tensor, prepare_span_idx, prepare_word_mask
 
 
@@ -18,9 +26,9 @@ class TestPad2DTensor:
     def sample_tensors(self):
         """Fixture providing sample 2D tensors of varying sizes."""
         return [
-            torch.tensor([[1, 2], [3, 4]]),           # 2x2
-            torch.tensor([[5, 6, 7]]),                # 1x3
-            torch.tensor([[8], [9], [10]]),           # 3x1
+            torch.tensor([[1, 2], [3, 4]]),  # 2x2
+            torch.tensor([[5, 6, 7]]),  # 1x3
+            torch.tensor([[8], [9], [10]]),  # 3x1
         ]
 
     def test_pads_to_maximum_dimensions(self, sample_tensors):
@@ -28,10 +36,7 @@ class TestPad2DTensor:
         result = pad_2d_tensor(sample_tensors)
 
         assert result.shape == (3, 3, 3)  # batch_size=3, max_rows=3, max_cols=3
-        assert torch.allclose(
-            result[0],
-            torch.tensor([[1, 2, 0], [3, 4, 0], [0, 0, 0]], dtype=torch.long)
-        )
+        assert torch.allclose(result[0], torch.tensor([[1, 2, 0], [3, 4, 0], [0, 0, 0]], dtype=torch.long))
 
     def test_preserves_original_values(self, sample_tensors):
         """Should preserve all original tensor values in padded output."""
@@ -163,7 +168,7 @@ class TestGetNegatives:
 
     def test_default_sample_size(self):
         """Should use default sample size of 5."""
-        batch = [{"ner": [(i, i+1, f"TYPE_{i}") for i in range(10)]}]
+        batch = [{"ner": [(i, i + 1, f"TYPE_{i}") for i in range(10)]}]
         result = get_negatives(batch)
 
         assert len(result) == 5
@@ -270,11 +275,14 @@ class TestPrepareWordMask:
         # Only first token of each word gets indexed
         assert result[0] == [0, 1, 0, 0, 0]
 
-    @pytest.mark.parametrize("skip,expected", [
-        (0, [0, 1, 2, 0]),
-        (1, [0, 0, 1, 0]),
-        (2, [0, 0, 0, 0]),
-    ])
+    @pytest.mark.parametrize(
+        "skip,expected",
+        [
+            (0, [0, 1, 2, 0]),
+            (1, [0, 0, 1, 0]),
+            (2, [0, 0, 0, 0]),
+        ],
+    )
     def test_various_skip_amounts(self, skip, expected):
         """Should correctly skip different amounts of words."""
         mock = Mock()
@@ -308,7 +316,7 @@ class TestMakeMapping:
     def test_deduplicates_while_preserving_order(self):
         """Should remove duplicates while keeping first occurrence order."""
         types = ["PER", "LOC", "PER", "ORG", "LOC"]
-        fwd, rev = make_mapping(types)
+        fwd, _rev = make_mapping(types)
 
         # Should only have 3 unique types
         assert len(fwd) == 3
@@ -343,12 +351,15 @@ class TestMakeMapping:
         for key, value in rev.items():
             assert fwd[value] == key
 
-    @pytest.mark.parametrize("types,expected_len", [
-        (["A"], 1),
-        (["A", "B"], 2),
-        (["A", "A", "A"], 1),
-        (["A", "B", "A", "C"], 3),
-    ])
+    @pytest.mark.parametrize(
+        "types,expected_len",
+        [
+            (["A"], 1),
+            (["A", "B"], 2),
+            (["A", "A", "A"], 1),
+            (["A", "B", "A", "C"], 3),
+        ],
+    )
     def test_various_input_sizes(self, types, expected_len):
         """Should handle various input sizes correctly."""
         fwd, rev = make_mapping(types)
@@ -364,11 +375,16 @@ class TestPrepareSpanIdx:
         """Should generate all possible spans up to max_width."""
         result = prepare_span_idx(num_tokens=3, max_width=2)
 
-        expected = torch.LongTensor([
-            [0, 0], [0, 1],  # Starting at 0
-            [1, 1], [1, 2],  # Starting at 1
-            [2, 2], [2, 3],  # Starting at 2
-        ])
+        expected = torch.LongTensor(
+            [
+                [0, 0],
+                [0, 1],  # Starting at 0
+                [1, 1],
+                [1, 2],  # Starting at 1
+                [2, 2],
+                [2, 3],  # Starting at 2
+            ]
+        )
         assert torch.equal(result, expected)
 
     def test_span_width_one(self):
@@ -410,13 +426,16 @@ class TestPrepareSpanIdx:
         assert result.dtype == torch.long
         assert result.shape[1] == 2
 
-    @pytest.mark.parametrize("num_tokens,max_width", [
-        (1, 1),
-        (5, 1),
-        (1, 5),
-        (10, 5),
-        (100, 10),
-    ])
+    @pytest.mark.parametrize(
+        "num_tokens,max_width",
+        [
+            (1, 1),
+            (5, 1),
+            (1, 5),
+            (10, 5),
+            (100, 10),
+        ],
+    )
     def test_various_parameters(self, num_tokens, max_width):
         """Should work with various parameter combinations."""
         result = prepare_span_idx(num_tokens, max_width)
@@ -450,7 +469,7 @@ def mock_config():
     config.max_types = 10
     config.max_neg_type_ratio = 5
     config.blank_entity_prob = 0.0
-    config.decoder_mode = 'span'
+    config.decoder_mode = "span"
     config.full_decoder_context = False
     # Explicitly disable the precomputed-prompts fast-path so `prepare_inputs`
     # goes through the full `[ENT] label [SEP]` prompt-building branch. Without
@@ -467,7 +486,7 @@ def mock_config():
 def mock_tokenizer():
     """Real transformer tokenizer for testing."""
     # Use a small, fast tokenizer
-    tokenizer = AutoTokenizer.from_pretrained('distilbert-base-uncased')
+    tokenizer = AutoTokenizer.from_pretrained("distilbert-base-uncased")
     return tokenizer
 
 
@@ -516,7 +535,6 @@ class TestBaseProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create a concrete implementation of BaseProcessor for testing."""
-        from unittest.mock import Mock
 
         # Create a concrete class for testing
         class ConcreteProcessor:
@@ -529,9 +547,8 @@ class TestBaseProcessor:
                 self._check_and_set_special_tokens(tokenizer)
 
             # Copy methods from BaseProcessor
-            from gliner.data_processing import BaseProcessor
             _check_and_set_special_tokens = BaseProcessor._check_and_set_special_tokens
-            get_dict = BaseProcessor.__dict__['get_dict']
+            get_dict = BaseProcessor.__dict__["get_dict"]
             prepare_inputs = BaseProcessor.prepare_inputs
             _select_entities = BaseProcessor._select_entities
             _maybe_remap_entities = BaseProcessor._maybe_remap_entities
@@ -542,8 +559,6 @@ class TestBaseProcessor:
 
     def test_get_dict_creates_correct_mapping(self, sample_ner, sample_classes_to_id):
         """Should create correct span-to-class mapping."""
-        from gliner.data_processing import BaseProcessor
-
         result = BaseProcessor.get_dict(sample_ner, sample_classes_to_id)
 
         assert result[(0, 0)] == 1  # DET
@@ -552,8 +567,6 @@ class TestBaseProcessor:
 
     def test_get_dict_ignores_unknown_classes(self):
         """Should ignore spans with classes not in mapping."""
-        from gliner.data_processing import BaseProcessor
-
         spans = [(0, 1, "KNOWN"), (2, 3, "UNKNOWN")]
         classes_to_id = {"KNOWN": 1}
 
@@ -564,8 +577,6 @@ class TestBaseProcessor:
 
     def test_get_dict_returns_defaultdict(self):
         """Should return defaultdict with 0 as default value."""
-        from gliner.data_processing import BaseProcessor
-
         result = BaseProcessor.get_dict([], {})
 
         assert isinstance(result, defaultdict)
@@ -588,7 +599,7 @@ class TestBaseProcessor:
         texts = [["word"]]
         entities = [["PER", "LOC"]]
 
-        input_texts, prompt_lengths = processor.prepare_inputs(texts, entities, blank="entity")
+        input_texts, _prompt_lengths = processor.prepare_inputs(texts, entities, blank="entity")
 
         assert "[ENT]" in input_texts[0]
         assert "entity" in input_texts[0]
@@ -600,7 +611,7 @@ class TestBaseProcessor:
         texts = [["text1"], ["text2"]]
         entities = [{"PER": 0}, {"PER": 0, "LOC": 1, "ORG": 2}]
 
-        input_texts, prompt_lengths = processor.prepare_inputs(texts, entities)
+        input_texts, _prompt_lengths = processor.prepare_inputs(texts, entities)
 
         # First example should have PER
         assert "PER" in input_texts[0]
@@ -615,7 +626,7 @@ class TestBaseProcessor:
         texts = [["text1"], ["text2"], ["text3"]]
         entities = ["PER", "LOC"]  # Flat list - same for all
 
-        input_texts, prompt_lengths = processor.prepare_inputs(texts, entities)
+        input_texts, _prompt_lengths = processor.prepare_inputs(texts, entities)
 
         # All examples should have same entities
         for input_text in input_texts:
@@ -659,9 +670,7 @@ class TestBaseProcessor:
         ]
         negatives = ["LOC", "ORG"]
 
-        class_to_ids, id_to_classes = processor.batch_generate_class_mappings(
-            batch_list, negatives=negatives
-        )
+        class_to_ids, _id_to_classes = processor.batch_generate_class_mappings(batch_list, negatives=negatives)
 
         # At least some negatives should be included
         all_types = set(class_to_ids[0].keys())
@@ -677,7 +686,7 @@ class TestBaseProcessor:
             },
         ]
 
-        class_to_ids, id_to_classes = processor.batch_generate_class_mappings(batch_list)
+        class_to_ids, _id_to_classes = processor.batch_generate_class_mappings(batch_list)
 
         assert set(class_to_ids[0].keys()) == {"PER", "LOC", "ORG"}
 
@@ -687,9 +696,7 @@ class TestBaseProcessor:
             {"tokenized_text": ["word"], "relations": [(0, 1, "WORKS_FOR")]},
         ]
 
-        class_to_ids, id_to_classes = processor.batch_generate_class_mappings(
-            batch_list, key="relations"
-        )
+        class_to_ids, _id_to_classes = processor.batch_generate_class_mappings(batch_list, key="relations")
 
         assert "WORKS_FOR" in class_to_ids[0]
 
@@ -700,7 +707,6 @@ class TestUniEncoderSpanProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create UniEncoderSpanProcessor instance."""
-        from gliner.data_processing import UniEncoderSpanProcessor
         return UniEncoderSpanProcessor(mock_config, mock_tokenizer, mock_words_splitter)
 
     def test_preprocess_example_basic(self, processor, sample_tokens, sample_ner, sample_classes_to_id):
@@ -837,9 +843,9 @@ class TestUniEncoderSpanProcessor:
     def test_create_labels_one_hot_encoding(self, processor):
         """Should create one-hot encoded labels for spans."""
         batch = {
-            'tokens': [["The", "cat"]],
-            'classes_to_id': [{"DET": 1, "NOUN": 2}],
-            'entities': [[(0, 0, "DET"), (1, 1, "NOUN")]],
+            "tokens": [["The", "cat"]],
+            "classes_to_id": [{"DET": 1, "NOUN": 2}],
+            "entities": [[(0, 0, "DET"), (1, 1, "NOUN")]],
         }
 
         labels = processor.create_labels(batch)
@@ -851,9 +857,9 @@ class TestUniEncoderSpanProcessor:
     def test_create_labels_handles_multiple_examples(self, processor):
         """Should handle batch with multiple examples."""
         batch = {
-            'tokens': [["word1"], ["word2", "word3"]],
-            'classes_to_id': [{"TYPE": 1}, {"TYPE": 1}],
-            'entities': [[(0, 0, "TYPE")], [(0, 1, "TYPE")]],
+            "tokens": [["word1"], ["word2", "word3"]],
+            "classes_to_id": [{"TYPE": 1}, {"TYPE": 1}],
+            "entities": [[(0, 0, "TYPE")], [(0, 1, "TYPE")]],
         }
 
         labels = processor.create_labels(batch)
@@ -863,9 +869,9 @@ class TestUniEncoderSpanProcessor:
     def test_create_labels_masks_invalid_spans(self, processor):
         """Should set labels to 0 for spans exceeding sequence."""
         batch = {
-            'tokens': [["word"]],  # Only 1 token
-            'classes_to_id': [{"TYPE": 1}],
-            'entities': [[(0, 0, "TYPE")]],
+            "tokens": [["word"]],  # Only 1 token
+            "classes_to_id": [{"TYPE": 1}],
+            "entities": [[(0, 0, "TYPE")]],
         }
 
         labels = processor.create_labels(batch)
@@ -877,31 +883,31 @@ class TestUniEncoderSpanProcessor:
     def test_tokenize_and_prepare_labels_with_labels(self, processor):
         """Should tokenize and prepare labels when requested."""
         batch = {
-            'tokens': [["The", "cat"]],
-            'classes_to_id': [{"NOUN": 1}],
-            'entities': [[(1, 1, "NOUN")]],
+            "tokens": [["The", "cat"]],
+            "classes_to_id": [{"NOUN": 1}],
+            "entities": [[(1, 1, "NOUN")]],
         }
 
         result = processor.tokenize_and_prepare_labels(batch, prepare_labels=True)
 
-        assert 'input_ids' in result
-        assert 'attention_mask' in result
-        assert 'labels' in result
-        assert isinstance(result['labels'], torch.Tensor)
+        assert "input_ids" in result
+        assert "attention_mask" in result
+        assert "labels" in result
+        assert isinstance(result["labels"], torch.Tensor)
 
     def test_tokenize_and_prepare_labels_without_labels(self, processor):
         """Should tokenize without labels when not requested."""
         batch = {
-            'tokens': [["The", "cat"]],
-            'classes_to_id': [{"NOUN": 1}],
-            'entities': [[(1, 1, "NOUN")]],
+            "tokens": [["The", "cat"]],
+            "classes_to_id": [{"NOUN": 1}],
+            "entities": [[(1, 1, "NOUN")]],
         }
 
         result = processor.tokenize_and_prepare_labels(batch, prepare_labels=False)
 
-        assert 'input_ids' in result
-        assert 'attention_mask' in result
-        assert 'labels' not in result
+        assert "input_ids" in result
+        assert "attention_mask" in result
+        assert "labels" not in result
 
 
 class TestUniEncoderTokenProcessor:
@@ -910,7 +916,6 @@ class TestUniEncoderTokenProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create UniEncoderTokenProcessor instance."""
-        from gliner.data_processing import UniEncoderTokenProcessor
         return UniEncoderTokenProcessor(mock_config, mock_tokenizer, mock_words_splitter)
 
     def test_preprocess_example_basic(self, processor):
@@ -921,14 +926,14 @@ class TestUniEncoderTokenProcessor:
 
         result = processor.preprocess_example(tokens, ner, classes_to_id)
 
-        assert result['tokens'] == tokens
-        assert result['seq_length'] == 3
-        assert result['entities'] == ner
+        assert result["tokens"] == tokens
+        assert result["seq_length"] == 3
+        assert result["entities"] == ner
         # Token processor encodes entities as parallel span_idx / span_label tensors.
-        assert result['span_idx'].shape[0] == 2
-        assert result['span_label'].tolist() == [1, 2]
-        assert result['span_idx'][0].tolist() == [0, 0]
-        assert result['span_idx'][1].tolist() == [1, 1]
+        assert result["span_idx"].shape[0] == 2
+        assert result["span_label"].tolist() == [1, 2]
+        assert result["span_idx"][0].tolist() == [0, 0]
+        assert result["span_idx"][1].tolist() == [1, 1]
 
     def test_preprocess_example_filters_unknown_classes(self, processor):
         """Should filter out entities with unknown classes."""
@@ -939,7 +944,7 @@ class TestUniEncoderTokenProcessor:
         result = processor.preprocess_example(tokens, ner, classes_to_id)
 
         # Only the KNOWN span survives the class filter.
-        assert result['span_label'].tolist() == [1]
+        assert result["span_label"].tolist() == [1]
 
     def test_preprocess_example_handles_none_ner(self, processor):
         """Should handle None NER gracefully — no span tensors produced."""
@@ -948,16 +953,16 @@ class TestUniEncoderTokenProcessor:
         result = processor.preprocess_example(tokens, None, {})
 
         # ``prepare_span_idx`` returns None for both tensors when NER is absent.
-        assert result['span_label'] is None
-        assert result['span_idx'] is None
-        assert result['tokens'] == tokens
+        assert result["span_label"] is None
+        assert result["span_idx"] is None
+        assert result["tokens"] == tokens
 
     def test_preprocess_example_empty_tokens(self, processor):
         """Should add padding token when tokens empty."""
         result = processor.preprocess_example([], None, {})
 
-        assert result['tokens'] == ["[PAD]"]
-        assert result['seq_length'] == 1
+        assert result["tokens"] == ["[PAD]"]
+        assert result["seq_length"] == 1
 
     def test_preprocess_example_truncation(self, processor):
         """Should truncate long sequences."""
@@ -968,7 +973,7 @@ class TestUniEncoderTokenProcessor:
             result = processor.preprocess_example(long_tokens, None, {})
 
             assert len(w) == 1
-            assert len(result['tokens']) == 512
+            assert len(result["tokens"]) == 512
 
     def test_create_batch_dict_structure(self, processor):
         """Should create correct batch dictionary structure."""
@@ -1069,18 +1074,18 @@ class TestUniEncoderTokenProcessor:
     def test_tokenize_and_prepare_labels_integration(self, processor):
         """Should integrate tokenization and label preparation."""
         batch = {
-            'tokens': [["The", "cat"]],
-            'seq_length': torch.tensor([[2]]),
-            'classes_to_id': [{"NOUN": 1}],
-            'id_to_classes': [{1: "NOUN"}],
-            'entities': [[(1, 1, "NOUN")]],
+            "tokens": [["The", "cat"]],
+            "seq_length": torch.tensor([[2]]),
+            "classes_to_id": [{"NOUN": 1}],
+            "id_to_classes": [{1: "NOUN"}],
+            "entities": [[(1, 1, "NOUN")]],
         }
 
         result = processor.tokenize_and_prepare_labels(batch, prepare_labels=True)
 
-        assert 'input_ids' in result
-        assert 'labels' in result
-        assert result['labels'].shape[-1] == 3  # [start, end, inside]
+        assert "input_ids" in result
+        assert "labels" in result
+        assert result["labels"].shape[-1] == 3  # [start, end, inside]
 
 
 class TestBiEncoderSpanProcessor:
@@ -1089,8 +1094,6 @@ class TestBiEncoderSpanProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create BiEncoderSpanProcessor instance."""
-        from gliner.data_processing import BiEncoderSpanProcessor
-
         labels_tokenizer = Mock()
         labels_tokenizer.unk_token = "[UNK]"
         labels_tokenizer.pad_token = "[PAD]"
@@ -1098,27 +1101,21 @@ class TestBiEncoderSpanProcessor:
         def mock_label_tokenize(texts, **kwargs):
             batch_size = len(texts) if isinstance(texts, list) else 1
             return {
-                'input_ids': torch.randint(0, 100, (batch_size, 5)),
-                'attention_mask': torch.ones(batch_size, 5, dtype=torch.long),
+                "input_ids": torch.randint(0, 100, (batch_size, 5)),
+                "attention_mask": torch.ones(batch_size, 5, dtype=torch.long),
             }
 
         labels_tokenizer.side_effect = mock_label_tokenize
 
-        return BiEncoderSpanProcessor(
-            mock_config, mock_tokenizer, mock_words_splitter, labels_tokenizer
-        )
+        return BiEncoderSpanProcessor(mock_config, mock_tokenizer, mock_words_splitter, labels_tokenizer)
 
     def test_initialization_with_labels_tokenizer(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Should initialize with labels tokenizer."""
-        from gliner.data_processing import BiEncoderSpanProcessor
-
         labels_tokenizer = Mock()
         labels_tokenizer.unk_token = "[UNK]"
         labels_tokenizer.pad_token = "[PAD]"
 
-        processor = BiEncoderSpanProcessor(
-            mock_config, mock_tokenizer, mock_words_splitter, labels_tokenizer
-        )
+        processor = BiEncoderSpanProcessor(mock_config, mock_tokenizer, mock_words_splitter, labels_tokenizer)
 
         assert processor.labels_tokenizer is labels_tokenizer
 
@@ -1129,11 +1126,11 @@ class TestBiEncoderSpanProcessor:
 
         result = processor.tokenize_inputs(texts, entities)
 
-        assert 'input_ids' in result
-        assert 'attention_mask' in result
-        assert 'labels_input_ids' in result
-        assert 'labels_attention_mask' in result
-        assert 'words_mask' in result
+        assert "input_ids" in result
+        assert "attention_mask" in result
+        assert "labels_input_ids" in result
+        assert "labels_attention_mask" in result
+        assert "words_mask" in result
 
     def test_tokenize_inputs_without_entities(self, processor):
         """Should tokenize only texts when entities not provided."""
@@ -1141,10 +1138,10 @@ class TestBiEncoderSpanProcessor:
 
         result = processor.tokenize_inputs(texts, entities=None)
 
-        assert 'input_ids' in result
-        assert 'attention_mask' in result
-        assert 'labels_input_ids' not in result
-        assert 'labels_attention_mask' not in result
+        assert "input_ids" in result
+        assert "attention_mask" in result
+        assert "labels_input_ids" not in result
+        assert "labels_attention_mask" not in result
 
     def test_batch_generate_class_mappings_shared_across_batch(self, processor):
         """Should create shared mappings across all batch examples."""
@@ -1168,7 +1165,7 @@ class TestBiEncoderSpanProcessor:
             {"ner": [(0, 0, "ORG")]},
         ]
 
-        class_to_ids, id_to_classes = processor.batch_generate_class_mappings(batch_list)
+        class_to_ids, _id_to_classes = processor.batch_generate_class_mappings(batch_list)
 
         all_types = set(class_to_ids[0].keys())
         assert "PER" in all_types or "LOC" in all_types or "ORG" in all_types
@@ -1179,7 +1176,7 @@ class TestBiEncoderSpanProcessor:
             {"ner": [(0, 0, "PER")], "ner_negatives": ["MISC"]},
         ]
 
-        class_to_ids, id_to_classes = processor.batch_generate_class_mappings(batch_list)
+        class_to_ids, _id_to_classes = processor.batch_generate_class_mappings(batch_list)
 
         all_types = set(class_to_ids[0].keys())
         assert "MISC" in all_types
@@ -1328,8 +1325,6 @@ class TestUniEncoderSpanDecoderProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create UniEncoderSpanDecoderProcessor instance."""
-        from gliner.data_processing import UniEncoderSpanDecoderProcessor
-
         decoder_tokenizer = Mock()
         decoder_tokenizer.unk_token = "[UNK]"
         decoder_tokenizer.pad_token = "[PAD]"
@@ -1337,27 +1332,21 @@ class TestUniEncoderSpanDecoderProcessor:
         def mock_decode_tokenize(texts, **kwargs):
             batch_size = len(texts) if isinstance(texts, list) else 1
             return {
-                'input_ids': torch.randint(0, 100, (batch_size, 8)),
-                'attention_mask': torch.ones(batch_size, 8, dtype=torch.long),
+                "input_ids": torch.randint(0, 100, (batch_size, 8)),
+                "attention_mask": torch.ones(batch_size, 8, dtype=torch.long),
             }
 
         decoder_tokenizer.side_effect = mock_decode_tokenize
 
-        return UniEncoderSpanDecoderProcessor(
-            mock_config, mock_tokenizer, mock_words_splitter, decoder_tokenizer
-        )
+        return UniEncoderSpanDecoderProcessor(mock_config, mock_tokenizer, mock_words_splitter, decoder_tokenizer)
 
     def test_initialization_with_decoder_tokenizer(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Should initialize with decoder tokenizer."""
-        from gliner.data_processing import UniEncoderSpanDecoderProcessor
-
         decoder_tokenizer = Mock()
         decoder_tokenizer.unk_token = "[UNK]"
         decoder_tokenizer.pad_token = "[PAD]"
 
-        processor = UniEncoderSpanDecoderProcessor(
-            mock_config, mock_tokenizer, mock_words_splitter, decoder_tokenizer
-        )
+        processor = UniEncoderSpanDecoderProcessor(mock_config, mock_tokenizer, mock_words_splitter, decoder_tokenizer)
 
         assert processor.decoder_tokenizer is decoder_tokenizer
 
@@ -1368,9 +1357,9 @@ class TestUniEncoderSpanDecoderProcessor:
 
         result = processor.tokenize_inputs(texts, entities)
 
-        assert 'input_ids' in result
-        assert 'decoder_input_ids' in result
-        assert 'decoder_attention_mask' in result
+        assert "input_ids" in result
+        assert "decoder_input_ids" in result
+        assert "decoder_attention_mask" in result
 
     def test_tokenize_inputs_with_blank(self, processor):
         """Should handle blank entity token."""
@@ -1379,37 +1368,37 @@ class TestUniEncoderSpanDecoderProcessor:
 
         result = processor.tokenize_inputs(texts, entities, blank="entity")
 
-        assert 'input_ids' in result
-        assert 'decoder_input_ids' in result
+        assert "input_ids" in result
+        assert "decoder_input_ids" in result
 
     def test_create_labels_returns_both_encoder_and_decoder(self, processor):
         """Should return both encoder and decoder labels."""
         batch = {
-            'tokens': [["The", "cat"]],
-            'classes_to_id': [{"NOUN": 1}],
-            'entities': [[(1, 1, "NOUN")]],
+            "tokens": [["The", "cat"]],
+            "classes_to_id": [{"NOUN": 1}],
+            "entities": [[(1, 1, "NOUN")]],
         }
 
         encoder_labels, decoder_labels = processor.create_labels(batch)
 
         assert isinstance(encoder_labels, torch.Tensor)
         assert decoder_labels is not None
-        assert 'input_ids' in decoder_labels
-        assert 'labels' in decoder_labels
+        assert "input_ids" in decoder_labels
+        assert "labels" in decoder_labels
 
     def test_create_labels_with_blank_entity(self, processor):
         """Should handle blank entity in label creation."""
         batch = {
-            'tokens': [["word"]],
-            'classes_to_id': [{"TYPE": 1}],
-            'entities': [[(0, 0, "TYPE")]],
+            "tokens": [["word"]],
+            "classes_to_id": [{"TYPE": 1}],
+            "entities": [[(0, 0, "TYPE")]],
         }
 
         encoder_labels, decoder_labels = processor.create_labels(batch, blank="entity")
 
         if decoder_labels is not None:
             assert "labels" in decoder_labels
-            assert 'input_ids' in decoder_labels
+            assert "input_ids" in decoder_labels
 
         assert isinstance(encoder_labels, torch.Tensor)
 
@@ -1418,15 +1407,15 @@ class TestUniEncoderSpanDecoderProcessor:
         mock_config.blank_entity_prob = 1.0  # Always use blank
 
         batch = {
-            'tokens': [["word"]],
-            'classes_to_id': [{"TYPE": 1}],
-            'entities': [[(0, 0, "TYPE")]],
+            "tokens": [["word"]],
+            "classes_to_id": [{"TYPE": 1}],
+            "entities": [[(0, 0, "TYPE")]],
         }
 
         result = processor.tokenize_and_prepare_labels(batch, prepare_labels=True)
 
-        assert 'labels' in result
-        assert 'input_ids' in result
+        assert "labels" in result
+        assert "input_ids" in result
 
 
 class TestRelationExtractionSpanProcessor:
@@ -1435,7 +1424,6 @@ class TestRelationExtractionSpanProcessor:
     @pytest.fixture
     def processor(self, mock_config, mock_tokenizer, mock_words_splitter):
         """Create RelationExtractionSpanProcessor instance."""
-        from gliner.data_processing import RelationExtractionSpanProcessor
         return RelationExtractionSpanProcessor(mock_config, mock_tokenizer, mock_words_splitter)
 
     def test_preprocess_example_includes_relations(self, processor):
@@ -1470,9 +1458,7 @@ class TestRelationExtractionSpanProcessor:
         rel_class_to_ids = [{"REL": 1}]
         rel_id_to_classes = [{1: "REL"}]
 
-        result = processor.create_batch_dict(
-            batch, class_to_ids, id_to_classes, rel_class_to_ids, rel_id_to_classes
-        )
+        result = processor.create_batch_dict(batch, class_to_ids, id_to_classes, rel_class_to_ids, rel_id_to_classes)
 
         # Existing checks
         assert "rel_class_to_ids" in result
@@ -1517,9 +1503,7 @@ class TestRelationExtractionSpanProcessor:
         entities = [["PER", "ORG"]]
         relations = [["WORKS_FOR"]]
 
-        input_texts, prompt_lengths = processor.prepare_inputs(
-            texts, entities, blank=None, relations=relations
-        )
+        input_texts, _prompt_lengths = processor.prepare_inputs(texts, entities, blank=None, relations=relations)
 
         # Should have entity tokens, sep, relation tokens, sep
         assert "[ENT]" in input_texts[0]
@@ -1529,14 +1513,14 @@ class TestRelationExtractionSpanProcessor:
     def test_create_relation_labels_adjacency_matrix(self, processor):
         """Should create adjacency matrix for entity relations."""
         batch = {
-            'tokens': [["John", "works", "at", "Google"]],
-            'span_label': torch.tensor([[1, 2]]),  # 2 entities
-            'span_mask': torch.tensor([[True, True]]),
-            'rel_label': torch.tensor([[1, 0]]),
-            'entities': [[(0, 0, "PER"), (3, 3, "ORG")]],
-            'seq_length': torch.tensor([[4]]),
-            'rel_idx': [torch.tensor([[0, 1]])],  # Entity 0 -> Entity 1
-            'rel_class_to_ids': [{"WORKS_FOR": 1}],
+            "tokens": [["John", "works", "at", "Google"]],
+            "span_label": torch.tensor([[1, 2]]),  # 2 entities
+            "span_mask": torch.tensor([[True, True]]),
+            "rel_label": torch.tensor([[1, 0]]),
+            "entities": [[(0, 0, "PER"), (3, 3, "ORG")]],
+            "seq_length": torch.tensor([[4]]),
+            "rel_idx": [torch.tensor([[0, 1]])],  # Entity 0 -> Entity 1
+            "rel_class_to_ids": [{"WORKS_FOR": 1}],
         }
 
         adj_matrix, rel_matrix = processor.create_relation_labels(batch)
@@ -1548,17 +1532,17 @@ class TestRelationExtractionSpanProcessor:
     def test_create_relation_labels_filters_invalid_entities(self, processor):
         """Should filter out entities exceeding sequence length."""
         batch = {
-            'tokens': [["word"]],  # Only 1 token (index 0)
-            'span_label': torch.tensor([[1, 2]]),
-            'span_mask': torch.tensor([[True, True]]),
-            'rel_label': torch.tensor([[1]]),
-            'entities': [[(0, 0, "PER"), (5, 5, "ORG")]],  # Second entity exceeds length
-            'seq_length': torch.tensor([[1]]),
-            'rel_idx': [torch.tensor([[0, 1]])],
-            'rel_class_to_ids': [{"REL": 1}],
+            "tokens": [["word"]],  # Only 1 token (index 0)
+            "span_label": torch.tensor([[1, 2]]),
+            "span_mask": torch.tensor([[True, True]]),
+            "rel_label": torch.tensor([[1]]),
+            "entities": [[(0, 0, "PER"), (5, 5, "ORG")]],  # Second entity exceeds length
+            "seq_length": torch.tensor([[1]]),
+            "rel_idx": [torch.tensor([[0, 1]])],
+            "rel_class_to_ids": [{"REL": 1}],
         }
 
-        adj_matrix, rel_matrix = processor.create_relation_labels(batch)
+        adj_matrix, _rel_matrix = processor.create_relation_labels(batch)
 
         # Should not crash, invalid entities should be filtered
         assert adj_matrix.shape[0] == 1
@@ -1566,24 +1550,25 @@ class TestRelationExtractionSpanProcessor:
     def test_tokenize_and_prepare_labels_includes_relation_matrices(self, processor):
         """Should include adjacency and relation matrices in output."""
         batch = {
-            'tokens': [["word"]],
-            'classes_to_id': [{"TYPE": 1}],
-            'id_to_classes': [{1: "TYPE"}],
-            'entities': [[(0, 0, "TYPE")]],
-            'rel_class_to_ids': [{"REL": 1}],
-            'rel_id_to_classes': [{1: "REL"}],
-            'span_label': torch.tensor([[1]]),
-            'span_mask': torch.tensor([[True]]),
-            'span_idx': torch.tensor([[[0, 0]]]),
-            'rel_label': torch.tensor([[0]]),
-            'seq_length': torch.tensor([[1]]),
-            'rel_idx': [torch.tensor([], dtype=torch.long).reshape(0, 2)],
+            "tokens": [["word"]],
+            "classes_to_id": [{"TYPE": 1}],
+            "id_to_classes": [{1: "TYPE"}],
+            "entities": [[(0, 0, "TYPE")]],
+            "rel_class_to_ids": [{"REL": 1}],
+            "rel_id_to_classes": [{1: "REL"}],
+            "span_label": torch.tensor([[1]]),
+            "span_mask": torch.tensor([[True]]),
+            "span_idx": torch.tensor([[[0, 0]]]),
+            "rel_label": torch.tensor([[0]]),
+            "seq_length": torch.tensor([[1]]),
+            "rel_idx": [torch.tensor([], dtype=torch.long).reshape(0, 2)],
         }
 
         result = processor.tokenize_and_prepare_labels(batch, prepare_labels=True)
 
-        assert 'labels' in result
-        assert 'rel_matrix' in result
+        assert "labels" in result
+        assert "rel_matrix" in result
+
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

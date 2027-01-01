@@ -7,12 +7,12 @@ import pytest
 
 from gliner.calibration import (
     CachedOutput,
+    head_loss,
     balance_table,
     fit_calibrator,
-    head_loss,
+    candidate_cells,
     span_reliability,
     assign_label_sets,
-    candidate_cells,
     candidate_entries,
 )
 from gliner.modeling.calibrator import GLiNERCalibrator, apply_calibrator
@@ -50,10 +50,10 @@ def test_starts_at_global_scaling_and_only_touches_candidates():
 def test_candidates_respect_threshold_span_bounds_and_padded_classes():
     cal = GLiNERCalibrator(D, D, mode="span", candidate_threshold=0.2, max_width=3)
     logits, words, prompts, word_mask, class_mask = _span_inputs()
-    b, l, k, c = cal.gather(logits, words, prompts, word_mask, class_mask)["index"]
-    assert (torch.sigmoid(logits[b, l, k, c]) >= 0.2 - 1e-6).all()
+    b, w, k, c = cal.gather(logits, words, prompts, word_mask, class_mask)["index"]
+    assert (torch.sigmoid(logits[b, w, k, c]) >= 0.2 - 1e-6).all()
     num_words = word_mask.sum(-1)
-    assert (l + k < num_words[b]).all()
+    assert (w + k < num_words[b]).all()
     assert not ((b == 1) & (c == 2)).any()
 
     # Every eligible pair is a candidate.
@@ -174,7 +174,8 @@ def test_fit_learns_where_backbone_is_wrong():
     probs = torch.sigmoid(cal.calibrated_candidate_logits(out))
     wrong = probs[out["index"][-1] == 0]
     right = probs[out["index"][-1] == 1]
-    assert wrong.max() < 0.3 < 0.7 < right.min()
+    assert wrong.max() < 0.3
+    assert right.min() > 0.7
 
 
 def test_head_loss_prior_is_zero_at_base():

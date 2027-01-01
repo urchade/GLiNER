@@ -1,7 +1,5 @@
-import sys
 from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
-import pytest
 
 from gliner.data_processing.tokenizer import StanzaWordsSplitter
 
@@ -25,17 +23,19 @@ def test_stanza_short_input_skips_langdetect():
     mock_detect = MagicMock(return_value="it")
     mock_langdetect.detect = mock_detect
 
-    with patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}):
-        with patch("gliner.data_processing.tokenizer.is_module_available", return_value=True):
-            splitter = StanzaWordsSplitter(default_lang="en", download_on_missing=False)
+    with (
+        patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}),
+        patch("gliner.data_processing.tokenizer.is_module_available", return_value=True),
+    ):
+        splitter = StanzaWordsSplitter(default_lang="en", download_on_missing=False)
 
-            # Single-word input "hello"
-            tokens = list(splitter("hello"))
-            assert len(tokens) == 1
-            assert tokens[0] == ("hello", 0, 5)
+        # Single-word input "hello"
+        tokens = list(splitter("hello"))
+        assert len(tokens) == 1
+        assert tokens[0] == ("hello", 0, 5)
 
-            # mock_detect should NOT have been called for single-word input!
-            mock_detect.assert_not_called()
+        # mock_detect should NOT have been called for single-word input!
+        mock_detect.assert_not_called()
 
 
 def test_stanza_longer_input_uses_langdetect():
@@ -57,13 +57,15 @@ def test_stanza_longer_input_uses_langdetect():
     mock_detect = MagicMock(return_value="en")
     mock_langdetect.detect = mock_detect
 
-    with patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}):
-        with patch("gliner.data_processing.tokenizer.is_module_available", return_value=True):
-            splitter = StanzaWordsSplitter(default_lang="en", download_on_missing=False)
+    with (
+        patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}),
+        patch("gliner.data_processing.tokenizer.is_module_available", return_value=True),
+    ):
+        splitter = StanzaWordsSplitter(default_lang="en", download_on_missing=False)
 
-            tokens = list(splitter("this is long"))
-            assert len(tokens) == 1
-            mock_detect.assert_called_once()
+        tokens = list(splitter("this is long"))
+        assert len(tokens) == 1
+        mock_detect.assert_called_once()
 
 
 def test_stanza_multi_word_tokens_keep_their_offsets():
@@ -83,8 +85,10 @@ def test_stanza_multi_word_tokens_keep_their_offsets():
     mock_langdetect.LangDetectException = Exception
     mock_langdetect.detect = MagicMock(return_value="fr")
 
-    with patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}):
-        with patch("gliner.data_processing.tokenizer.is_module_available", return_value=True):
-            splitter = StanzaWordsSplitter(default_lang="fr", download_on_missing=False)
+    with (
+        patch.dict("sys.modules", {"stanza": mock_stanza, "langdetect": mock_langdetect}),
+        patch("gliner.data_processing.tokenizer.is_module_available", return_value=True),
+    ):
+        splitter = StanzaWordsSplitter(default_lang="fr", download_on_missing=False)
 
-            assert list(splitter("parle du livre")) == [("parle", 0, 5), ("du", 6, 8), ("livre", 9, 14)]
+        assert list(splitter("parle du livre")) == [("parle", 0, 5), ("du", 6, 8), ("livre", 9, 14)]

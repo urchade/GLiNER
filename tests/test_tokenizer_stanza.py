@@ -2,10 +2,7 @@ import importlib.util
 
 import pytest
 
-if (
-    importlib.util.find_spec("stanza") is None
-    or importlib.util.find_spec("langdetect") is None
-):
+if importlib.util.find_spec("stanza") is None or importlib.util.find_spec("langdetect") is None:
     pytest.skip("stanza/langdetect not installed", allow_module_level=True)
 
 from gliner.data_processing.tokenizer import StanzaWordsSplitter

@@ -7,7 +7,6 @@ from gliner.decoding.decoder import (
     Span,
     SpanDecoder,
     TokenDecoder,
-    BaseSpanDecoder,
     SpanRelexDecoder,
     TokenRelexDecoder,
     SpanGenerativeDecoder,
@@ -41,21 +40,18 @@ class TestSpanDecoder:
         logits[0, 1, 1, 1] = 4.0  # Another high confidence span
         logits[1, 0, 0, 0] = 3.0  # High confidence in second batch
 
-        tokens = [
-            ['The', 'quick', 'brown', 'fox', 'jumps'],
-            ['Hello', 'world', 'test', 'sentence', 'here']
-        ]
+        tokens = [["The", "quick", "brown", "fox", "jumps"], ["Hello", "world", "test", "sentence", "here"]]
 
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
         return {
-            'logits': logits,
-            'tokens': tokens,
-            'id_to_classes': id_to_classes,
-            'batch_size': batch_size,
-            'seq_length': seq_length,
-            'max_width': max_width,
-            'num_classes': num_classes
+            "logits": logits,
+            "tokens": tokens,
+            "id_to_classes": id_to_classes,
+            "batch_size": batch_size,
+            "seq_length": seq_length,
+            "max_width": max_width,
+            "num_classes": num_classes,
         }
 
     def test_output_structure(self, basic_config, basic_inputs):
@@ -63,14 +59,14 @@ class TestSpanDecoder:
         decoder = SpanDecoder(basic_config)
 
         result = decoder.decode(
-            tokens=basic_inputs['tokens'],
-            id_to_classes=basic_inputs['id_to_classes'],
-            model_output=basic_inputs['logits'],
-            threshold=0.5
+            tokens=basic_inputs["tokens"],
+            id_to_classes=basic_inputs["id_to_classes"],
+            model_output=basic_inputs["logits"],
+            threshold=0.5,
         )
 
         assert isinstance(result, list)
-        assert len(result) == basic_inputs['batch_size']
+        assert len(result) == basic_inputs["batch_size"]
         assert all(isinstance(spans, list) for spans in result)
 
     def test_span_tuple_format(self, basic_config, basic_inputs):
@@ -78,10 +74,10 @@ class TestSpanDecoder:
         decoder = SpanDecoder(basic_config)
 
         result = decoder.decode(
-            tokens=basic_inputs['tokens'],
-            id_to_classes=basic_inputs['id_to_classes'],
-            model_output=basic_inputs['logits'],
-            threshold=0.5
+            tokens=basic_inputs["tokens"],
+            id_to_classes=basic_inputs["id_to_classes"],
+            model_output=basic_inputs["logits"],
+            threshold=0.5,
         )
 
         for batch_spans in result:
@@ -98,18 +94,18 @@ class TestSpanDecoder:
 
         # Low threshold should return more spans
         result_low = decoder.decode(
-            tokens=basic_inputs['tokens'],
-            id_to_classes=basic_inputs['id_to_classes'],
-            model_output=basic_inputs['logits'],
-            threshold=0.1
+            tokens=basic_inputs["tokens"],
+            id_to_classes=basic_inputs["id_to_classes"],
+            model_output=basic_inputs["logits"],
+            threshold=0.1,
         )
 
         # High threshold should return fewer spans
         result_high = decoder.decode(
-            tokens=basic_inputs['tokens'],
-            id_to_classes=basic_inputs['id_to_classes'],
-            model_output=basic_inputs['logits'],
-            threshold=0.99
+            tokens=basic_inputs["tokens"],
+            id_to_classes=basic_inputs["id_to_classes"],
+            model_output=basic_inputs["logits"],
+            threshold=0.99,
         )
 
         total_low = sum(len(spans) for spans in result_low)
@@ -122,16 +118,16 @@ class TestSpanDecoder:
         decoder = SpanDecoder(basic_config)
 
         result = decoder.decode(
-            tokens=basic_inputs['tokens'],
-            id_to_classes=basic_inputs['id_to_classes'],
-            model_output=basic_inputs['logits'],
-            threshold=0.5
+            tokens=basic_inputs["tokens"],
+            id_to_classes=basic_inputs["id_to_classes"],
+            model_output=basic_inputs["logits"],
+            threshold=0.5,
         )
 
         for i, batch_spans in enumerate(result):
             for span in batch_spans:
                 # End should not exceed sentence length
-                assert span.end <= len(basic_inputs['tokens'][i])
+                assert span.end <= len(basic_inputs["tokens"][i])
                 # Start should be valid
                 assert span.start >= 0
 
@@ -144,20 +140,16 @@ class TestSpanDecoder:
         logits[0, 0, 0, 0] = 5.0  # Span (0, 0, PERSON)
         logits[0, 0, 1, 1] = 4.0  # Overlapping span (0, 1, LOCATION)
 
-        tokens = [['A', 'B', 'C', 'D', 'E']]
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        tokens = [["A", "B", "C", "D", "E"]]
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
         result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=logits,
-            threshold=0.5,
-            flat_ner=True
+            tokens=tokens, id_to_classes=id_to_classes, model_output=logits, threshold=0.5, flat_ner=True
         )
 
         # Should keep only the higher scoring span
         assert len(result[0]) == 1
-        assert result[0][0].entity_type == 'PERSON'  # Higher score wins
+        assert result[0][0].entity_type == "PERSON"  # Higher score wins
 
     def test_nested_ner_keeps_overlaps(self, basic_config):
         """Should keep overlapping spans when flat_ner=False."""
@@ -168,15 +160,11 @@ class TestSpanDecoder:
         logits[0, 0, 0, 0] = 5.0  # Span (0, 0)
         logits[0, 0, 2, 1] = 4.0  # Span (0, 2) contains (0, 0)
 
-        tokens = [['A', 'B', 'C', 'D', 'E']]
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        tokens = [["A", "B", "C", "D", "E"]]
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
         result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=logits,
-            threshold=0.5,
-            flat_ner=False
+            tokens=tokens, id_to_classes=id_to_classes, model_output=logits, threshold=0.5, flat_ner=False
         )
 
         # Should keep both nested spans
@@ -187,16 +175,13 @@ class TestSpanDecoder:
         decoder = SpanDecoder(basic_config)
 
         # Different classes for each sample
-        id_to_classes_list = [
-            {1: 'PERSON', 2: 'ORG'},
-            {1: 'LOCATION', 2: 'DATE'}
-        ]
+        id_to_classes_list = [{1: "PERSON", 2: "ORG"}, {1: "LOCATION", 2: "DATE"}]
 
         result = decoder.decode(
-            tokens=basic_inputs['tokens'],
+            tokens=basic_inputs["tokens"],
             id_to_classes=id_to_classes_list,
-            model_output=basic_inputs['logits'],
-            threshold=0.5
+            model_output=basic_inputs["logits"],
+            threshold=0.5,
         )
 
         # Check that different classes are used
@@ -205,8 +190,8 @@ class TestSpanDecoder:
             batch_0_types = {span.entity_type for span in result[0]}
             batch_1_types = {span.entity_type for span in result[1]}
 
-            assert batch_0_types.issubset({'PERSON', 'ORG'})
-            assert batch_1_types.issubset({'LOCATION', 'DATE'})
+            assert batch_0_types.issubset({"PERSON", "ORG"})
+            assert batch_1_types.issubset({"LOCATION", "DATE"})
 
     def test_ragged_per_sample_id_to_classes(self, basic_config, basic_inputs):
         """Per-sample mappings of DIFFERENT sizes must decode without raising.
@@ -218,34 +203,34 @@ class TestSpanDecoder:
         decoder = SpanDecoder(basic_config)
 
         # sample 0 has two classes, sample 1 only one -- logits still have C=2
-        id_to_classes_list = [{1: 'PERSON', 2: 'ORG'}, {1: 'LOCATION'}]
+        id_to_classes_list = [{1: "PERSON", 2: "ORG"}, {1: "LOCATION"}]
 
         result = decoder.decode(
-            tokens=basic_inputs['tokens'],
+            tokens=basic_inputs["tokens"],
             id_to_classes=id_to_classes_list,
-            model_output=basic_inputs['logits'],
+            model_output=basic_inputs["logits"],
             threshold=0.5,
         )
 
-        assert {span.entity_type for span in result[0]}.issubset({'PERSON', 'ORG'})
-        assert {span.entity_type for span in result[1]}.issubset({'LOCATION'})
+        assert {span.entity_type for span in result[0]}.issubset({"PERSON", "ORG"})
+        assert {span.entity_type for span in result[1]}.issubset({"LOCATION"})
 
     def test_ragged_per_sample_id_to_classes_single_item(self, basic_config):
         """Same guard on the B == 1 path, which decodes per item rather than per batch."""
         decoder = SpanDecoder(basic_config)
 
         logits = torch.full((1, 3, 2, 3), -10.0)
-        logits[0, 0, 0, 0] = 5.0   # class 1 -- present in the mapping
-        logits[0, 1, 0, 2] = 5.0   # class 3 -- a padding slot, must be ignored
+        logits[0, 0, 0, 0] = 5.0  # class 1 -- present in the mapping
+        logits[0, 1, 0, 2] = 5.0  # class 3 -- a padding slot, must be ignored
 
         result = decoder.decode(
-            tokens=[['Alice', 'met', 'Bob']],
-            id_to_classes=[{1: 'PERSON'}],
+            tokens=[["Alice", "met", "Bob"]],
+            id_to_classes=[{1: "PERSON"}],
             model_output=logits,
             threshold=0.5,
         )
 
-        assert {span.entity_type for span in result[0]} == {'PERSON'}
+        assert {span.entity_type for span in result[0]} == {"PERSON"}
 
     def test_return_class_probs_excludes_padded_classes_single_item(self, basic_config):
         """The B == 1 path should report probabilities only for mapped classes."""
@@ -261,9 +246,7 @@ class TestSpanDecoder:
         )
 
         assert len(result[0]) == 1
-        assert result[0][0].class_probs == pytest.approx(
-            {"PERSON": torch.sigmoid(torch.tensor(5.0)).item()}
-        )
+        assert result[0][0].class_probs == pytest.approx({"PERSON": torch.sigmoid(torch.tensor(5.0)).item()})
 
     def test_return_class_probs_excludes_padded_classes_batched(self, basic_config):
         """The vectorized path should not expose another row's padded class slots."""
@@ -294,9 +277,7 @@ class TestSpanDecoder:
                 "ORG": torch.sigmoid(torch.tensor(-1.0)).item(),
             }
         )
-        assert result[1][0].class_probs == pytest.approx(
-            {"PLACE": torch.sigmoid(torch.tensor(4.0)).item()}
-        )
+        assert result[1][0].class_probs == pytest.approx({"PLACE": torch.sigmoid(torch.tensor(4.0)).item()})
 
     def test_return_class_probs_excludes_padded_classes_explicit_spans(self, basic_config):
         """Explicit-span decoding should rank only classes present in the row mapping."""
@@ -327,15 +308,10 @@ class TestSpanDecoder:
 
         # All low confidence
         logits = torch.ones(1, 3, 2, 2) * -10.0
-        tokens = [['A', 'B', 'C']]
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        tokens = [["A", "B", "C"]]
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
-        result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=logits,
-            threshold=0.5
-        )
+        result = decoder.decode(tokens=tokens, id_to_classes=id_to_classes, model_output=logits, threshold=0.5)
 
         assert len(result) == 1
         assert len(result[0]) == 0
@@ -429,7 +405,7 @@ class TestSpanGenerativeDecoder:
         """Fixture for prompt mode configuration."""
         config = Mock()
         config.max_width = 10
-        config.decoder_mode = 'prompt'
+        config.decoder_mode = "prompt"
         config.labels_decoder = True
         return config
 
@@ -438,7 +414,7 @@ class TestSpanGenerativeDecoder:
         """Fixture for span mode configuration."""
         config = Mock()
         config.max_width = 10
-        config.decoder_mode = 'span'
+        config.decoder_mode = "span"
         config.labels_decoder = True
         return config
 
@@ -455,22 +431,19 @@ class TestSpanGenerativeDecoder:
         logits[0, 1, 1, 1] = 4.0
         logits[1, 0, 0, 0] = 3.0
 
-        tokens = [
-            ['The', 'quick', 'brown', 'fox', 'jumps'],
-            ['Hello', 'world', 'test', 'sentence', 'here']
-        ]
+        tokens = [["The", "quick", "brown", "fox", "jumps"], ["Hello", "world", "test", "sentence", "here"]]
 
-        id_to_classes = {1: 'TYPE_1', 2: 'TYPE_2'}
+        id_to_classes = {1: "TYPE_1", 2: "TYPE_2"}
 
         # Generated labels for prompt mode
-        gen_labels = ['John Doe', 'Jane Smith', 'New York', 'California']
+        gen_labels = ["John Doe", "Jane Smith", "New York", "California"]
 
         return {
-            'logits': logits,
-            'tokens': tokens,
-            'id_to_classes': id_to_classes,
-            'gen_labels': gen_labels,
-            'batch_size': batch_size
+            "logits": logits,
+            "tokens": tokens,
+            "id_to_classes": id_to_classes,
+            "gen_labels": gen_labels,
+            "batch_size": batch_size,
         }
 
     def test_prompt_mode_replaces_class_names(self, prompt_mode_config, generative_inputs):
@@ -478,11 +451,11 @@ class TestSpanGenerativeDecoder:
         decoder = SpanGenerativeDecoder(prompt_mode_config)
 
         result = decoder.decode(
-            tokens=generative_inputs['tokens'],
-            id_to_classes=generative_inputs['id_to_classes'],
-            model_output=generative_inputs['logits'],
-            gen_labels=generative_inputs['gen_labels'],
-            threshold=0.5
+            tokens=generative_inputs["tokens"],
+            id_to_classes=generative_inputs["id_to_classes"],
+            model_output=generative_inputs["logits"],
+            gen_labels=generative_inputs["gen_labels"],
+            threshold=0.5,
         )
 
         # Check that generated labels appear in results
@@ -493,7 +466,7 @@ class TestSpanGenerativeDecoder:
                 all_types.add(span.entity_type)
 
         # Generated labels should be used
-        assert all_types.intersection(set(generative_inputs['gen_labels']))
+        assert all_types.intersection(set(generative_inputs["gen_labels"]))
 
     def test_span_mode_adds_generated_labels(self, span_mode_config, generative_inputs):
         """Should add generated labels to spans in span mode."""
@@ -503,12 +476,12 @@ class TestSpanGenerativeDecoder:
         sel_idx = torch.tensor([[0, 3, -1], [0, -1, -1]])
 
         result = decoder.decode(
-            tokens=generative_inputs['tokens'],
-            id_to_classes=generative_inputs['id_to_classes'],
-            model_output=generative_inputs['logits'],
-            gen_labels=generative_inputs['gen_labels'],
+            tokens=generative_inputs["tokens"],
+            id_to_classes=generative_inputs["id_to_classes"],
+            model_output=generative_inputs["logits"],
+            gen_labels=generative_inputs["gen_labels"],
             sel_idx=sel_idx,
-            threshold=0.5
+            threshold=0.5,
         )
 
         # In span mode, spans carry generated labels alongside the entity type
@@ -522,77 +495,73 @@ class TestSpanGenerativeDecoder:
         """Should correctly map generated labels to class IDs."""
         decoder = SpanGenerativeDecoder(prompt_mode_config)
 
-        id_to_classes = {1: 'TYPE_1', 2: 'TYPE_2'}
-        gen_labels = ['Label_A', 'Label_B', 'Label_C', 'Label_D']
+        id_to_classes = {1: "TYPE_1", 2: "TYPE_2"}
+        gen_labels = ["Label_A", "Label_B", "Label_C", "Label_D"]
         batch_size = 2
 
-        result = decoder._update_id_to_classes_with_generated(
-            id_to_classes, gen_labels, batch_size
-        )
+        result = decoder._update_id_to_classes_with_generated(id_to_classes, gen_labels, batch_size)
 
         assert isinstance(result, list)
         assert len(result) == batch_size
 
         # First batch should map to first 2 labels
-        assert result[0] == {1: 'Label_A', 2: 'Label_B'}
+        assert result[0] == {1: "Label_A", 2: "Label_B"}
 
         # Second batch should map to next 2 labels
-        assert result[1] == {1: 'Label_C', 2: 'Label_D'}
+        assert result[1] == {1: "Label_C", 2: "Label_D"}
 
     def test_build_span_label_map_for_batch(self, span_mode_config):
         """Should build correct mapping from flat indices to labels."""
         decoder = SpanGenerativeDecoder(span_mode_config)
 
         # sel_idx: (B, M) where each value is flat span index
-        sel_idx = torch.tensor([
-            [0, 5, -1],  # Two valid spans in first batch
-            [2, -1, -1]   # One valid span in second batch
-        ])
+        sel_idx = torch.tensor(
+            [
+                [0, 5, -1],  # Two valid spans in first batch
+                [2, -1, -1],  # One valid span in second batch
+            ]
+        )
 
-        gen_labels = ['L1', 'L2', 'L3']  # 3 labels for 3 valid spans
+        gen_labels = ["L1", "L2", "L3"]  # 3 labels for 3 valid spans
         num_gen_sequences = 1
 
-        result = decoder._build_span_label_map_for_batch(
-            sel_idx, gen_labels, num_gen_sequences
-        )
+        result = decoder._build_span_label_map_for_batch(sel_idx, gen_labels, num_gen_sequences)
 
         assert len(result) == 2  # Two batch elements
 
         # First batch should have mapping for indices 0 and 5
         assert 0 in result[0]
         assert 5 in result[0]
-        assert result[0][0] == ['L1']
-        assert result[0][5] == ['L2']
+        assert result[0][0] == ["L1"]
+        assert result[0][5] == ["L2"]
 
         # Second batch should have mapping for index 2
         assert 2 in result[1]
-        assert result[1][2] == ['L3']
+        assert result[1][2] == ["L3"]
 
     def test_multiple_gen_sequences(self, span_mode_config):
         """Should handle multiple generated sequences per span."""
         decoder = SpanGenerativeDecoder(span_mode_config)
 
         sel_idx = torch.tensor([[0, 3, -1]])  # Two valid spans
-        gen_labels = ['L1_1', 'L1_2', 'L2_1', 'L2_2']  # 2 sequences per span
+        gen_labels = ["L1_1", "L1_2", "L2_1", "L2_2"]  # 2 sequences per span
         num_gen_sequences = 2
 
-        result = decoder._build_span_label_map_for_batch(
-            sel_idx, gen_labels, num_gen_sequences
-        )
+        result = decoder._build_span_label_map_for_batch(sel_idx, gen_labels, num_gen_sequences)
 
         # Each span should have 2 labels
-        assert result[0][0] == ['L1_1', 'L1_2']
-        assert result[0][3] == ['L2_1', 'L2_2']
+        assert result[0][0] == ["L1_1", "L1_2"]
+        assert result[0][3] == ["L2_1", "L2_2"]
 
     def test_fallback_to_standard_decoding(self, prompt_mode_config, generative_inputs):
         """Should fall back to standard decoding when gen_labels not provided."""
         decoder = SpanGenerativeDecoder(prompt_mode_config)
 
         result = decoder.decode(
-            tokens=generative_inputs['tokens'],
-            id_to_classes=generative_inputs['id_to_classes'],
-            model_output=generative_inputs['logits'],
-            threshold=0.5
+            tokens=generative_inputs["tokens"],
+            id_to_classes=generative_inputs["id_to_classes"],
+            model_output=generative_inputs["logits"],
+            threshold=0.5,
         )
 
         # Fallback path: no generated labels attached to spans
@@ -629,34 +598,30 @@ class TestSpanRelexDecoder:
         logits[1, 0, 0, 0] = 3.0  # Entity 3
 
         # Attach relation attributes directly to the tensor
-        logits.rel_idx = torch.tensor([
-            [[0, 1], [1, 0], [-1, -1], [-1, -1]],  # Batch 0: 2 pairs
-            [[0, 0], [-1, -1], [-1, -1], [-1, -1]]  # Batch 1: 1 pair
-        ])
+        logits.rel_idx = torch.tensor(
+            [
+                [[0, 1], [1, 0], [-1, -1], [-1, -1]],  # Batch 0: 2 pairs
+                [[0, 0], [-1, -1], [-1, -1], [-1, -1]],  # Batch 1: 1 pair
+            ]
+        )
         logits.rel_logits = torch.randn(batch_size, max_pairs, num_relations)
         logits.rel_logits[0, 0, 0] = 5.0  # High confidence relation
-        logits.rel_mask = torch.tensor([
-            [True, True, False, False],
-            [True, False, False, False]
-        ])
+        logits.rel_mask = torch.tensor([[True, True, False, False], [True, False, False, False]])
 
         model_output = logits
 
-        tokens = [
-            ['The', 'quick', 'brown', 'fox', 'jumps'],
-            ['Hello', 'world', 'test', 'sentence', 'here']
-        ]
+        tokens = [["The", "quick", "brown", "fox", "jumps"], ["Hello", "world", "test", "sentence", "here"]]
 
-        id_to_classes = {1: 'PERSON', 2: 'ORG'}
-        rel_id_to_classes = {1: 'WORKS_AT', 2: 'LOCATED_IN'}
+        id_to_classes = {1: "PERSON", 2: "ORG"}
+        rel_id_to_classes = {1: "WORKS_AT", 2: "LOCATED_IN"}
 
         return {
-            'model_output': model_output,
-            'logits': logits,
-            'tokens': tokens,
-            'id_to_classes': id_to_classes,
-            'rel_id_to_classes': rel_id_to_classes,
-            'batch_size': batch_size
+            "model_output": model_output,
+            "logits": logits,
+            "tokens": tokens,
+            "id_to_classes": id_to_classes,
+            "rel_id_to_classes": rel_id_to_classes,
+            "batch_size": batch_size,
         }
 
     def test_output_structure(self, relex_config, relex_inputs):
@@ -664,28 +629,28 @@ class TestSpanRelexDecoder:
         decoder = SpanRelexDecoder(relex_config)
 
         spans, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         assert isinstance(spans, list)
         assert isinstance(relations, list)
-        assert len(spans) == relex_inputs['batch_size']
-        assert len(relations) == relex_inputs['batch_size']
+        assert len(spans) == relex_inputs["batch_size"]
+        assert len(relations) == relex_inputs["batch_size"]
 
     def test_span_format(self, relex_config, relex_inputs):
         """Should return spans in correct format."""
         decoder = SpanRelexDecoder(relex_config)
 
         spans, _ = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         for batch_spans in spans:
@@ -701,11 +666,11 @@ class TestSpanRelexDecoder:
         decoder = SpanRelexDecoder(relex_config)
 
         _, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         for batch_relations in relations:
@@ -722,14 +687,14 @@ class TestSpanRelexDecoder:
         decoder = SpanRelexDecoder(relex_config)
 
         # Modify model output to have invalid indices
-        relex_inputs['model_output'].rel_idx[0, 0] = torch.tensor([0, 99])  # Invalid tail
+        relex_inputs["model_output"].rel_idx[0, 0] = torch.tensor([0, 99])  # Invalid tail
 
         _, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         # Relations with invalid indices should be filtered
@@ -744,11 +709,11 @@ class TestSpanRelexDecoder:
         decoder = SpanRelexDecoder(relex_config)
 
         _, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         # Masked positions should not produce relations
@@ -760,11 +725,11 @@ class TestSpanRelexDecoder:
         """Should return empty relations when rel_id_to_classes is None."""
         decoder = SpanRelexDecoder(relex_config)
 
-        spans, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            threshold=0.5
+        _spans, relations = decoder.decode(
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            threshold=0.5,
         )
 
         # Should return empty relations for each batch
@@ -775,14 +740,14 @@ class TestSpanRelexDecoder:
         decoder = SpanRelexDecoder(relex_config)
 
         # Remove relation attributes
-        delattr(relex_inputs['model_output'], 'rel_idx')
+        delattr(relex_inputs["model_output"], "rel_idx")
 
         spans, relations = decoder.decode(
-            tokens=relex_inputs['tokens'],
-            id_to_classes=relex_inputs['id_to_classes'],
-            model_output=relex_inputs['model_output'],
-            rel_id_to_classes=relex_inputs['rel_id_to_classes'],
-            threshold=0.5
+            tokens=relex_inputs["tokens"],
+            id_to_classes=relex_inputs["id_to_classes"],
+            model_output=relex_inputs["model_output"],
+            rel_id_to_classes=relex_inputs["rel_id_to_classes"],
+            threshold=0.5,
         )
 
         # Should still decode spans
@@ -855,17 +820,17 @@ class TestTokenDecoder:
         model_output[1, 1, 1, 2] = 5.0  # Inside at end
 
         tokens = [
-            ['The', 'quick', 'brown', 'fox', 'jumps', 'high'],
-            ['Hello', 'world', 'test', 'sentence', 'here', 'now']
+            ["The", "quick", "brown", "fox", "jumps", "high"],
+            ["Hello", "world", "test", "sentence", "here", "now"],
         ]
 
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
         return {
-            'model_output': model_output,
-            'tokens': tokens,
-            'id_to_classes': id_to_classes,
-            'batch_size': batch_size
+            "model_output": model_output,
+            "tokens": tokens,
+            "id_to_classes": id_to_classes,
+            "batch_size": batch_size,
         }
 
     def test_output_structure(self, token_config, token_inputs):
@@ -873,14 +838,14 @@ class TestTokenDecoder:
         decoder = TokenDecoder(token_config)
 
         result = decoder.decode(
-            tokens=token_inputs['tokens'],
-            id_to_classes=token_inputs['id_to_classes'],
-            model_output=token_inputs['model_output'],
-            threshold=0.5
+            tokens=token_inputs["tokens"],
+            id_to_classes=token_inputs["id_to_classes"],
+            model_output=token_inputs["model_output"],
+            threshold=0.5,
         )
 
         assert isinstance(result, list)
-        assert len(result) == token_inputs['batch_size']
+        assert len(result) == token_inputs["batch_size"]
         assert all(isinstance(spans, list) for spans in result)
 
     def test_span_tuple_format(self, token_config, token_inputs):
@@ -888,10 +853,10 @@ class TestTokenDecoder:
         decoder = TokenDecoder(token_config)
 
         result = decoder.decode(
-            tokens=token_inputs['tokens'],
-            id_to_classes=token_inputs['id_to_classes'],
-            model_output=token_inputs['model_output'],
-            threshold=0.5
+            tokens=token_inputs["tokens"],
+            id_to_classes=token_inputs["id_to_classes"],
+            model_output=token_inputs["model_output"],
+            threshold=0.5,
         )
 
         for batch_spans in result:
@@ -907,10 +872,10 @@ class TestTokenDecoder:
         decoder = TokenDecoder(token_config)
 
         result = decoder.decode(
-            tokens=token_inputs['tokens'],
-            id_to_classes=token_inputs['id_to_classes'],
-            model_output=token_inputs['model_output'],
-            threshold=0.5
+            tokens=token_inputs["tokens"],
+            id_to_classes=token_inputs["id_to_classes"],
+            model_output=token_inputs["model_output"],
+            threshold=0.5,
         )
 
         # Should find at least one valid span
@@ -939,15 +904,10 @@ class TestTokenDecoder:
         model_output[0, 2, 0, 2] = 5.0  # Inside at end (required by decoder)
         model_output[0, 1, 0, 2] = -5.0  # Low inside score at interior position
 
-        tokens = [['A', 'B', 'C', 'D', 'E']]
-        id_to_classes = {1: 'TYPE'}
+        tokens = [["A", "B", "C", "D", "E"]]
+        id_to_classes = {1: "TYPE"}
 
-        result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=model_output,
-            threshold=0.5
-        )
+        result = decoder.decode(tokens=tokens, id_to_classes=id_to_classes, model_output=model_output, threshold=0.5)
 
         # Span should be filtered due to low interior inside score
         assert len(result[0]) == 0
@@ -965,18 +925,13 @@ class TestTokenDecoder:
         # Create span with varying scores (span 0-1)
         model_output[0, 0, 0, 0] = 3.0  # Start: sigmoid(3.0) ≈ 0.95
         model_output[0, 1, 0, 1] = 4.0  # End: sigmoid(4.0) ≈ 0.98
-        model_output[0, 0, 0, 2] = 10.0 # Inside at start: ~1.0 (so it won't be the min)
+        model_output[0, 0, 0, 2] = 10.0  # Inside at start: ~1.0 (so it won't be the min)
         model_output[0, 1, 0, 2] = 2.0  # Inside at end: sigmoid(2.0) ≈ 0.88 (minimum)
 
-        tokens = [['A', 'B', 'C', 'D']]
-        id_to_classes = {1: 'TYPE'}
+        tokens = [["A", "B", "C", "D"]]
+        id_to_classes = {1: "TYPE"}
 
-        result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=model_output,
-            threshold=0.5
-        )
+        result = decoder.decode(tokens=tokens, id_to_classes=id_to_classes, model_output=model_output, threshold=0.5)
 
         # Should have one span
         assert len(result[0]) == 1
@@ -990,15 +945,10 @@ class TestTokenDecoder:
 
         # All low scores
         model_output = torch.ones(1, 3, 2, 3) * -10.0
-        tokens = [['A', 'B', 'C']]
-        id_to_classes = {1: 'PERSON', 2: 'LOCATION'}
+        tokens = [["A", "B", "C"]]
+        id_to_classes = {1: "PERSON", 2: "LOCATION"}
 
-        result = decoder.decode(
-            tokens=tokens,
-            id_to_classes=id_to_classes,
-            model_output=model_output,
-            threshold=0.5
-        )
+        result = decoder.decode(tokens=tokens, id_to_classes=id_to_classes, model_output=model_output, threshold=0.5)
 
         assert len(result) == 1
         assert len(result[0]) == 0
@@ -1055,6 +1005,7 @@ class TestTokenDecoder:
         assert len(result[0]) > 0
         assert result[1] == []
 
+
 class TestGreedySearch:
     """Test suite for greedy_search method across decoders."""
 
@@ -1067,24 +1018,24 @@ class TestGreedySearch:
     def test_removes_lower_scoring_overlaps(self, basic_decoder):
         """Should keep higher-scoring span when overlaps exist."""
         spans = [
-            Span(0, 2, 'PERSON', 0.9),
-            Span(1, 3, 'ORG', 0.7),  # Overlaps with first span
-            Span(5, 7, 'LOCATION', 0.8),
+            Span(0, 2, "PERSON", 0.9),
+            Span(1, 3, "ORG", 0.7),  # Overlaps with first span
+            Span(5, 7, "LOCATION", 0.8),
         ]
 
         result = basic_decoder.greedy_search(spans, flat_ner=True)
 
         # Should keep first and third (non-overlapping, higher scores)
         assert len(result) == 2
-        assert result[0].entity_type == 'PERSON'
-        assert result[1].entity_type == 'LOCATION'
+        assert result[0].entity_type == "PERSON"
+        assert result[1].entity_type == "LOCATION"
 
     def test_sorts_by_start_position(self, basic_decoder):
         """Should return spans sorted by start position."""
         spans = [
-            Span(5, 7, 'LOCATION', 0.9),
-            Span(0, 2, 'PERSON', 0.8),
-            Span(10, 12, 'ORG', 0.7),
+            Span(5, 7, "LOCATION", 0.9),
+            Span(0, 2, "PERSON", 0.8),
+            Span(10, 12, "ORG", 0.7),
         ]
 
         result = basic_decoder.greedy_search(spans, flat_ner=True)
@@ -1097,8 +1048,8 @@ class TestGreedySearch:
     def test_handles_nested_spans(self, basic_decoder):
         """Should allow nested spans when flat_ner=False."""
         spans = [
-            Span(0, 5, 'PERSON', 0.9),  # Larger span
-            Span(1, 3, 'NAME', 0.8),    # Nested inside
+            Span(0, 5, "PERSON", 0.9),  # Larger span
+            Span(1, 3, "NAME", 0.8),  # Nested inside
         ]
 
         result = basic_decoder.greedy_search(spans, flat_ner=False)
@@ -1109,8 +1060,8 @@ class TestGreedySearch:
     def test_multi_label_same_position(self, basic_decoder):
         """Should allow multiple labels for same span when multi_label=True."""
         spans = [
-            Span(0, 2, 'PERSON', 0.9),
-            Span(0, 2, 'DOCTOR', 0.8),  # Same span, different label
+            Span(0, 2, "PERSON", 0.9),
+            Span(0, 2, "DOCTOR", 0.8),  # Same span, different label
         ]
 
         result = basic_decoder.greedy_search(spans, flat_ner=True, multi_label=True)
@@ -1128,20 +1079,16 @@ class TestGreedySearch:
         assert isinstance(result, list)
 
 
-def _decode_relations_reference(rel_idx, rel_logits, rel_mask, threshold,
-                                spans, rel_id_to_classes, batch_size):
+def _decode_relations_reference(rel_idx, rel_logits, rel_mask, threshold, spans, rel_id_to_classes, batch_size):
     """Original triple-nested loop implementation for correctness comparison."""
     relations = [[] for _ in range(batch_size)]
     if rel_idx is None or rel_logits is None:
         return relations
     if rel_mask is None:
-        rel_mask = torch.ones(rel_idx[..., 0].shape, dtype=torch.bool,
-                              device=rel_idx.device)
+        rel_mask = torch.ones(rel_idx[..., 0].shape, dtype=torch.bool, device=rel_idx.device)
     rel_probs = torch.sigmoid(rel_logits)
     for i in range(batch_size):
-        rel_id_to_class_i = (rel_id_to_classes[i]
-                             if isinstance(rel_id_to_classes, list)
-                             else rel_id_to_classes)
+        rel_id_to_class_i = rel_id_to_classes[i] if isinstance(rel_id_to_classes, list) else rel_id_to_classes
         for j in range(rel_idx.size(1)):
             if not rel_mask[i, j]:
                 continue
@@ -1167,16 +1114,25 @@ class TestDecodeRelationsBatch:
     the original triple-nested loop reference implementation."""
 
     @staticmethod
-    def _compare(rel_idx, rel_logits, rel_mask, threshold, spans,
-                 rel_id_to_classes, batch_size):
+    def _compare(rel_idx, rel_logits, rel_mask, threshold, spans, rel_id_to_classes, batch_size):
         """Run both implementations and assert identical output."""
         ref = _decode_relations_reference(
-            rel_idx, rel_logits, rel_mask, threshold,
-            spans, rel_id_to_classes, batch_size,
+            rel_idx,
+            rel_logits,
+            rel_mask,
+            threshold,
+            spans,
+            rel_id_to_classes,
+            batch_size,
         )
         new = _decode_relations_batch(
-            rel_idx, rel_logits, rel_mask, threshold,
-            spans, rel_id_to_classes, batch_size,
+            rel_idx,
+            rel_logits,
+            rel_mask,
+            threshold,
+            spans,
+            rel_id_to_classes,
+            batch_size,
         )
         assert len(ref) == len(new) == batch_size
         for i in range(batch_size):
@@ -1184,10 +1140,9 @@ class TestDecodeRelationsBatch:
             ref_sorted = sorted(ref[i])
             new_sorted = sorted(new[i])
             assert len(ref_sorted) == len(new_sorted), (
-                f"Sample {i}: ref has {len(ref_sorted)} relations, "
-                f"new has {len(new_sorted)}"
+                f"Sample {i}: ref has {len(ref_sorted)} relations, new has {len(new_sorted)}"
             )
-            for r, n in zip(ref_sorted, new_sorted):
+            for r, n in zip(ref_sorted, new_sorted, strict=True):
                 assert r[0] == n[0], f"head mismatch: {r} vs {n}"
                 assert r[1] == n[1], f"label mismatch: {r} vs {n}"
                 assert r[2] == n[2], f"tail mismatch: {r} vs {n}"
@@ -1195,24 +1150,27 @@ class TestDecodeRelationsBatch:
 
     def test_basic_batch(self):
         """Basic B=2, R=3, C=2 with valid indices and above-threshold probs."""
-        B, R, C = 2, 3, 2
-        rel_idx = torch.tensor([
-            [[0, 1], [1, 2], [0, 2]],
-            [[0, 1], [1, 0], [2, 0]],
-        ])
+        B, R = 2, 3
+        rel_idx = torch.tensor(
+            [
+                [[0, 1], [1, 2], [0, 2]],
+                [[0, 1], [1, 0], [2, 0]],
+            ]
+        )
         # Logits chosen so sigmoid > 0.5 for some, < 0.5 for others
-        rel_logits = torch.tensor([
-            [[2.0, -2.0], [0.5, 1.5], [-1.0, -1.0]],
-            [[1.0, 1.0], [-2.0, 2.0], [0.3, -0.3]],
-        ])
+        rel_logits = torch.tensor(
+            [
+                [[2.0, -2.0], [0.5, 1.5], [-1.0, -1.0]],
+                [[1.0, 1.0], [-2.0, 2.0], [0.3, -0.3]],
+            ]
+        )
         rel_mask = torch.ones(B, R, dtype=torch.bool)
         spans = [
             [(0, 1, "A", 0.9), (1, 2, "B", 0.8), (2, 3, "C", 0.7)],
             [(0, 1, "X", 0.9), (1, 2, "Y", 0.8), (2, 3, "Z", 0.7)],
         ]
         rel_id_to_classes = {1: "rel_A", 2: "rel_B"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_negative_indices_filtered(self):
         """Relations with negative head or tail indices should be skipped."""
@@ -1222,8 +1180,7 @@ class TestDecodeRelationsBatch:
         rel_mask = torch.ones(B, R, dtype=torch.bool)
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]
         rel_id_to_classes = {1: "rel"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_out_of_bounds_indices_filtered(self):
         """Relations with head/tail beyond span count should be skipped."""
@@ -1233,8 +1190,7 @@ class TestDecodeRelationsBatch:
         rel_mask = torch.ones(B, R, dtype=torch.bool)
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]  # len=2
         rel_id_to_classes = {1: "rel"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_mask_filters_relations(self):
         """Relations with mask=False should be skipped even if above threshold."""
@@ -1244,8 +1200,7 @@ class TestDecodeRelationsBatch:
         rel_mask = torch.tensor([[True, False, True]])
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]
         rel_id_to_classes = {1: "rel"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_per_sample_class_mappings(self):
         """Each sample can have a different class mapping."""
@@ -1262,8 +1217,7 @@ class TestDecodeRelationsBatch:
             {1: "rel_alpha"},
             {2: "rel_beta"},
         ]
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_unmapped_class_ids_filtered(self):
         """Class IDs not in the mapping should be skipped."""
@@ -1274,12 +1228,11 @@ class TestDecodeRelationsBatch:
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]
         # Only map class 2 (c_idx=1 -> c+1=2), so c_idx=0 and c_idx=2 are skipped
         rel_id_to_classes = {2: "rel_only"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_threshold_boundary(self):
         """Scores exactly at threshold should be excluded (> not >=)."""
-        B, R, C = 1, 1, 1
+        B, R = 1, 1
         # sigmoid(0.0) = 0.5 exactly
         rel_idx = torch.tensor([[[0, 1]]])
         rel_logits = torch.tensor([[[0.0]]])
@@ -1287,8 +1240,7 @@ class TestDecodeRelationsBatch:
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]
         rel_id_to_classes = {1: "rel"}
         # threshold=0.5 -> sigmoid(0)=0.5, should be excluded (> not >=)
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_empty_spans_sample(self):
         """Samples with zero spans should produce no relations."""
@@ -1301,8 +1253,7 @@ class TestDecodeRelationsBatch:
             [(0, 1, "A", 0.9), (1, 2, "B", 0.8)],
         ]
         rel_id_to_classes = {1: "rel"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_large_batch(self):
         """Stress test with B=32, R=200, C=20."""
@@ -1313,21 +1264,19 @@ class TestDecodeRelationsBatch:
         rel_idx[rel_idx % 7 == 0] = -1
         rel_logits = torch.randn(B, R, C)
         rel_mask = torch.rand(B, R) > 0.2
-        spans = [
-            [(s, s + 1, f"ent_{s}", 0.9) for s in range(8)]
-            for _ in range(B)
-        ]
+        spans = [[(s, s + 1, f"ent_{s}", 0.9) for s in range(8)] for _ in range(B)]
         rel_id_to_classes = {i: f"rel_{i}" for i in range(1, C + 1)}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_all_below_threshold(self):
         """When all probs are below threshold, should return empty lists."""
         B, R, C = 2, 3, 2
-        rel_idx = torch.tensor([
-            [[0, 1], [1, 0], [0, 1]],
-            [[0, 1], [1, 0], [0, 1]],
-        ])
+        rel_idx = torch.tensor(
+            [
+                [[0, 1], [1, 0], [0, 1]],
+                [[0, 1], [1, 0], [0, 1]],
+            ]
+        )
         rel_logits = torch.full((B, R, C), -5.0)  # sigmoid(-5) ~ 0.007
         rel_mask = torch.ones(B, R, dtype=torch.bool)
         spans = [
@@ -1335,8 +1284,7 @@ class TestDecodeRelationsBatch:
             [(0, 1, "X", 0.9), (1, 2, "Y", 0.8)],
         ]
         rel_id_to_classes = {1: "rel_A", 2: "rel_B"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_no_mask_creates_default(self):
         """When rel_mask is None, callers create all-True mask before calling."""
@@ -1347,12 +1295,11 @@ class TestDecodeRelationsBatch:
         rel_mask = torch.ones(B, R, dtype=torch.bool)
         spans = [[(0, 1, "A", 0.9), (1, 2, "B", 0.8)]]
         rel_id_to_classes = {1: "rel"}
-        self._compare(rel_idx, rel_logits, rel_mask, 0.5,
-                       spans, rel_id_to_classes, B)
+        self._compare(rel_idx, rel_logits, rel_mask, 0.5, spans, rel_id_to_classes, B)
 
     def test_per_sample_thresholds(self):
         """Should apply relation threshold independently per batch item."""
-        B, R, C = 2, 1, 1
+        B, R = 2, 1
         rel_idx = torch.tensor([[[0, 1]], [[0, 1]]])
         rel_logits = torch.tensor([[[1.0]], [[1.0]]])
         rel_mask = torch.ones(B, R, dtype=torch.bool)

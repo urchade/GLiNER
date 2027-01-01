@@ -99,9 +99,7 @@ def test_entity_types_for_chunk_passes_shared_label_list_through():
         (True, ["a", "b"], [2, 1]),
     ],
 )
-def test_biencoder_onnx_uses_singleton_batches_only_for_per_row_labels(
-    onnx_model, entity_types, expected_batch_sizes
-):
+def test_biencoder_onnx_uses_singleton_batches_only_for_per_row_labels(onnx_model, entity_types, expected_batch_sizes):
     """Legacy ONNX graphs need singleton chunks because they cannot consume gather metadata."""
     model = BiEncoderSpanGLiNER.__new__(BiEncoderSpanGLiNER)
     torch.nn.Module.__init__(model)
@@ -208,6 +206,6 @@ def test_relex_inference_slices_per_row_relation_types_by_chunk():
     )
 
     assert received_types == [
-        ([['entity_0'], ['entity_1']], [['relation_0'], ['relation_1']]),
-        ([['entity_2'], ['entity_3']], [['relation_2'], ['relation_3']]),
+        ([["entity_0"], ["entity_1"]], [["relation_0"], ["relation_1"]]),
+        ([["entity_2"], ["entity_3"]], [["relation_2"], ["relation_3"]]),
     ]
