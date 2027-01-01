@@ -491,7 +491,7 @@ class UniEncoderRelexConfig(UniEncoderConfig):
             rel_token_index (int, optional): Index of relation token. Defaults to -1.
             rel_token (str, optional): Relation marker token. Defaults to "<<REL>>".
             adjacency_loss_coef (float, optional): Adjacency modeling loss coefficient. Defaults to 1.0.
-            relation_loss_coef (float, optional): Relation representaton loss coefficient. Defaults to 1.0.
+            relation_loss_coef (float, optional): Relation representation loss coefficient. Defaults to 1.0.
             augment_data_prob (float, optional): Probability of applying data augmentation
                 to an example. Defaults to 0.0 (disabled).
             augment_ent_drop_prob (tuple, optional): Range (min, max) from which to sample

@@ -38,14 +38,14 @@ def reference_prompt_features(token_embeds, input_ids, attention_mask, embed_ent
     batch_size, _, embed_dim = token_embeds.shape
     class_mask = input_ids.eq(CLASS_TOKEN) & attention_mask.gt(0)
     counts = class_mask.sum(-1, keepdim=True)
-    aranged = torch.arange(counts.max()).expand(batch_size, -1)
-    b, target = torch.where(aranged < counts)
+    positions = torch.arange(counts.max()).expand(batch_size, -1)
+    b, target = torch.where(positions < counts)
     _, cls = torch.where(class_mask)
     if not embed_ent_token:
         cls = cls + 1
     out = token_embeds.new_zeros((batch_size, int(counts.max()), embed_dim))
     out[b, target] = token_embeds[b, cls]
-    return out, (aranged < counts).to(attention_mask.dtype)
+    return out, (positions < counts).to(attention_mask.dtype)
 
 
 def random_batch(seed, pooling):

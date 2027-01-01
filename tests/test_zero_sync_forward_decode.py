@@ -34,13 +34,15 @@ def _ref_extract_prompts(
     class_token_mask = input_ids.eq(class_token_index) & attention_mask.gt(0)
     num_class_tokens = torch.sum(class_token_mask, dim=-1, keepdim=True)
     max_embed_dim = num_class_tokens.max()
-    aranged = torch.arange(max_embed_dim, dtype=attention_mask.dtype, device=token_embeds.device).expand(batch_size, -1)
-    b_idx, t_idx = torch.where(aranged < num_class_tokens)
+    positions = torch.arange(max_embed_dim, dtype=attention_mask.dtype, device=token_embeds.device).expand(
+        batch_size, -1
+    )
+    b_idx, t_idx = torch.where(positions < num_class_tokens)
     _, c_idx = torch.where(class_token_mask)
     if not embed_ent_token:
         c_idx = c_idx + 1
     out = torch.zeros(batch_size, max_embed_dim, embed_dim, dtype=token_embeds.dtype, device=token_embeds.device)
-    mask = (aranged < num_class_tokens).to(attention_mask.dtype)
+    mask = (positions < num_class_tokens).to(attention_mask.dtype)
     out[b_idx, t_idx] = token_embeds[b_idx, c_idx]
     return out, mask
 

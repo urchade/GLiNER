@@ -21,7 +21,7 @@ examples = [
 * BA or BS degree
 * Active Secret OR Active Top Secret or Active TS/SCI clearance
 """,
-        "software package, programing language, software tool, degree, job title",
+        "software package, programming language, software tool, degree, job title",
         0.3,
         False,
     ],
