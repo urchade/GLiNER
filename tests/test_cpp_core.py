@@ -5,7 +5,9 @@ import re
 import sys
 import random
 import subprocess
+import importlib.util
 from types import SimpleNamespace
+from pathlib import Path
 
 import torch
 import pytest
@@ -249,3 +251,92 @@ def test_disable_cpp_env_var_forces_python_fallback():
         check=True,
     )
     assert proc.stdout.strip() == "False"
+
+
+def _load_setup_module():
+    setup_path = Path(__file__).resolve().parents[1] / "setup.py"
+    spec = importlib.util.spec_from_file_location("gliner_setup_module", setup_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_compiler_launcher_detection_and_opt_out(monkeypatch):
+    setup_mod = _load_setup_module()
+    for var in ("GLINER_NO_CCACHE", "GLINER_CCACHE", "GLINER_COMPILER_LAUNCHER"):
+        monkeypatch.delenv(var, raising=False)
+
+    fake_bins = {"ccache": "/usr/bin/ccache", "sccache": "/usr/bin/sccache", "custom-cache": "/opt/bin/custom-cache"}
+    monkeypatch.setattr(setup_mod.shutil, "which", fake_bins.get)
+
+    # Unix auto-detects ccache/sccache
+    monkeypatch.setattr(setup_mod.sys, "platform", "linux")
+    assert setup_mod._find_compiler_launcher() == "/usr/bin/ccache"
+
+    # Falls back to sccache when ccache is unavailable
+    monkeypatch.setattr(setup_mod.shutil, "which", lambda cmd: fake_bins.get(cmd) if cmd != "ccache" else None)
+    assert setup_mod._find_compiler_launcher() == "/usr/bin/sccache"
+
+    # Windows only auto-detects sccache (not ccache)
+    monkeypatch.setattr(setup_mod.sys, "platform", "win32")
+    monkeypatch.setattr(setup_mod.shutil, "which", lambda cmd: "/bin/ccache" if cmd == "ccache" else None)
+    assert setup_mod._find_compiler_launcher() is None
+    monkeypatch.setattr(setup_mod.shutil, "which", fake_bins.get)
+    assert setup_mod._find_compiler_launcher() == "/usr/bin/sccache"
+
+    # Explicit GLINER_COMPILER_LAUNCHER override (resolving and non-resolving)
+    monkeypatch.setattr(setup_mod.sys, "platform", "linux")
+    monkeypatch.setenv("GLINER_COMPILER_LAUNCHER", "custom-cache")
+    assert setup_mod._find_compiler_launcher() == "/opt/bin/custom-cache"
+    monkeypatch.setenv("GLINER_COMPILER_LAUNCHER", "nonexistent-launcher")
+    assert setup_mod._find_compiler_launcher() is None
+
+    # Opt-outs take precedence even when launcher is set
+    monkeypatch.setenv("GLINER_COMPILER_LAUNCHER", "custom-cache")
+    monkeypatch.setenv("GLINER_CCACHE", "0")
+    assert setup_mod._find_compiler_launcher() is None
+    monkeypatch.delenv("GLINER_CCACHE", raising=False)
+    monkeypatch.setenv("GLINER_NO_CCACHE", "1")
+    assert setup_mod._find_compiler_launcher() is None
+
+
+def test_apply_compiler_launcher_and_no_double_wrap(monkeypatch):
+    setup_mod = _load_setup_module()
+    compiler = SimpleNamespace(
+        compiler=["gcc", "-O3"],
+        compiler_so=["gcc", "-O3", "-fPIC"],
+        compiler_cxx=["/usr/bin/ccache", "g++", "-O3"],
+        compiler_so_cxx=["sccache", "g++", "-O3", "-fPIC"],
+        linker_so=["g++", "-shared"],
+    )
+
+    setup_mod._apply_compiler_launcher(compiler, "/usr/bin/ccache")
+
+    assert compiler.compiler == ["/usr/bin/ccache", "gcc", "-O3"]
+    assert compiler.compiler_so == ["/usr/bin/ccache", "gcc", "-O3", "-fPIC"]
+    # Already wrapped commands are not double-wrapped
+    assert compiler.compiler_cxx == ["/usr/bin/ccache", "g++", "-O3"]
+    assert compiler.compiler_so_cxx == ["sccache", "g++", "-O3", "-fPIC"]
+    # Linker is untouched
+    assert compiler.linker_so == ["g++", "-shared"]
+
+    # Calling a second time is idempotent
+    setup_mod._apply_compiler_launcher(compiler, "/usr/bin/ccache")
+    assert compiler.compiler == ["/usr/bin/ccache", "gcc", "-O3"]
+    assert compiler.compiler_so == ["/usr/bin/ccache", "gcc", "-O3", "-fPIC"]
+
+    # Verify OptionalBuildExt.build_extensions wires launcher before calling super()
+    called = []
+    monkeypatch.setattr(setup_mod.build_ext, "build_extensions", lambda self: called.append(self.compiler.compiler_cxx))
+    monkeypatch.setattr(setup_mod, "_find_compiler_launcher", lambda: "/usr/bin/ccache")
+    cmd = setup_mod.OptionalBuildExt.__new__(setup_mod.OptionalBuildExt)
+    cmd.compiler = SimpleNamespace(
+        compiler=["cc"],
+        compiler_so=["cc", "-fPIC"],
+        compiler_cxx=["c++"],
+        compiler_so_cxx=["c++", "-fPIC"],
+    )
+    cmd.build_extensions()
+    assert called == [["/usr/bin/ccache", "c++"]]
+    assert cmd.compiler.compiler_so_cxx == ["/usr/bin/ccache", "c++", "-fPIC"]
